@@ -24,3 +24,4 @@ cfg_direct,Alt et Maj sur le tiroir
 cfg_direct_tip,Faire glisser un tiroir avec Alt en sort un objet, avec Maj la moitié. Désactivé : ouvrez le tiroir et faites glisser depuis sa fenêtre.
 drawer_total,Prix total : {0}
 drawer_link,{0} : {1}
+drawer_count,{0} ×{1}

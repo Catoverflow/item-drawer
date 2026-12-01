@@ -182,6 +182,7 @@ namespace ItemDrawer
 		public int onwardStamp = -1;
 		public float onwardTime;
 		public string lookedName, lookedSprite;   // the stored item's, as last shown on the drawer
+		public string lookedTitle;                // the window's title, as last set
 		public float fedTime;
 	}
 
@@ -675,15 +676,24 @@ namespace ItemDrawer
 			string text = box.count.ToString();
 			if (stored != null)
 			{
-				string name = Mod.Text("drawer_name", stored.name ?? "");
-				if (drawer.name != name)
+				// The window's title, and what other hoppers show as the place they are linked
+				// to: "fabric drawer", without the count, so neither is rewritten on every item.
+				string title = Mod.Text("drawer_name", stored.name ?? "");
+				if (box.lookedTitle != title)
 				{
-					drawer.name = name;
-					box.window.SetTitle(name);
+					box.lookedTitle = title;
+					box.window.SetTitle(title);
 				}
-				// What other hoppers show as the place they are linked to.
-				if (box.intake != null && GeneralHelper.GetCustomName(box.intake) != name) GeneralHelper.SetCustomName(box.intake, name);
-				if (box.outlet != null && GeneralHelper.GetCustomName(box.outlet) != name) GeneralHelper.SetCustomName(box.outlet, name);
+				if (box.intake != null && GeneralHelper.GetCustomName(box.intake) != title) GeneralHelper.SetCustomName(box.intake, title);
+				if (box.outlet != null && GeneralHelper.GetCustomName(box.outlet) != title) GeneralHelper.SetCustomName(box.outlet, title);
+			}
+			// The drawer's own name, which the sale screen and every other list of names shows:
+			// the item and how many, as "fabric x250". An empty drawer keeps its item's name.
+			string shown = stored != null ? stored.name : box.lookedName;
+			if (shown != null)
+			{
+				string name = Mod.Text("drawer_count", shown, box.count);
+				if (drawer.name != name) drawer.name = name;
 			}
 			bool redraw = drawer.customText != text;
 			drawer.customText = text;

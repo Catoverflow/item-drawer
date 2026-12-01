@@ -24,3 +24,4 @@ cfg_direct,Alt y Mayús sobre el cajón
 cfg_direct_tip,Arrastrar un cajón con Alt saca un objeto, con Mayús la mitad. Desactivado: abre el cajón y arrastra desde su ventana.
 drawer_total,Precio total: {0}
 drawer_link,{0}: {1}
+drawer_count,{0} ×{1}

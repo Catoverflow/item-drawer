@@ -24,3 +24,4 @@ cfg_direct,Alt und Umschalt auf der Schublade
 cfg_direct_tip,Eine Schublade mit Alt ziehen nimmt einen Gegenstand heraus, mit Umschalt die Hälfte. Aus: Schublade öffnen und aus ihrem Fenster ziehen.
 drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}
+drawer_count,{0} ×{1}

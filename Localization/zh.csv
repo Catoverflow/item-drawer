@@ -24,3 +24,4 @@ cfg_direct,对抽屉直接 Alt / Shift 拖拽
 cfg_direct_tip,按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半。关闭后需要打开抽屉，从窗口里拖。
 drawer_total,总售价：{0}
 drawer_link,{0}：{1}
+drawer_count,{0} ×{1}

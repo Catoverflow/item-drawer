@@ -24,3 +24,4 @@ cfg_direct,Alt i Shift na szufladzie
 cfg_direct_tip,Przeciągnięcie szuflady z Alt wyjmuje jeden przedmiot, z Shift połowę. Wyłączone: otwórz szufladę i przeciągaj z jej okna.
 drawer_total,Łączna cena: {0}
 drawer_link,{0}: {1}
+drawer_count,{0} ×{1}

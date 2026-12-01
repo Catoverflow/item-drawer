@@ -24,3 +24,4 @@ cfg_direct,Alt and Shift on the drawer
 cfg_direct_tip,Dragging a drawer with Alt held takes one item out, with Shift half of them. Off: open the drawer and drag from its window.
 drawer_total,Total price: {0}
 drawer_link,{0}: {1}
+drawer_count,{0} ×{1}

@@ -24,3 +24,4 @@ cfg_direct,Alt e Shift na gaveta
 cfg_direct_tip,Arrastar uma gaveta com Alt tira um item, com Shift a metade. Desligado: abra a gaveta e arraste da janela dela.
 drawer_total,Preço total: {0}
 drawer_link,{0}: {1}
+drawer_count,{0} ×{1}

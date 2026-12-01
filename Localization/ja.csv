@@ -24,3 +24,4 @@ cfg_direct,引き出しを直接 Alt / Shift ドラッグ
 cfg_direct_tip,Alt を押しながら引き出しをドラッグすると1個、Shift で半分を取り出します。オフ：引き出しを開いてウィンドウからドラッグします。
 drawer_total,合計価格：{0}
 drawer_link,{0}：{1}
+drawer_count,{0} ×{1}
