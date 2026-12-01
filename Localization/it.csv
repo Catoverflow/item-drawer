@@ -4,7 +4,7 @@ drawer_desc,Contiene qualsiasi quantità di un solo oggetto. Rilascia lo stesso 
 cfg_auto_join,Riponi nei cassetti automaticamente
 cfg_auto_join_tip,Un oggetto che arriva in un contenitore va nel cassetto dello stesso tipo presente lì. Controlla il contenitore per ogni oggetto.
 cfg_auto_make,Crea cassetti automaticamente
-cfg_auto_make_tip,Un oggetto che arriva nel deposito accanto a uno identico forma con esso un cassetto. Attiva anche il riporre automatico.
+cfg_auto_make_tip,Un oggetto che arriva nel deposito o nell'area principale del negozio accanto a uno identico forma con esso un cassetto. Attiva anche il riporre automatico.
 cfg_forward,Inoltra subito
 cfg_forward_tip,Un cassetto collegato passa direttamente ciò che arriva e tiene solo ciò che non viene accettato. Disattivato: invia agli orari programmati.
 why_none,nessuno
@@ -25,3 +25,4 @@ cfg_direct_tip,Trascinare un cassetto con Alt estrae un oggetto, con Maiusc la m
 drawer_total,Prezzo totale: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
+drawer_frozen,Bloccato: questa versione del gioco richiede un aggiornamento della mod. Il contenuto è conservato.

@@ -4,7 +4,7 @@ drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegensta
 cfg_auto_join,Automatisch in Schubladen einsortieren
 cfg_auto_join_tip,Ein Gegenstand, der in einem Behälter ankommt, wandert in die passende Schublade dort. Durchsucht den Behälter für jeden Gegenstand.
 cfg_auto_make,Schubladen automatisch anlegen
-cfg_auto_make_tip,Ein Gegenstand, der im Lager neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das automatische Einsortieren ein.
+cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich des Ladens neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das automatische Einsortieren ein.
 cfg_forward,Sofort weiterleiten
 cfg_forward_tip,Eine verbundene Schublade reicht Ankommendes direkt weiter und behält nur, was dort nicht angenommen wird. Aus: Sie sendet stattdessen zu ihren festen Zeiten.
 why_none,nichts
@@ -25,3 +25,4 @@ cfg_direct_tip,Eine Schublade mit Alt ziehen nimmt einen Gegenstand heraus, mit 
 drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
+drawer_frozen,Eingefroren: Diese Spielversion braucht ein Mod-Update. Der Inhalt bleibt erhalten.

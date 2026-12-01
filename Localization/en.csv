@@ -4,7 +4,7 @@ drawer_desc,Holds any number of one item. Drop the same item on it to add more.
 cfg_auto_join,Add to drawers automatically
 cfg_auto_join_tip,An item that arrives in a container goes into a drawer of its kind there. Looks through the container for every item.
 cfg_auto_make,Make drawers automatically
-cfg_auto_make_tip,An item that arrives in a storage bay next to an identical one makes a drawer with it. Also turns on adding to drawers.
+cfg_auto_make_tip,An item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Also turns on adding to drawers.
 cfg_forward,Send on at once
 cfg_forward_tip,A linked drawer passes arriving items straight on and keeps only what is not taken there. Off: it sends at its scheduled times instead.
 why_none,none
@@ -25,3 +25,4 @@ cfg_direct_tip,Dragging a drawer with Alt held takes one item out, with Shift ha
 drawer_total,Total price: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
+drawer_frozen,Frozen: this game version needs a mod update. Contents are kept.

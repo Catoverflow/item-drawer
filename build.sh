@@ -35,7 +35,7 @@ mkdir -p "$out/Localization"
 	-r:"$managed/UnityEngine.TextRenderingModule.dll" \
 	-r:"$managed/UnityEngine.AudioModule.dll" \
 	-r:"$managed/Unity.TextMeshPro.dll" \
-	"$here/src/ItemDrawer.cs"
+	"$here"/src/*.cs
 
 cp "$here/manifest.xml" "$out/manifest.xml"
 cp "$here"/Localization/*.csv "$out/Localization/"

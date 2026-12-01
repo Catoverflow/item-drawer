@@ -4,7 +4,7 @@ drawer_desc,Guarda cualquier cantidad de un mismo objeto. Suelta el mismo objeto
 cfg_auto_join,Guardar en cajones automáticamente
 cfg_auto_join_tip,Un objeto que llega a un contenedor va al cajón de su tipo que haya allí. Revisa el contenedor por cada objeto.
 cfg_auto_make,Crear cajones automáticamente
-cfg_auto_make_tip,Un objeto que llega al almacén junto a otro idéntico forma un cajón con él. También activa el guardado automático.
+cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal de la tienda junto a otro idéntico forma un cajón con él. También activa el guardado automático.
 cfg_forward,Reenviar al instante
 cfg_forward_tip,Un cajón vinculado pasa directamente lo que llega y solo guarda lo que no se acepta allí. Desactivado: envía en sus horarios programados.
 why_none,nada
@@ -25,3 +25,4 @@ cfg_direct_tip,Arrastrar un cajón con Alt saca un objeto, con Mayús la mitad. 
 drawer_total,Precio total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
+drawer_frozen,Congelado: esta versión del juego requiere actualizar el mod. El contenido se conserva.

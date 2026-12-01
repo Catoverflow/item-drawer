@@ -1,0 +1,441 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+
+namespace ItemDrawer
+{
+	// What the mod keeps in memory about one drawer. None of it is saved as such: the game
+	// saves the drawer, the stack and the hoppers as items, and the rest is worked out again.
+	internal sealed class Box
+	{
+		public GameItem drawer;
+		public GameGridInventory grid;
+		public PixelWindow window;
+		public int count;
+
+		public long bought;     // what the contents were bought for, all together (see Bought)
+		public bool boughtRead; // bought has been read from the drawer's tag
+
+		public GameItem intake; // the built-in hoppers, once the drawer has been linked (see Hoppers)
+		public GameItem outlet;
+		public GameItem onward; // the outlet the built-in intake is linked to, as last looked up
+		public int onwardStamp = -1;
+		public float onwardTime;
+		public List<GameItem> feeders;  // the intakes linked to the built-in outlet, as last looked up
+		public int feedersStamp = -1;
+		public float feedersTime;
+
+		public GameItem template;   // stands in for the stored item while the drawer is empty (see Kind)
+		public string templateBad;  // the remembered item that could not be read, so it is tried once
+		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
+
+		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
+		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();
+	}
+
+	// The drawer item: what it is built from, what its grid lets in, and the tidying after
+	// every change.
+	internal static class Drawer
+	{
+		public const string ITEM = "item_drawer";
+
+		// The mod is on and every patch that stacking depends on is in place.
+		public static bool enabled;
+
+		// The mod is loaded but stacking is not safe (a game update moved something a core
+		// patch needs): drawers keep what they hold and neither take nor give anything.
+		public static bool frozen;
+
+		static readonly ConditionalWeakTable<GameInventory, Box> byGrid = new ConditionalWeakTable<GameInventory, Box>();
+		static readonly ConditionalWeakTable<GameItem, Box> byItem = new ConditionalWeakTable<GameItem, Box>();
+
+		static readonly List<WeakReference> every = new List<WeakReference>();   // all drawers, for LookOver
+		static readonly List<Box> dirty = new List<Box>();        // to fold, dissolve or redraw
+		static readonly List<Box> grown = new List<Box>();        // got more: the built-in intake runs
+		static readonly List<GameItem> spent = new List<GameItem>();   // stacked away, nothing left
+
+		public static bool IsDrawer(GameItem item)
+		{
+			return item != null && item.identifier == ITEM;
+		}
+
+		public static Box Of(GameInventory grid)
+		{
+			Box box;
+			return (grid != null && byGrid.TryGetValue(grid, out box)) ? box : null;
+		}
+
+		public static Box Of(GameItem drawer)
+		{
+			Box box;
+			return (drawer != null && byItem.TryGetValue(drawer, out box)) ? box : null;
+		}
+
+		// The drawer an item lies in, hoppers included.
+		public static Box Holding(GameItem item)
+		{
+			return item != null ? Of(item.parentInventory) : null;
+		}
+
+		// Stored items take no part in "use this on that" or in clicks: a tool used on the
+		// stack would change every unit at once, and an item that merges with its like would
+		// merge into the stack right after being stacked onto it. Take one out first.
+		public static bool Inert(GameItem item)
+		{
+			return Holding(item) != null && !HopperHelper.IsHopper(item);
+		}
+
+		public static GameItem Stored(Box box)
+		{
+			foreach (GameItem item in box.grid.childItems)
+			{
+				if (!HopperHelper.IsHopper(item)) return item;
+			}
+			return null;
+		}
+
+		public static bool Gone(GameItem item)
+		{
+			return item == null || (item is GameItemElement && ((GameItemElement)item).IsDestroyed());
+		}
+
+		// ------------------------------------------------------------------------------
+		// The item
+		// ------------------------------------------------------------------------------
+
+		public static GameItem Create()
+		{
+			Box box = new Box();
+			box.window = new PixelWindow(true, null, WindowStyle.Machinery);
+			box.grid = new GameGridInventory(1, 1).SetMachineryStyle();
+			// Hoppers the player holds do not go in: dropped on a drawer they link to it.
+			box.grid.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
+			// The grid goes straight into the window, as in the game's own containers. Wrapped
+			// in a layout element it reads as a machine: MachineHelper.GetBodyStorage takes any
+			// item whose window holds a GridPixelElement for one and reaches for its second row
+			// (the battery slot), which a drawer does not have, and throws. The game's own power
+			// code and other mods' menus call that for whatever item is at hand.
+			box.window.Attach(box.grid);
+
+			GameItem drawer = ItemDirectory.CreateEmptyItem(ITEM).SetContentWindow(box.window);
+			drawer.name = Mod.Text("drawer_name", "");
+			drawer.shortDescription = Mod.Text("drawer_desc");
+			drawer.unitValue = 0L;
+			drawer.EnableTag("IMPORTANT_TAG");
+			// A container to the game, but one that may go into storage and other containers.
+			drawer.EnableTag("CONTAINER_TAG");
+			drawer.EnableTag("NESTABLE_DEVICE_TAG");
+			drawer.EnableTag("STORABLE_PACKAGE_TAG");
+			// The game's right-click menu: Open shows the stack (for taking part of it out),
+			// Unload empties the drawer into the place it lies in and, emptied, removes it.
+			drawer.onUnloadChildItemFunc = (self, child) => Guard("unload", () => Gestures.Unload(box, child));
+			drawer.tooltipRichTextFunc = (self, _, __, ___, ____) => Tip.For(box);
+			drawer.getItemSpriteModifierForItemFunc = self => Overlays(box);
+			drawer.slotSearchPassthroughForItemFunc = (incoming, _, __, self) => Auto.Takes(box, incoming);
+			drawer.onSlotAddItemFunc += (self, where, _) => Guard("display", () => Showcase.Follow(box, where));
+			drawer.onSlotRemoveItemFunc += (self, _, __) => Guard("display", () => Showcase.Follow(box, null));
+			box.drawer = drawer;
+			every.Add(new WeakReference(box));
+			byGrid.Add(box.grid, box);
+			byItem.Add(drawer, box);
+
+			GameGridInventory grid = box.grid;
+			grid.mayInventoryAddItemFunc += (item, _) => Accepts(box, item);
+			grid.mayInventoryRemoveItemFunc += (item, _) => !frozen;
+			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : int.MaxValue;
+			// Nothing that moves items slot by slot (Unload, sorting, another hopper) can take a
+			// built-in hopper out: outside its drawer a linked intake would empty the container
+			// it landed in.
+			grid.minSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : 0;
+			grid.onSlotAddItemEndFunc += (item, _, __) => Guard("added", () => Added(box, item));
+			grid.onSlotRemoveItemEndFunc += (item, _, __) => Guard("removed", () => Removed(box, item));
+			grid.onSlotChangeAmountItemFunc += (item, _, __) => Guard("changed", () => Changed(box));
+			return drawer;
+		}
+
+		// The drawer's callbacks run in the middle of the game moving an item: a fault here
+		// must not stop the move.
+		static void Guard(string where, Action work)
+		{
+			try { work(); }
+			catch (Exception e) { Mod.Fail(where, e); }
+		}
+
+		// Some items draw part of their look on top of their picture, from their own state: a
+		// finished wine's quality label. A drawer shows what its item would show.
+		static List<ItemSpriteModifier> Overlays(Box box)
+		{
+			GameItem kind = Stored(box) ?? box.template;
+			if (kind == null || Gone(kind) || kind.getItemSpriteModifierForItemFunc == null) return null;
+			try { return kind.getItemSpriteModifierForItemFunc(kind); }
+			catch (Exception) { return null; }
+		}
+
+		static bool Accepts(Box box, GameItem item)
+		{
+			try
+			{
+				if (!enabled || item == null || HopperHelper.IsHopper(item)) return false;
+				GameItem stored = Stored(box);
+				if (stored == item) return true;
+				if (!Identity.Storable(item)) return false;
+				if (stored == null) stored = Kind.Template(box);
+				return stored == null || Identity.Same(stored, item);
+			}
+			catch (Exception e)
+			{
+				Mod.Fail("accepts", e);
+				return false;
+			}
+		}
+
+		static void Added(Box box, GameItem item)
+		{
+			if (HopperHelper.IsHopper(item)) Hoppers.Adopt(box, item);
+			else
+			{
+				Fit(box, item);
+				if (enabled && !SaveManager.IsDecoding)
+				{
+					Bought.Add(box, (long)Bought.Of(item) * item.unitCount);
+					Kind.Remember(box, item);
+				}
+			}
+			Changed(box);
+		}
+
+		static void Removed(Box box, GameItem item)
+		{
+			if (enabled && !HopperHelper.IsHopper(item) && !SaveManager.IsDecoding)
+			{
+				if (item.unitCount > 0)
+				{
+					Bought.Add(box, -(long)Bought.Of(item) * item.unitCount);
+					Auto.Released(item);
+				}
+				// The last one out: what the empty drawer will recognise is this item as it is
+				// now, which need not be how the first one came in.
+				if (Stored(box) == null)
+				{
+					Kind.Forget(box);
+					Kind.Remember(box, item, true);
+				}
+			}
+			Changed(box);
+		}
+
+		static void Changed(Box box)
+		{
+			GameItem stored = Stored(box);
+			int count = stored != null ? stored.unitCount : 0;
+			if (count > box.count && !grown.Contains(box)) grown.Add(box);
+			box.count = count;
+			Recheck(box);
+		}
+
+		// Have this drawer looked at again once the current move is over.
+		public static void Recheck(Box box)
+		{
+			if (box != null && !dirty.Contains(box)) dirty.Add(box);
+		}
+
+		// Something is destroying the stored item: a recipe, a request, a thief. It gets one.
+		public static bool TakeOne(GameItem item)
+		{
+			if (item.unitCount < 2 || SaveManager.IsDecoding || HopperHelper.IsHopper(item)) return false;
+			Box box = Holding(item);
+			if (box == null || Gone(box.drawer)) return false;
+			item.SetAmount(item.unitCount - 1);
+			Bought.Add(box, -Bought.Of(item));
+			Changed(box);
+			return true;
+		}
+
+		// The grid is exactly the stored item's size.
+		static void Fit(Box box, GameItem item)
+		{
+			Size(box, item.modifiedShape.globalWidth, item.modifiedShape.globalHeight);
+		}
+
+		public static void Size(Box box, int width, int height)
+		{
+			if (box.grid.inventoryShape.width == width && box.grid.inventoryShape.height == height) return;
+			box.grid.SetShape(width, height);
+			box.window.Validate();
+		}
+
+		static void Show(Box box, GameItem stored)
+		{
+			GameItem drawer = box.drawer;
+			string text = box.count.ToString();
+			if (stored != null)
+			{
+				// The window's title, and what other hoppers show as the place they are linked
+				// to: "fabric drawer", without the count, so neither is rewritten on every item.
+				string title = Mod.Text("drawer_name", stored.name ?? "");
+				if (box.shownTitle != title)
+				{
+					box.shownTitle = title;
+					box.window.SetTitle(title);
+				}
+				Hoppers.Name(box, title);
+			}
+			// The drawer's own name, which the sale screen and every other list of names shows:
+			// the item and how many, as "fabric x250". An empty drawer keeps its item's name.
+			string shown = stored != null ? stored.name : box.shownName;
+			if (shown != null)
+			{
+				string name = Mod.Text("drawer_count", shown, box.count);
+				if (drawer.name != name) drawer.name = name;
+			}
+			bool redraw = drawer.customText != text;
+			drawer.customText = text;
+			// The picture follows the item: a wine that finishes fermenting in the drawer gets
+			// its new bottle. (The outline is left as it is; a drawer does not change size in
+			// place.) The redraw also refreshes what the item draws on top of its picture.
+			if (stored != null)
+			{
+				if (drawer.spritePath != stored.spritePath || drawer.spriteAtlasPath != stored.spriteAtlasPath)
+				{
+					drawer.SetSprite(stored.spriteAtlasPath, stored.spritePath);
+					redraw = true;
+				}
+				if (box.shownName != stored.name || box.shownSprite != stored.spritePath) redraw = true;
+				box.shownName = stored.name;
+				box.shownSprite = stored.spritePath;
+			}
+			if (redraw) drawer.Validate();
+		}
+
+		// An item can change while it lies in a drawer without anything moving: fermentation
+		// ends, a night passes. Nothing tells the drawer, so once a day, when the night's work
+		// is done and again when the player wakes, every drawer is looked at again.
+		public static void LookOver()
+		{
+			for (int i = every.Count - 1; i >= 0; i--)
+			{
+				Box box = every[i].Target as Box;
+				if (box == null || Gone(box.drawer)) every.RemoveAt(i);
+				else Recheck(box);
+			}
+		}
+
+		// ------------------------------------------------------------------------------
+		// After the move
+		// ------------------------------------------------------------------------------
+
+		// The game drops what is left of a stacked-away item without destroying it.
+		public static void Spent(GameItem item)
+		{
+			if (!spent.Contains(item)) spent.Add(item);
+		}
+
+		// Once a frame, after everything that moved has moved.
+		public static void Tidy()
+		{
+			if (SaveManager.IsDecoding) return;
+			if (enabled) Auto.Run();
+			if (dirty.Count == 0 && spent.Count == 0 && grown.Count == 0) return;
+
+			Box[] boxes = dirty.ToArray();
+			dirty.Clear();
+			foreach (Box box in boxes)
+			{
+				try { Settle(box); }
+				catch (Exception e) { Mod.Fail("settle", e); }
+			}
+
+			Box[] fed = grown.ToArray();
+			grown.Clear();
+			foreach (Box box in fed)
+			{
+				try { if (enabled) Hoppers.Send(box); }
+				catch (Exception e) { Mod.Fail("send", e); }
+			}
+
+			GameItem[] leftovers = spent.ToArray();
+			spent.Clear();
+			foreach (GameItem item in leftovers)
+			{
+				if (item.unitCount < 1 && item.parentInventory == null && !Gone(item)) item.Destroy();
+			}
+		}
+
+		static void Settle(Box box)
+		{
+			if (Gone(box.drawer)) return;
+			GameItem keep = null;
+			List<GameItem> extra = null;
+			foreach (GameItem item in box.grid.childItems)
+			{
+				if (HopperHelper.IsHopper(item)) continue;
+				if (keep == null) { keep = item; continue; }
+				if (extra == null) extra = new List<GameItem>();
+				if (item.unitCount > keep.unitCount) { extra.Add(keep); keep = item; }
+				else extra.Add(item);
+			}
+			box.count = keep != null ? keep.unitCount : 0;
+			if (!enabled)
+			{
+				// Frozen or switched off: show what is there and change nothing.
+				if (keep != null) Show(box, keep);
+				return;
+			}
+			if (extra != null)
+			{
+				GameInventory home = box.drawer.parentInventory;
+				foreach (GameItem item in extra)
+				{
+					// An identical item that came in beside the stack instead of onto it.
+					if (Identity.Same(keep, item)) { SlotMarker.StackItemUnchecked(item, keep, item.unitCount); continue; }
+					// Anything else was put here by the game itself (it never asks the drawer):
+					// what an item turned into, say. It goes next to the drawer.
+					Mod.log.Warning(item.identifier + " turned up in a drawer of " + keep.identifier + ", moved out");
+					if (home != null) GraphUtils.TryAcceptAll(home, item);
+					if (item.parentInventory == box.grid) GraphUtils.EmporiumTryAdd(item);
+				}
+				box.count = keep.unitCount;
+			}
+			Showcase.Follow(box, box.drawer.parentInventory);
+			Hoppers.Refresh(box);
+			if (keep != null)
+			{
+				// Not everything fitted outside: it stays a drawer.
+				box.closing = false;
+				Kind.Forget(box);
+				// Down to the last one: a drawer of one is just the item, unless it is linked.
+				if (box.count == 1 && !Hoppers.Linked(box) && Dissolve(box, keep)) return;
+				Show(box, keep);
+				return;
+			}
+
+			// Empty. A linked drawer stays, so that what feeds it still has somewhere to send
+			// and what it feeds is fed again later; it remembers its item (see Kind).
+			if (!box.closing && Kind.Known(box) && Hoppers.Linked(box))
+			{
+				Show(box, null);
+				return;
+			}
+			// Otherwise a drawer is nothing without its item. Its hoppers go with it.
+			Kind.Forget(box);
+			box.drawer.Destroy();
+		}
+
+		// The last item takes the drawer's place. False if it cannot (the drawer lies in a slot,
+		// or is not the player's any more): then it stays a drawer of one.
+		static bool Dissolve(Box box, GameItem stored)
+		{
+			GameItem drawer = box.drawer;
+			GameGridInventory home = drawer.parentInventory as GameGridInventory;
+			if (home == null || Of(home) != null || !GeneralHelper.IsItemOwned(drawer) || !GeneralHelper.IsItemOwned(stored)) return false;
+			if (drawer.shape.width != stored.shape.width || drawer.shape.height != stored.shape.height) return false;
+			GridShape place = drawer.modifiedShape.Clone();
+			box.grid.Expel(stored);
+			if (stored.parentInventory != null) return false;
+			drawer.Destroy();
+			stored.modifiedShape = place;
+			if (!home.UncheckedAccept(stored)) GraphUtils.EmporiumTryAdd(stored);
+			return true;
+		}
+	}
+}

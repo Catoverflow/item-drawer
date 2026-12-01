@@ -4,7 +4,7 @@ drawer_desc,Contient un seul type d'objet en quantité illimitée. Déposez-y le
 cfg_auto_join,Ranger automatiquement dans les tiroirs
 cfg_auto_join_tip,Un objet qui arrive dans un conteneur va dans le tiroir du même type qui s'y trouve. Parcourt le conteneur pour chaque objet.
 cfg_auto_make,Créer des tiroirs automatiquement
-cfg_auto_make_tip,Un objet qui arrive dans une zone de stockage à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement automatique.
+cfg_auto_make_tip,Un objet qui arrive dans une zone de stockage ou la zone principale du magasin à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement automatique.
 cfg_forward,Transmettre immédiatement
 cfg_forward_tip,Un tiroir relié transmet directement ce qui arrive et ne garde que ce qui n'est pas accepté. Désactivé : il envoie à ses horaires prévus.
 why_none,aucun
@@ -25,3 +25,4 @@ cfg_direct_tip,Faire glisser un tiroir avec Alt en sort un objet, avec Maj la mo
 drawer_total,Prix total : {0}
 drawer_link,{0} : {1}
 drawer_count,{0} ×{1}
+drawer_frozen,Gelé : cette version du jeu nécessite une mise à jour du mod. Le contenu est conservé.

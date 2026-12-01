@@ -4,7 +4,7 @@ drawer_desc,한 종류의 아이템을 수량 제한 없이 보관합니다. 같
 cfg_auto_join,서랍에 자동 보관
 cfg_auto_join_tip,컨테이너에 들어온 아이템을 그 안의 같은 종류 서랍에 자동으로 넣습니다. 아이템마다 컨테이너를 확인합니다.
 cfg_auto_make,서랍 자동 생성
-cfg_auto_make_tip,보관 구역에 들어온 아이템 옆에 동일한 아이템이 있으면 서랍으로 합칩니다. 자동 보관도 함께 켜집니다.
+cfg_auto_make_tip,보관 구역이나 상점 주 구역에 들어온 아이템 옆에 동일한 아이템이 있으면 서랍으로 합칩니다. 자동 보관도 함께 켜집니다.
 cfg_forward,즉시 전달
 cfg_forward_tip,연결된 서랍은 들어온 아이템을 바로 다음으로 넘기고, 받지 못한 것만 보관합니다. 끄면 정해진 시간에 보냅니다.
 why_none,없음
@@ -25,3 +25,4 @@ cfg_direct_tip,Alt를 누른 채 서랍을 드래그하면 1개, Shift는 절반
 drawer_total,총 가격: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
+drawer_frozen,동결됨: 이 게임 버전에서는 모드 업데이트가 필요합니다. 내용물은 유지됩니다.

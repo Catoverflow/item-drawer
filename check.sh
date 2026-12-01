@@ -1,0 +1,25 @@
+#!/bin/sh
+# Builds the mod and puts every one of its patches on the game's assembly, offline.
+# Run after a game update: a "FAIL core" line means drawers would load frozen in the game,
+# a "FAIL soft" line means one convenience would be missing.
+# Known to fail here and work in the game: link, unlink (HopperHelper cannot be compiled by
+# the system Mono outside the game).
+# Needs mono and mcs. Set GAME_DIR if the game is installed elsewhere.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+game="${GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/Probably Stolen}"
+managed="$game/Probably Stolen_Data/Managed"
+"$here/build.sh" >/dev/null
+mkdir -p "$here/dist/tools"
+mcs -nologo -out:"$here/dist/tools/Check.exe" -r:"$managed/0Harmony.dll" "$here/tools/Check.cs"
+# The game's assemblies without its own copy of the framework, which the system Mono cannot run.
+lib="$here/dist/tools/lib"
+rm -rf "$lib"
+mkdir -p "$lib"
+for dll in "$managed"/*.dll; do
+	case "$(basename "$dll")" in
+		mscorlib.dll|netstandard.dll|System.*|System.dll|Mono.*|Microsoft.*) ;;
+		*) ln -s "$dll" "$lib/" ;;
+	esac
+done
+MONO_PATH="$lib" mono "$here/dist/tools/Check.exe" "$lib" "$here/dist/ItemDrawer/ItemDrawer.dll" 2>/dev/null | grep -E "^(ok|FAIL|[0-9]+ ok)" || echo "The check did not run."
