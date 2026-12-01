@@ -1,0 +1,26 @@
+# pl.csv
+drawer_name,Szuflada: {0}
+drawer_desc,Mieści dowolną liczbę jednego przedmiotu. Upuść na nią taki sam przedmiot, aby dodać kolejne.
+cfg_auto_join,Automatycznie odkładaj do szuflad
+cfg_auto_join_tip,Przedmiot trafiający do pojemnika idzie do znajdującej się tam szuflady tego samego rodzaju. Przeszukuje pojemnik dla każdego przedmiotu.
+cfg_auto_make,Automatycznie twórz szuflady
+cfg_auto_make_tip,Przedmiot trafiający do magazynu obok identycznego tworzy z nim szufladę. Włącza też automatyczne odkładanie.
+cfg_forward,Przekazuj od razu
+cfg_forward_tip,Połączona szuflada od razu przekazuje dalej to, co do niej trafia, i zatrzymuje tylko to, czego tam nie przyjęto. Wyłączone: wysyła o ustalonych porach.
+why_none,brak
+why_value,Inna wartość ({0} / {1})
+why_name,Inna nazwa lub wygląd
+why_description,Inny opis
+why_shape,Inny kształt
+why_types,Inny typ
+why_features,Inne właściwości ({0} / {1})
+why_tag,{0} się różni ({1} / {2})
+why_owned,To nie jest twoje
+why_alive,Żywych istot nie wkłada się do szuflad
+why_liquid,Pojemników na płyny nie wkłada się do szuflad
+why_inventory,Przedmiotów z zawartością nie wkłada się do szuflad
+why_kind,Tego rodzaju przedmiotów nie wkłada się do szuflad
+cfg_direct,Alt i Shift na szufladzie
+cfg_direct_tip,Przeciągnięcie szuflady z Alt wyjmuje jeden przedmiot, z Shift połowę. Wyłączone: otwórz szufladę i przeciągaj z jej okna.
+drawer_total,Łączna cena: {0}
+drawer_link,{0}: {1}

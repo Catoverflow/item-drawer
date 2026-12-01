@@ -1,0 +1,26 @@
+# de.csv
+drawer_name,{0}-Schublade
+drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegenstand darauf ablegen, um mehr hinzuzufügen.
+cfg_auto_join,Automatisch in Schubladen einsortieren
+cfg_auto_join_tip,Ein Gegenstand, der in einem Behälter ankommt, wandert in die passende Schublade dort. Durchsucht den Behälter für jeden Gegenstand.
+cfg_auto_make,Schubladen automatisch anlegen
+cfg_auto_make_tip,Ein Gegenstand, der im Lager neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das automatische Einsortieren ein.
+cfg_forward,Sofort weiterleiten
+cfg_forward_tip,Eine verbundene Schublade reicht Ankommendes direkt weiter und behält nur, was dort nicht angenommen wird. Aus: Sie sendet stattdessen zu ihren festen Zeiten.
+why_none,nichts
+why_value,Anderer Wert ({0} / {1})
+why_name,Anderer Name oder anderes Aussehen
+why_description,Andere Beschreibung
+why_shape,Andere Form
+why_types,Anderer Typ
+why_features,Andere Eigenschaften ({0} / {1})
+why_tag,{0} weicht ab ({1} / {2})
+why_owned,Gehört nicht dir
+why_alive,Lebewesen kommen nicht in Schubladen
+why_liquid,Flüssigkeitsbehälter kommen nicht in Schubladen
+why_inventory,Gegenstände mit eigenem Inhalt kommen nicht in Schubladen
+why_kind,Diese Art Gegenstand kommt nicht in Schubladen
+cfg_direct,Alt und Umschalt auf der Schublade
+cfg_direct_tip,Eine Schublade mit Alt ziehen nimmt einen Gegenstand heraus, mit Umschalt die Hälfte. Aus: Schublade öffnen und aus ihrem Fenster ziehen.
+drawer_total,Gesamtpreis: {0}
+drawer_link,{0}: {1}

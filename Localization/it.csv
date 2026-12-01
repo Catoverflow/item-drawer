@@ -1,0 +1,26 @@
+# it.csv
+drawer_name,Cassetto di {0}
+drawer_desc,Contiene qualsiasi quantità di un solo oggetto. Rilascia lo stesso oggetto sopra per aggiungerne altri.
+cfg_auto_join,Riponi nei cassetti automaticamente
+cfg_auto_join_tip,Un oggetto che arriva in un contenitore va nel cassetto dello stesso tipo presente lì. Controlla il contenitore per ogni oggetto.
+cfg_auto_make,Crea cassetti automaticamente
+cfg_auto_make_tip,Un oggetto che arriva nel deposito accanto a uno identico forma con esso un cassetto. Attiva anche il riporre automatico.
+cfg_forward,Inoltra subito
+cfg_forward_tip,Un cassetto collegato passa direttamente ciò che arriva e tiene solo ciò che non viene accettato. Disattivato: invia agli orari programmati.
+why_none,nessuno
+why_value,Valore diverso ({0} / {1})
+why_name,Nome o aspetto diverso
+why_description,Descrizione diversa
+why_shape,Forma diversa
+why_types,Tipo diverso
+why_features,Proprietà diverse ({0} / {1})
+why_tag,{0} è diverso ({1} / {2})
+why_owned,Non è tuo
+why_alive,Gli esseri viventi non vanno nei cassetti
+why_liquid,I contenitori di liquidi non vanno nei cassetti
+why_inventory,Gli oggetti che contengono cose non vanno nei cassetti
+why_kind,Questo tipo di oggetto non va nei cassetti
+cfg_direct,Alt e Maiusc sul cassetto
+cfg_direct_tip,Trascinare un cassetto con Alt estrae un oggetto, con Maiusc la metà. Disattivato: apri il cassetto e trascina dalla sua finestra.
+drawer_total,Prezzo totale: {0}
+drawer_link,{0}: {1}

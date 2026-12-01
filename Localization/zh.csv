@@ -1,0 +1,26 @@
+# zh.csv
+drawer_name,{0}抽屉
+drawer_desc,存放任意数量的同一种物品。把相同的物品拖到上面即可放入。
+cfg_auto_join,自动并入抽屉
+cfg_auto_join_tip,物品进入容器时，如果里面有存放同种物品的抽屉，自动放进去。每个物品都要遍历一次容器。
+cfg_auto_make,自动生成抽屉
+cfg_auto_make_tip,物品进入储藏区时，如果旁边有完全相同的物品，自动合成抽屉。同时启用自动并入抽屉。
+cfg_forward,到货即转发
+cfg_forward_tip,已连接的抽屉收到物品时直接转给下游，下游收不下的才存入。关闭后按固定时段发送。
+why_none,无
+why_value,价值不同（{0} / {1}）
+why_name,名称或外观不同
+why_description,说明不同
+why_shape,形状不同
+why_types,类型不同
+why_features,属性不同（{0} / {1}）
+why_tag,{0} 不同（{1} / {2}）
+why_owned,不是你的物品
+why_alive,活物不能放进抽屉
+why_liquid,液体容器不能放进抽屉
+why_inventory,带格子的物品不能放进抽屉
+why_kind,这种物品不能放进抽屉
+cfg_direct,对抽屉直接 Alt / Shift 拖拽
+cfg_direct_tip,按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半。关闭后需要打开抽屉，从窗口里拖。
+drawer_total,总售价：{0}
+drawer_link,{0}：{1}
