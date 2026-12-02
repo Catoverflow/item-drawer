@@ -6,6 +6,10 @@ A mod for Probably Stolen, inspired by Minecraft's Storage Drawers. A drawer hol
 
 物品抽屉：灵感来自 MC 的抽屉模组。一个抽屉只占一个物品的位置，可以存放大量（目前无上限）的同一种物品，极大减小后期存档卡顿。抽屉显示为所存物品的样子并标出数量，同时支持料斗。
 
+Using this mod in the early game may take away the enjoyment of managing space, but it may also bring you the pleasure of automation.
+
+前期使用本模组可能会失去空间管理的乐趣，但可以增加自动化的乐趣。
+
 **Still in beta, feedback is welcome!** Please unload all drawers before removing the mod.
 
 **本模组仍在测试，欢迎反馈！**移除模组前请卸载所有抽屉。
@@ -14,11 +18,11 @@ A mod for Probably Stolen, inspired by Minecraft's Storage Drawers. A drawer hol
 
 - **Make**: drag an item onto an identical one. Drag more onto the drawer to add them, or drawers together to merge.
 - **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and Unload takes everything out and removes the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
-- **Hoppers**: drag a drawer onto an input or output port, or the port onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
+- **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
 - **Use**: drag a drawer onto a machine or container that takes its item, and items go in until it is full. This works with other mods' machines too.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
-Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers and items with inventory slots do not go in.
+Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (finished wine aside) and items with inventory slots do not go in.
 
 Having no stack limit may take some of the fun out of managing space, but the mod is built first of all for performance, so no cap is planned for now. Development is focused on performance and on compatibility with other mods.
 
@@ -30,6 +34,11 @@ Having no stack limit may take some of the fun out of managing space, but the mo
 - **Make drawers automatically** (off): an item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it.
 - **Send on at once** (on): a linked drawer passes arriving items straight on and keeps only what is not taken.
 - **Alt and Shift on the drawer** (on): off, the two keys only work on the items in the drawer's window, which a double-click opens.
+
+## Known issues
+
+- Immunivax injectors each have their own serial number, so they count as different and do not share a drawer.
+- In very rare cases drawers of identical items are not merged automatically. They can still be merged by hand.
 
 ## Removing the mod
 
@@ -53,3 +62,7 @@ Needs Mono's C# compiler (`csc` or `mcs`) and the game installed.
 ```
 
 The source is one file per concern; `src/Mod.cs` starts with a map of them.
+
+## License
+
+MIT
