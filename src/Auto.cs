@@ -32,7 +32,8 @@ namespace ItemDrawer
 
 	// The two automatic settings, both off unless the player turns them on.
 	//
-	// Join works wherever items arrive. Make only where a drawer is safe to appear on its own:
+	// Join works wherever items arrive, and for drawers too: a drawer that arrives where there
+	// is a drawer of the same item empties into it. Make only where a drawer is safe to appear on its own:
 	// inside storage (the game's STORAGE items) and in the store's main area. Not in a
 	// machine, whose input a drawer is not something the machine can read, and not on the
 	// counter or in the display case, where a drawer sells as one item.
@@ -60,7 +61,7 @@ namespace ItemDrawer
 		public static void Arrived(GameGridInventory grid, GameItem item)
 		{
 			if (!active || running || !Drawer.enabled || item == null || item.unitCount != 1) return;
-			if (Drawer.Of(grid) != null || Drawer.IsDrawer(item) || HopperHelper.IsHopper(item)) return;
+			if (Drawer.Of(grid) != null || HopperHelper.IsHopper(item)) return;
 			if (released.Contains(item)) return;
 			arrived.Add(item);
 		}
@@ -98,7 +99,13 @@ namespace ItemDrawer
 		{
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
-			if (grid == null || Drawer.Of(grid) != null || !Identity.Storable(item)) return;
+			if (grid == null || Drawer.Of(grid) != null) return;
+			if (Drawer.IsDrawer(item))
+			{
+				Merge(item, grid);
+				return;
+			}
+			if (!Identity.Storable(item)) return;
 
 			foreach (GameItem other in new List<GameItem>(grid.childItems))
 			{
@@ -146,6 +153,26 @@ namespace ItemDrawer
 				twins.Remove(item);
 				Gestures.Make(item, twin, true);
 				return;
+			}
+		}
+
+		// A drawer has arrived: if a drawer of the same item lies there, it empties into that one
+		// (and, empty, goes in the tidying). A linked drawer is left as it is: emptied it would
+		// stay behind for its links.
+		static void Merge(GameItem arriving, GameGridInventory grid)
+		{
+			Box box = Drawer.Of(arriving);
+			GameItem moved = box != null ? Drawer.Stored(box) : null;
+			if (moved == null || Hoppers.Linked(box)) return;
+			foreach (GameItem other in new List<GameItem>(grid.childItems))
+			{
+				if (other == arriving || !Drawer.IsDrawer(other)) continue;
+				// Not into one that was itself just emptied this way and is about to go.
+				Box into = Drawer.Of(other);
+				if (into == null || Drawer.Stored(into) == null) continue;
+				if (!GeneralHelper.IsItemOwned(arriving, other) || !Gestures.Merges(arriving, other)) continue;
+				GraphUtils.TryAcceptAll(other, moved);
+				if (Drawer.Gone(moved) || moved.parentInventory != box.grid) return;
 			}
 		}
 

@@ -278,6 +278,8 @@ namespace ItemDrawer
 			}
 			drawer.shape = item.shape.Clone();
 			drawer.modifiedShape = new GridShapeBuilder(item.modifiedShape).SetTransform(slot.itemGridShape);
+			// Split off on purpose: not to be merged straight back by the automatic setting.
+			Auto.Released(drawer);
 			grid.UncheckedAccept(drawer);
 			return true;
 		}
