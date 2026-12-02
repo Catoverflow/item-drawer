@@ -114,35 +114,23 @@ namespace ItemDrawer
 			same.Add(item);
 		}
 
-		// The drawers of this grid whose item has this number.
-		static List<GameItem> Drawers(GameGridInventory grid, int number)
-		{
-			Dictionary<int, List<GameItem>> index;
-			if (!drawers.TryGetValue(grid, out index))
-			{
-				drawers[grid] = index = new Dictionary<int, List<GameItem>>();
-				foreach (GameItem other in grid.childItems)
-				{
-					Box box = Drawer.IsDrawer(other) ? Drawer.Of(other) : null;
-					GameItem kind = box != null ? (Drawer.Stored(box) ?? Kind.Template(box)) : null;
-					if (kind != null) File(index, Identity.Fingerprint(kind), other);
-				}
-			}
-			List<GameItem> same;
-			return index.TryGetValue(number, out same) ? same : nothing;
-		}
+		// What files an item of a grid: the item whose number it goes under, or null to leave it out.
+		// A drawer goes under its kind, a loose single item under itself.
+		static readonly Func<GameItem, GameItem> asDrawer = other => Drawer.IsDrawer(other) && Drawer.Of(other) != null ? Kind.Of(Drawer.Of(other)) : null;
+		static readonly Func<GameItem, GameItem> asLoose = other =>
+			other.unitCount != 1 || Drawer.IsDrawer(other) || HopperHelper.IsHopper(other) || string.IsNullOrEmpty(other.identifier) ? null : other;
 
-		// The loose single items of this grid that have this number.
-		static List<GameItem> Loose(GameGridInventory grid, int number)
+		// The items of this grid filed under this number, in the given index (built at first use).
+		static List<GameItem> Find(Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> indexes, Func<GameItem, GameItem> filedAs, GameGridInventory grid, int number)
 		{
 			Dictionary<int, List<GameItem>> index;
-			if (!loose.TryGetValue(grid, out index))
+			if (!indexes.TryGetValue(grid, out index))
 			{
-				loose[grid] = index = new Dictionary<int, List<GameItem>>();
+				indexes[grid] = index = new Dictionary<int, List<GameItem>>();
 				foreach (GameItem other in grid.childItems)
 				{
-					if (other.unitCount != 1 || Drawer.IsDrawer(other) || HopperHelper.IsHopper(other) || string.IsNullOrEmpty(other.identifier)) continue;
-					File(index, Identity.Fingerprint(other), other);
+					GameItem like = filedAs(other);
+					if (like != null) File(index, Identity.Fingerprint(like), other);
 				}
 			}
 			List<GameItem> same;
@@ -163,21 +151,20 @@ namespace ItemDrawer
 			int number = Identity.Fingerprint(item);
 
 			// Join: into a drawer of its kind.
-			List<GameItem> kin = Drawers(grid, number);
+			List<GameItem> kin = Find(drawers, asDrawer, grid, number);
 			for (int i = 0; i < kin.Count; i++)
 			{
 				GameItem other = kin[i];
 				if (Drawer.Gone(other) || other.parentInventory != grid) continue;
 				Box box = Drawer.Of(other);
-				GameItem kind = box != null ? (Drawer.Stored(box) ?? Kind.Template(box)) : null;
-				if (kind == null || !Identity.Same(kind, item)) continue;
+				if (box == null || !Drawer.Fits(box, item)) continue;
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
 			if (!Options.Make || !MakesIn(grid)) return;
 
 			// Make: with a loose twin.
-			List<GameItem> twins = Loose(grid, number);
+			List<GameItem> twins = Find(loose, asLoose, grid, number);
 			int tried = 0;
 			for (int i = twins.Count - 1; i >= 0; i--)
 			{
@@ -208,7 +195,7 @@ namespace ItemDrawer
 			Box box = Drawer.Of(arriving);
 			GameItem moved = box != null ? Drawer.Stored(box) : null;
 			if (moved == null || Hoppers.Linked(box)) return;
-			List<GameItem> kin = Drawers(grid, Identity.Fingerprint(moved));
+			List<GameItem> kin = Find(drawers, asDrawer, grid, Identity.Fingerprint(moved));
 			for (int i = 0; i < kin.Count; i++)
 			{
 				GameItem other = kin[i];
@@ -244,9 +231,7 @@ namespace ItemDrawer
 			try
 			{
 				if (!active || releasing || incoming == null || !Drawer.enabled || Drawer.Holding(incoming) == box) return false;
-				GameItem kind = Drawer.Stored(box) ?? Kind.Template(box);
-				if (kind == null || kind.identifier != incoming.identifier) return false;
-				return (Drawer.Holding(incoming) != null || Identity.Storable(incoming)) && Identity.Same(kind, incoming);
+				return Drawer.Fits(box, incoming);
 			}
 			catch (Exception e)
 			{

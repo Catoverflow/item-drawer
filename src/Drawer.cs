@@ -171,22 +171,48 @@ namespace ItemDrawer
 			catch (Exception) { return null; }
 		}
 
+		// Whether an item is the same as what the drawer holds or, empty, remembers. False for a
+		// drawer that has no kind yet.
+		public static bool Fits(Box box, GameItem item)
+		{
+			GameItem kind = Kind.Of(box);
+			if (kind == null) return false;
+			if (kind == item) return true;
+			return (Holding(item) != null || Identity.Storable(item)) && Identity.Same(kind, item);
+		}
+
+		// What the grid lets in: its kind, or anything that can be stored while it has none.
 		static bool Accepts(Box box, GameItem item)
 		{
 			try
 			{
 				if (!enabled || item == null || HopperHelper.IsHopper(item)) return false;
-				GameItem stored = Stored(box);
-				if (stored == item) return true;
-				if (!Identity.Storable(item)) return false;
-				if (stored == null) stored = Kind.Template(box);
-				return stored == null || Identity.Same(stored, item);
+				return Kind.Of(box) == null ? Identity.Storable(item) : Fits(box, item);
 			}
 			catch (Exception e)
 			{
 				Mod.Fail("accepts", e);
 				return false;
 			}
+		}
+
+		// A new drawer with this item in it, not lying anywhere yet: the caller gives it its
+		// place. Null if a drawer has no room there or the item would not go in; the item may
+		// then have left the place it lay in.
+		public static Box Around(GameItem first, GameGridInventory home)
+		{
+			GameItem drawer = DirectoryMaster.Item(ITEM);
+			Box box = Of(drawer);
+			if (box != null && home.MayHaveValidInventorySlot(drawer))
+			{
+				drawer.SetSprite(first.spriteAtlasPath, first.spritePath);
+				drawer.shape = first.shape.Clone();
+				Size(box, first.shape.width, first.shape.height);
+				GraphUtils.TryAcceptAll(box.grid, first);
+				if (first.parentInventory == box.grid) return box;
+			}
+			drawer.Destroy();
+			return null;
 		}
 
 		static void Added(Box box, GameItem item)

@@ -25,6 +25,12 @@ namespace ItemDrawer
 
 		static readonly string[] V1 = { "name", "shortDescription", "flavorText", "unitValue", "unitBaseValue", "lateUnitValue", "backupUnitValue" };
 
+		// The item a drawer is for: the one it holds, or the one it remembers while it is empty.
+		public static GameItem Of(Box box)
+		{
+			return Drawer.Stored(box) ?? Template(box);
+		}
+
 		public static bool Known(Box box)
 		{
 			return !string.IsNullOrEmpty(Read(box.drawer));
@@ -41,16 +47,8 @@ namespace ItemDrawer
 		{
 			if (!again && Known(box)) return;
 			string data = Pack(item);
-			Write(box.drawer.state, data);
-			if (box.drawer.modifiedState != box.drawer.state) Write(box.drawer.modifiedState, data);
+			Identity.SetTag(box.drawer, TAG, tag => { tag.Enable(); tag.valueString = data; });
 			box.templateBad = null;
-		}
-
-		static void Write(TagSystem tags, string data)
-		{
-			TagState tag = tags.GetTag(TAG);
-			tag.Enable();
-			tag.valueString = data;
 		}
 
 		public static GameItem Template(Box box)
@@ -119,9 +117,8 @@ namespace ItemDrawer
 			List<KeyValuePair<string, TagState>> tags = new List<KeyValuePair<string, TagState>>();
 			foreach (KeyValuePair<string, TagState> pair in item.state.dict)
 			{
-				TagState tag = pair.Value;
-				if (tag == null || pair.Key == Bought.TAG) continue;
-				if (tag.valueEnabled || tag.valueInt != 0 || tag.valueLong != 0L || tag.valueFloat != 0f || tag.valueDouble != 0.0 || tag.valueBool || !string.IsNullOrEmpty(tag.GetString())) tags.Add(pair);
+				bool value;
+				if (Identity.Counts(pair.Key, pair.Value, out value)) tags.Add(pair);
 			}
 			Put(to, tags.Count.ToString(Identity.plain));
 			foreach (KeyValuePair<string, TagState> pair in tags)

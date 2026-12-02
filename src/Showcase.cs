@@ -35,8 +35,7 @@ namespace ItemDrawer
 		static void Mark(GameItem item, string tag, bool on)
 		{
 			if (!on && !item.state.dict.ContainsKey(tag)) return;
-			item.state.GetTag(tag).SetEnabled(on);
-			if (item.modifiedState != item.state) item.modifiedState.GetTag(tag).SetEnabled(on);
+			Identity.SetTag(item, tag, state => state.SetEnabled(on));
 		}
 
 		// The stored items of the drawers that lie in the display case: security looks at what

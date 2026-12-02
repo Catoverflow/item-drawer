@@ -228,9 +228,8 @@ namespace ItemDrawer
 				foreach (KeyValuePair<string, TagState> pair in item.state.dict)
 				{
 					TagState tag = pair.Value;
-					if (tag == null || pair.Key == Bought.TAG) continue;
-					bool value = IsValueTag(pair.Key);
-					if (!HasContent(tag, value)) continue;
+					bool value;
+					if (!Counts(pair.Key, tag, out value)) continue;
 					int one = pair.Key.GetHashCode();
 					one = one * 31 + (value ? 0 : (tag.valueEnabled ? 1 : 2));
 					one = one * 31 + tag.valueInt;
@@ -257,10 +256,8 @@ namespace ItemDrawer
 			foreach (KeyValuePair<string, TagState> pair in one.dict)
 			{
 				TagState tag = pair.Value;
-				// What an item was bought for is no difference: see Bought.
-				if (tag == null || pair.Key == Bought.TAG) continue;
-				bool value = IsValueTag(pair.Key);
-				if (!HasContent(tag, value)) continue;
+				bool value;
+				if (!Counts(pair.Key, tag, out value)) continue;
 				TagState match;
 				if (!other.dict.TryGetValue(pair.Key, out match) || match == null)
 				{
@@ -274,6 +271,25 @@ namespace ItemDrawer
 				}
 			}
 			return null;
+		}
+
+		// Whether a tag takes part in telling items apart, and whether it is one read for its
+		// value. What an item was bought for is no difference (see Bought).
+		public static bool Counts(string name, TagState tag, out bool value)
+		{
+			value = false;
+			if (tag == null || name == Bought.TAG) return false;
+			value = IsValueTag(name);
+			return HasContent(tag, value);
+		}
+
+		// Writes a tag straight into both of an item's tag lists. The game's own ModifyTag
+		// validates the item, which redraws the grid around it; for the mod's bookkeeping,
+		// done on every item moved, that is the cost the mod exists to avoid.
+		public static void SetTag(GameItem item, string name, Action<TagState> write)
+		{
+			write(item.state.GetTag(name));
+			if (item.modifiedState != item.state) write(item.modifiedState.GetTag(name));
 		}
 
 		// A tag is a switch and a set of values in one. The game names the ones that are there
@@ -435,7 +451,7 @@ namespace ItemDrawer
 			GameItem kind;
 			bool pairing = false;
 			Box box = Drawer.Of(hovered);
-			if (box != null) kind = Drawer.Stored(box) ?? Kind.Template(box);
+			if (box != null) kind = Kind.Of(box);
 			else if (Drawer.Inert(hovered)) kind = hovered;
 			else
 			{

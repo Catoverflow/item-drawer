@@ -48,20 +48,15 @@ namespace ItemDrawer
 			if (kinds == 1 && count > 0) Note(stored, TAG, (long)Math.Round((double)box.bought / count), false);
 		}
 
-		// Written straight into the tags: a validated write would redraw the grid around the item.
 		static void Note(GameItem item, string name, long value, bool wide)
 		{
 			if (value == 0L && !item.state.dict.ContainsKey(name)) return;
-			Note(item.state, name, value, wide);
-			if (item.modifiedState != item.state) Note(item.modifiedState, name, value, wide);
-		}
-
-		static void Note(TagSystem tags, string name, long value, bool wide)
-		{
-			TagState tag = tags.GetTag(name);
-			tag.Enable();
-			if (wide) tag.SetLong(value);
-			else tag.SetInt((int)value);
+			Identity.SetTag(item, name, tag =>
+			{
+				tag.Enable();
+				if (wide) tag.SetLong(value);
+				else tag.SetInt((int)value);
+			});
 		}
 	}
 }

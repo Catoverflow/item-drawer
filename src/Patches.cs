@@ -24,22 +24,71 @@ namespace ItemDrawer
 	{
 		const string ID = "item_drawer.patches";
 
-		public sealed class Result
+		// One change to one method of the game. error: why it could not be put on, after Apply.
+		public sealed class Entry
 		{
 			public string key, what, error;
 			public bool core;
+			internal Func<MethodBase> target;   // the game's method; null if this game version has none
+			internal Type patch;                // the class below that holds the change
+			internal string[] parts;            // which of Prefix, Postfix and Finalizer it has for this method
 		}
 
-		sealed class Entry
-		{
-			public string key, what;
-			public bool core;
-			public Action<Harmony> apply;
-		}
-
-		static readonly List<Entry> entries = Build();
+		static readonly List<Entry> entries = new List<Entry>();
 		static readonly HashSet<string> applied = new HashSet<string>();
 		static Harmony harmony;
+
+		static void Core(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
+		{
+			entries.Add(new Entry { core = true, key = key, what = what, target = target, patch = patch, parts = parts });
+		}
+
+		static void Soft(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
+		{
+			entries.Add(new Entry { core = false, key = key, what = what, target = target, patch = patch, parts = parts });
+		}
+
+		static Patches()
+		{
+			// Stacking itself.
+			Core("stack", "stacking onto a drawer's item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayStack)), typeof(StackPatch), "Postfix");
+			Core("split", "taking items off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), typeof(SplitPatch), "Postfix");
+			Core("spent", "clearing away what was stacked", () => AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), typeof(SpentPatch), "Prefix", "Postfix");
+			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Postfix");
+			Core("destroy", "using up one item of a stack", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.Destroy)), typeof(DestroyPatch), "Prefix");
+			// Keeping clicks off the stack.
+			Core("activate", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayActivateSlotItem)), typeof(HandsOffPatch), "Postfix");
+			Core("toggle", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayToggleSlotItem)), typeof(HandsOffPatch), "Postfix");
+			Core("configure", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayConfigureSlotItem)), typeof(HandsOffPatch), "Postfix");
+			Core("select", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(HandsOffPatch), "Postfix");
+			// One item dropped on another.
+			Core("may target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayTarget)), typeof(MayTargetPatch), "Postfix");
+			Core("can target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanTarget)), typeof(CanTargetPatch), "Postfix");
+			Core("target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.Target), new Type[] { typeof(GameItem) }), typeof(TargetPatch), "Prefix");
+
+			// Everything else.
+			Soft("accept all", "sending on from a drawer and unloading more than forty", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), typeof(AcceptAllPatch), "Prefix", "Postfix");
+			Soft("arrive", "adding to and making drawers automatically", () => AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), typeof(ArrivedPatch), "Postfix");
+			Soft("buying", "customers buying drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), typeof(BuyingPatch), "Postfix");
+			Soft("refusing", "customers refusing drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), typeof(RefusingPatch), "Postfix");
+			Soft("contraband", "contraband in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousContraband)), typeof(ContrabandPatch), "Postfix");
+			Soft("stolen", "stolen goods in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousStolen)), typeof(StolenPatch), "Postfix");
+			Soft("pin", "keeping pins off a stack", () => AccessTools.Method(typeof(ItemPinHelper), nameof(ItemPinHelper.MayPin)), typeof(NoPinPatch), "Postfix");
+			Soft("barter", "a drawer's barter value", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), typeof(BarterValuePatch), "Postfix");
+			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
+			Soft("unlink", "noticing removed hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), typeof(LinkPatch), "Prefix", "Postfix");
+			Soft("drop", "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
+			Soft("pick", "Alt and Shift on a drawer", () => AccessTools.Method(typeof(ItemMouseDragHandler), "StartDrag"), typeof(PickPatch), "Postfix");
+			Soft("counts", "the counts while part of a drawer is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.UpdateFakeReal)), typeof(PartialCountPatch), "Postfix");
+			Soft("tooltip", "the stored item's tooltip", () => AccessTools.Method(typeof(GameItemElement), "GetTooltipBasic"), typeof(TooltipPatch), "Prefix", "Finalizer");
+			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
+			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
+			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
+
+			// TEMPORARY, for one report (a customer paid and the drawer stayed on the counter).
+			Soft("sale log", "the sale log", () => AccessTools.Method(typeof(NegociationUIManager), nameof(NegociationUIManager.SellMultiple)), typeof(SaleLog), "Prefix", "Postfix");
+			Soft("sale log 2", "the sale log", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.RemoveNotOwnedItemFromTable)), typeof(SaleLeavingLog), "Prefix");
+		}
 
 		// Whether the patch with this key is in place.
 		public static bool Has(string key)
@@ -47,118 +96,36 @@ namespace ItemDrawer
 			return applied.Contains(key);
 		}
 
-		static List<Entry> Build()
+		// The named method of the patch class if the entry lists it, as Harmony wants it.
+		static HarmonyMethod Part(Entry entry, string name)
 		{
-			List<Entry> list = new List<Entry>();
-			Action<bool, string, string, Action<Harmony>> add = (core, key, what, apply) => list.Add(new Entry { core = core, key = key, what = what, apply = apply });
-
-			// Stacking itself.
-			add(true, "stack", "stacking onto a drawer's item", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MayStack)), "GameItem.MayStack"),
-				null, Use(typeof(StackPatch), "Postfix")));
-			add(true, "split", "taking items off a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), "GameItem.GetSplitItem"),
-				null, Use(typeof(SplitPatch), "Postfix")));
-			add(true, "spent", "clearing away what was stacked", h => h.Patch(Need(AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), "SlotMarker.StackItemUnchecked"),
-				Use(typeof(SpentPatch), "Prefix"), Use(typeof(SpentPatch), "Postfix")));
-			add(true, "value", "the price of a drawer", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), "GameItem.GetCurrentValue"),
-				null, Use(typeof(ValuePatch), "Postfix")));
-			add(true, "destroy", "using up one item of a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.Destroy)), "GameItemElement.Destroy"),
-				Use(typeof(DestroyPatch), "Prefix")));
-			// Keeping clicks off the stack.
-			add(true, "activate", "keeping clicks off a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MayActivateSlotItem)), "GameItem.MayActivateSlotItem"),
-				null, Use(typeof(HandsOffPatch), "Postfix")));
-			add(true, "toggle", "keeping clicks off a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MayToggleSlotItem)), "GameItem.MayToggleSlotItem"),
-				null, Use(typeof(HandsOffPatch), "Postfix")));
-			add(true, "configure", "keeping clicks off a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MayConfigureSlotItem)), "GameItem.MayConfigureSlotItem"),
-				null, Use(typeof(HandsOffPatch), "Postfix")));
-			add(true, "select", "keeping clicks off a stack", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), "GameItem.MaySelectSlotItem"),
-				null, Use(typeof(HandsOffPatch), "Postfix")));
-			// One item dropped on another.
-			add(true, "may target", "dropping one item on another", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.MayTarget)), "GameItem.MayTarget"),
-				null, Use(typeof(MayTargetPatch), "Postfix")));
-			add(true, "can target", "dropping one item on another", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.CanTarget)), "GameItem.CanTarget"),
-				null, Use(typeof(CanTargetPatch), "Postfix")));
-			add(true, "target", "dropping one item on another", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.Target), new Type[] { typeof(GameItem) }), "GameItem.Target"),
-				Use(typeof(TargetPatch), "Prefix")));
-
-			// Everything else.
-			add(false, "accept all", "sending on from a drawer and unloading more than forty", h => h.Patch(Need(AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), "GraphUtils.TryAcceptAll"),
-				Use(typeof(AcceptAllPatch), "Prefix"), Use(typeof(AcceptAllPatch), "Postfix")));
-			add(false, "arrive", "adding to and making drawers automatically", h => h.Patch(Need(AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), "GameGridInventory.UncheckedAccept"),
-				null, Use(typeof(ArrivedPatch), "Postfix")));
-			add(false, "buying", "customers buying drawers", h => h.Patch(Need(AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), "StoreClient.IsClientBuyingThisItem"),
-				null, Use(typeof(BuyingPatch), "Postfix")));
-			add(false, "refusing", "customers refusing drawers", h => h.Patch(Need(AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), "StoreClient.IsClientRefusingItem"),
-				null, Use(typeof(RefusingPatch), "Postfix")));
-			add(false, "contraband", "contraband in a displayed drawer", h => h.Patch(Need(AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousContraband)), "ShowcaseHelper.IsShowCaseContainSeriousContraband"),
-				null, Use(typeof(ContrabandPatch), "Postfix")));
-			add(false, "stolen", "stolen goods in a displayed drawer", h => h.Patch(Need(AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousStolen)), "ShowcaseHelper.IsShowCaseContainSeriousStolen"),
-				null, Use(typeof(StolenPatch), "Postfix")));
-			add(false, "pin", "keeping pins off a stack", h => h.Patch(Need(AccessTools.Method(typeof(ItemPinHelper), nameof(ItemPinHelper.MayPin)), "ItemPinHelper.MayPin"),
-				null, Use(typeof(NoPinPatch), "Postfix")));
-			add(false, "barter", "a drawer's barter value", h => h.Patch(Need(AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), "GameItem.GetValue"),
-				null, Use(typeof(BarterValuePatch), "Postfix")));
-			add(false, "link", "noticing new hopper links", h => h.Patch(Need(AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), "HopperHelper.Link"),
-				Use(typeof(LinkPatch), "Prefix"), Use(typeof(LinkPatch), "Postfix")));
-			add(false, "unlink", "noticing removed hopper links", h => h.Patch(Need(AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), "HopperHelper.Unlink"),
-				Use(typeof(UnlinkPatch), "Prefix"), Use(typeof(UnlinkPatch), "Postfix")));
-			add(false, "drop", "splitting and unpacking by drag", h => h.Patch(Need(AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), "ItemMouseDragHandler.EndDrag"),
-				Use(typeof(DropPatch), "Prefix"), Use(typeof(DropPatch), "Postfix")));
-			add(false, "pick", "Alt and Shift on a drawer", h => h.Patch(Need(AccessTools.Method(typeof(ItemMouseDragHandler), "StartDrag"), "ItemMouseDragHandler.StartDrag"),
-				null, Use(typeof(PickPatch), "Postfix")));
-			add(false, "counts", "the counts while part of a drawer is dragged", h => h.Patch(Need(AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.UpdateFakeReal)), "GameItemElement.UpdateFakeReal"),
-				null, Use(typeof(PartialCountPatch), "Postfix")));
-			add(false, "tooltip", "the stored item's tooltip", h => h.Patch(Need(AccessTools.Method(typeof(GameItemElement), "GetTooltipBasic"), "GameItemElement.GetTooltipBasic"),
-				Use(typeof(TooltipPatch), "Prefix"), null, null, Use(typeof(TooltipPatch), "Finalizer")));
-			add(false, "backdrop", "the drawer's backdrop", h => h.Patch(Need(AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), "GameItemElement.ValidateSelectLocked"),
-				null, Use(typeof(BackdropPatch), "Postfix")));
-			add(false, "why", "the reason for a refused drop", h => h.Patch(Need(AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), "MachineDnaManipulator.GetIncompatibleDragTarget"),
-				null, Use(typeof(WhyPatch), "Postfix")));
-
-			add(false, "exchange", "offering a drawer's items in the black market", h => h.Patch(Need(AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), "ExchangeBarter.GetRequiredItems"),
-				Use(typeof(ExchangePatch), "Prefix")));
-
-			// TEMPORARY, for one report (a customer paid and the drawer stayed on the counter).
-			add(false, "sale log", "the sale log", h => h.Patch(Need(AccessTools.Method(typeof(NegociationUIManager), nameof(NegociationUIManager.SellMultiple)), "NegociationUIManager.SellMultiple"),
-				Use(typeof(SaleLog), "Before"), Use(typeof(SaleLog), "After")));
-			add(false, "sale log 2", "the sale log", h => h.Patch(Need(AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.RemoveNotOwnedItemFromTable)), "PlayerStore.RemoveNotOwnedItemFromTable"),
-				Use(typeof(SaleLog), "Leaving")));
-			return list;
-		}
-
-		static MethodBase Need(MethodBase method, string name)
-		{
-			if (method == null) throw new MissingMethodException("the game has no " + name);
+			if (Array.IndexOf(entry.parts, name) < 0) return null;
+			HarmonyMethod method = new HarmonyMethod(entry.patch, name);
+			if (method.method == null) throw new MissingMethodException(entry.patch.Name + " has no " + name);
 			return method;
 		}
 
-		static HarmonyMethod Use(Type type, string name)
+		// Puts every patch on and notes on each entry how it went. Also what the offline check
+		// runs (tools/Check.cs), against the game's assembly without the game.
+		public static List<Entry> Apply(Harmony with)
 		{
-			HarmonyMethod method = new HarmonyMethod(type, name);
-			if (method.method == null) throw new MissingMethodException(type.Name + " has no " + name);
-			return method;
-		}
-
-		// Puts every patch on and says how each went. Also what the offline check runs
-		// (tools/Check.cs), against the game's assembly without the game.
-		public static List<Result> Apply(Harmony with)
-		{
-			List<Result> results = new List<Result>();
 			applied.Clear();
 			foreach (Entry entry in entries)
 			{
-				Result result = new Result { key = entry.key, what = entry.what, core = entry.core };
+				entry.error = null;
 				try
 				{
-					entry.apply(with);
+					MethodBase target = entry.target();
+					if (target == null) throw new MissingMethodException("the game's method is gone or has other parameters");
+					with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
 					applied.Add(entry.key);
 				}
 				catch (Exception e)
 				{
-					result.error = e.GetBaseException().Message;
+					entry.error = e.GetBaseException().Message;
 				}
-				results.Add(result);
 			}
-			return results;
+			return entries;
 		}
 
 		// True if stacking is safe: every core patch is in place.
@@ -167,15 +134,15 @@ namespace ItemDrawer
 			if (harmony != null) return true;
 			harmony = new Harmony(ID);
 			bool safe = true;
-			foreach (Result result in Apply(harmony))
+			foreach (Entry entry in Apply(harmony))
 			{
-				if (result.error == null) continue;
-				if (result.core)
+				if (entry.error == null) continue;
+				if (entry.core)
 				{
 					safe = false;
-					Mod.log.Error("This game version does not fit the mod: " + result.what + " (" + result.error + ").");
+					Mod.log.Error("This game version does not fit the mod: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
 				}
-				else Mod.log.Warning("Not available in this game version: " + result.what + " (" + result.error + ").");
+				else Mod.log.Warning("Not available in this game version: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
 			}
 			if (!safe)
 			{
@@ -784,9 +751,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// HopperHelper.Link(intake, outlet). The mod keeps what each drawer is linked to (see
-	// Hoppers); a link made or removed anywhere makes those answers stale, and a drawer that
-	// lost its last link may have no reason to stay.
+	// HopperHelper.Link(intake, outlet) and HopperHelper.Unlink(intake). The mod keeps what each
+	// drawer is linked to (see Hoppers); a link made or removed anywhere makes those answers
+	// stale, and a drawer that lost its last link may have no reason to stay.
 	internal static class LinkPatch
 	{
 		// __state: the outlet this intake was linked to before, which may be a drawer's.
@@ -797,27 +764,6 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("link", e); }
 		}
 
-		static void Postfix(GameItem __state)
-		{
-			try
-			{
-				Hoppers.Changed();
-				Hoppers.Recheck(__state);
-			}
-			catch (Exception e) { Mod.Fail("link", e); }
-		}
-	}
-
-	// HopperHelper.Unlink(intake).
-	internal static class UnlinkPatch
-	{
-		static void Prefix(GameItem __0, out GameItem __state)
-		{
-			__state = null;
-			try { if (__0 != null && HopperHelper.IsIntake(__0)) __state = HopperHelper.FindOutlet(__0); }
-			catch (Exception e) { Mod.Fail("unlink", e); }
-		}
-
 		static void Postfix(GameItem __0, GameItem __state)
 		{
 			try
@@ -826,7 +772,7 @@ namespace ItemDrawer
 				Hoppers.Recheck(__0);      // a drawer's own intake
 				Hoppers.Recheck(__state);  // a drawer's outlet that this intake was feeding
 			}
-			catch (Exception e) { Mod.Fail("unlink", e); }
+			catch (Exception e) { Mod.Fail("link", e); }
 		}
 	}
 
@@ -840,7 +786,7 @@ namespace ItemDrawer
 	internal static class SaleLog
 	{
 		// NegociationUIManager.SellMultiple(items, ignoreBudget)
-		static void Before(List<GameItem> __0, bool __1, out int __state)
+		static void Prefix(List<GameItem> __0, bool __1, out int __state)
 		{
 			__state = 0;
 			try
@@ -855,7 +801,7 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("sale log", e); }
 		}
 
-		static void After(List<GameItem> __0, bool __1, int __state)
+		static void Postfix(List<GameItem> __0, bool __1, int __state)
 		{
 			try
 			{
@@ -871,26 +817,7 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("sale log", e); }
 		}
 
-		// PlayerStore.RemoveNotOwnedItemFromTable
-		static void Leaving()
-		{
-			try
-			{
-				EmporiumEntry store = EmporiumEntry.Instance;
-				if (store == null) return;
-				foreach (GameGridInventory grid in new[] { store.frontInvinvElement, store.backInvinvElement })
-				{
-					if (grid == null) continue;
-					foreach (GameItem item in grid.childItems)
-					{
-						if (Drawer.IsDrawer(item)) Mod.log.Log("customer leaving, drawer on the counter: " + Describe(item, false) + (GeneralHelper.IsItemOwned(item) ? " (stays)" : " (taken)"));
-					}
-				}
-			}
-			catch (Exception e) { Mod.Fail("sale log", e); }
-		}
-
-		static string Describe(GameItem drawer, bool ignoreBudget)
+		public static string Describe(GameItem drawer, bool ignoreBudget)
 		{
 			Box box = Drawer.Of(drawer);
 			GameItem stored = box != null ? Drawer.Stored(box) : null;
@@ -901,6 +828,28 @@ namespace ItemDrawer
 			if (client == null) return text + ", no customer";
 			return text + ", customer buys it " + client.IsClientBuyingThisItem(drawer) + ", can still inspect " + client.CanClientExposeAnyFeatureDeep(drawer)
 				+ ", budget " + (client.useClientBudget ? client.GetBudget().ToString() : "none") + ", may be sold " + store.CanSellThisItem(drawer, ignoreBudget);
+		}
+	}
+
+	// PlayerStore.RemoveNotOwnedItemFromTable. TEMPORARY, with SaleLog.
+	internal static class SaleLeavingLog
+	{
+		static void Prefix()
+		{
+			try
+			{
+				EmporiumEntry store = EmporiumEntry.Instance;
+				if (store == null) return;
+				foreach (GameGridInventory grid in new[] { store.frontInvinvElement, store.backInvinvElement })
+				{
+					if (grid == null) continue;
+					foreach (GameItem item in grid.childItems)
+					{
+						if (Drawer.IsDrawer(item)) Mod.log.Log("customer leaving, drawer on the counter: " + SaleLog.Describe(item, false) + (GeneralHelper.IsItemOwned(item) ? " (stays)" : " (taken)"));
+					}
+				}
+			}
+			catch (Exception e) { Mod.Fail("sale log", e); }
 		}
 	}
 }

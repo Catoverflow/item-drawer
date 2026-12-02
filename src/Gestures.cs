@@ -43,8 +43,8 @@ namespace ItemDrawer
 			if (from == null || into == null) return false;
 			// The other drawer may be an empty one that is kept for its links: then what it
 			// remembers of its item is what counts.
-			GameItem moved = Drawer.Stored(from), kept = Drawer.Stored(into) ?? Kind.Template(into);
-			return moved != null && kept != null && Identity.Same(kept, moved);
+			GameItem moved = Drawer.Stored(from);
+			return moved != null && Drawer.Fits(into, moved);
 		}
 
 		// A drawer dropped on a loose item of its kind takes it in (the drawer stays where it was).
@@ -52,9 +52,7 @@ namespace ItemDrawer
 		{
 			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || Drawer.Holding(target) != null) return false;
 			Box box = Drawer.Of(source);
-			if (box == null || target.unitCount != 1) return false;
-			GameItem kind = Drawer.Stored(box) ?? Kind.Template(box);
-			return kind != null && kind.identifier == target.identifier && Identity.Storable(target) && Identity.Same(kind, target);
+			return box != null && target.unitCount == 1 && Drawer.Fits(box, target);
 		}
 
 		// A drawer dropped on something that takes what is in it but not the drawer: a stack of
@@ -80,9 +78,21 @@ namespace ItemDrawer
 			return Drawer.Gone(stored) || stored.parentInventory != box.grid || stored.unitCount < before;
 		}
 
+		enum Deed { None, Absorb, Feed, Link, Merge, Pair }
+
+		static Deed Which(GameItem source, GameItem target)
+		{
+			if (Absorbs(source, target)) return Deed.Absorb;
+			if (Feeds(source, target)) return Deed.Feed;
+			if (Hoppers.Links(source, target)) return Deed.Link;
+			if (Merges(source, target)) return Deed.Merge;
+			if (Pairs(source, target)) return Deed.Pair;
+			return Deed.None;
+		}
+
 		public static bool Wants(GameItem source, GameItem target)
 		{
-			return Pairs(source, target) || Merges(source, target) || Hoppers.Links(source, target) || Absorbs(source, target) || Feeds(source, target);
+			return Which(source, target) != Deed.None;
 		}
 
 		// The pair the mod last said yes to. The game's question and its use of the answer are
@@ -103,26 +113,32 @@ namespace ItemDrawer
 		public static void Use(GameItem source, GameItem target)
 		{
 			Ask(null, null, false);
-			if (Absorbs(source, target))
+			switch (Which(source, target))
 			{
-				GraphUtils.TryAcceptAll(source, target);
-				Sound(target);
+				case Deed.Absorb:
+					Move(target, source);
+					break;
+				case Deed.Feed:
+					Move(Drawer.Stored(Drawer.Of(source)), target);
+					break;
+				case Deed.Link:
+					Hoppers.Link(source, target);
+					break;
+				case Deed.Merge:
+					// Onto the stack there, or into the empty drawer. The emptied drawer goes in Tidy.
+					Move(Drawer.Stored(Drawer.Of(source)), target);
+					break;
+				case Deed.Pair:
+					Make(source, target);
+					break;
 			}
-			else if (Feeds(source, target))
-			{
-				GameItem stored = Drawer.Stored(Drawer.Of(source));
-				GraphUtils.TryAcceptAll(target, stored);
-				Sound(stored);
-			}
-			else if (Hoppers.Links(source, target)) Hoppers.Link(source, target);
-			else if (Merges(source, target))
-			{
-				GameItem moved = Drawer.Stored(Drawer.Of(source));
-				// Onto the stack there, or into the empty drawer. The emptied drawer goes in Tidy.
-				GraphUtils.TryAcceptAll(target, moved);
-				Sound(moved);
-			}
-			else Make(source, target);
+		}
+
+		// As much of the item as the place takes, with the item's own sound.
+		static void Move(GameItem item, GameItem into)
+		{
+			GraphUtils.TryAcceptAll(into, item);
+			Sound(item);
 		}
 
 		static void Sound(GameItem item)
@@ -136,20 +152,8 @@ namespace ItemDrawer
 			if (!Pairs(source, target)) return;
 			GameGridInventory home = (GameGridInventory)target.parentInventory;
 			GridShape place = target.modifiedShape.Clone();
-			GridShape shape = target.shape.Clone();
-
-			GameItem drawer = DirectoryMaster.Item(Drawer.ITEM);
-			Box box = Drawer.Of(drawer);
-			if (box == null || !home.MayHaveValidInventorySlot(drawer))
-			{
-				drawer.Destroy();
-				return;
-			}
-			drawer.SetSprite(target.spriteAtlasPath, target.spritePath);
-			Drawer.Size(box, shape.width, shape.height);
-
-			GraphUtils.TryAcceptAll(box.grid, target);
-			if (target.parentInventory != box.grid)
+			Box box = Drawer.Around(target, home);
+			if (box == null)
 			{
 				// Put it back where it was.
 				if (target.parentInventory == null)
@@ -157,14 +161,11 @@ namespace ItemDrawer
 					target.modifiedShape = place;
 					home.UncheckedAccept(target);
 				}
-				drawer.Destroy();
 				return;
 			}
-
-			drawer.shape = shape;
-			drawer.modifiedShape = place;
-			home.UncheckedAccept(drawer);
-			GraphUtils.TryAcceptAll(drawer, source);
+			box.drawer.modifiedShape = place;
+			home.UncheckedAccept(box.drawer);
+			GraphUtils.TryAcceptAll(box.drawer, source);
 			if (!quiet) Sound(target);
 		}
 
@@ -259,28 +260,18 @@ namespace ItemDrawer
 				return true;
 			}
 
-			GameItem drawer = DirectoryMaster.Item(Drawer.ITEM);
-			Box box = Drawer.Of(drawer);
-			if (box == null || !grid.MayHaveValidInventorySlot(drawer))
-			{
-				drawer.Destroy();
-				return true;
-			}
+			// Several: they become a drawer of their own at that spot.
 			GameItem part = item.GetSplitItem(count);
-			drawer.SetSprite(item.spriteAtlasPath, item.spritePath);
-			Drawer.Size(box, item.shape.width, item.shape.height);
-			GraphUtils.TryAcceptAll(box.grid, part);
-			if (part.parentInventory != box.grid)
+			Box box = Drawer.Around(part, grid);
+			if (box == null)
 			{
 				SlotMarker.StackItemUnchecked(part, item, part.unitCount);
-				drawer.Destroy();
 				return true;
 			}
-			drawer.shape = item.shape.Clone();
-			drawer.modifiedShape = new GridShapeBuilder(item.modifiedShape).SetTransform(slot.itemGridShape);
+			box.drawer.modifiedShape = new GridShapeBuilder(item.modifiedShape).SetTransform(slot.itemGridShape);
 			// Split off on purpose: not to be merged straight back by the automatic setting.
-			Auto.Released(drawer);
-			grid.UncheckedAccept(drawer);
+			Auto.Released(box.drawer);
+			grid.UncheckedAccept(box.drawer);
 			return true;
 		}
 

@@ -31,7 +31,8 @@ namespace ItemDrawer
 			stamp++;
 		}
 
-		static int Link(GameItem intake)
+		// The id of the outlet an intake is linked to, 0 for none.
+		static int LinkOf(GameItem intake)
 		{
 			return intake.GetTagReadonly(HopperHelper.LINK_INT).GetInt();
 		}
@@ -143,7 +144,7 @@ namespace ItemDrawer
 			GameItem intake = HopperHelper.IsIntake(hopper) ? hopper : own;
 			GameItem outlet = intake == hopper ? own : hopper;
 			// Linked to each other already: the same drop again unlinks.
-			if (Link(intake) == outlet.GetUniqueID()) HopperHelper.Unlink(intake);
+			if (LinkOf(intake) == outlet.GetUniqueID()) HopperHelper.Unlink(intake);
 			else HopperHelper.Link(intake, outlet);
 			Changed();
 			Drawer.Recheck(box);
@@ -168,7 +169,7 @@ namespace ItemDrawer
 		public static GameItem Target(Box box)
 		{
 			GameItem intake = box.intake;
-			if (intake == null || Drawer.Gone(intake) || Link(intake) == 0) return null;
+			if (intake == null || Drawer.Gone(intake) || LinkOf(intake) == 0) return null;
 			if (box.onwardStamp != stamp || Time.unscaledTime - box.onwardTime > STALE || (box.onward != null && Drawer.Gone(box.onward)))
 			{
 				box.onwardStamp = stamp;
@@ -194,7 +195,7 @@ namespace ItemDrawer
 		// Part of a chain: it sends somewhere, or something sends to it.
 		public static bool Linked(Box box)
 		{
-			if (box.intake != null && !Drawer.Gone(box.intake) && Link(box.intake) != 0) return true;
+			if (box.intake != null && !Drawer.Gone(box.intake) && LinkOf(box.intake) != 0) return true;
 			return Feeders(box).Count > 0;
 		}
 
