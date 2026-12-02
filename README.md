@@ -2,23 +2,25 @@
 
 ![Item Drawer](gallery/1-stack.gif)
 
-A mod for Probably Stolen. A drawer holds any number of one item in the space of one. It looks like its item and shows the count.
+A mod for Probably Stolen, inspired by Minecraft's Storage Drawers. A drawer holds any amount of one item in the space of one, with no cap for now, which cuts down the lag of late-game saves. It looks like its item, shows the count and works with hoppers.
 
-物品抽屉：一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品，显示为所存物品的样子并标出数量。
+物品抽屉：灵感来自 MC 的抽屉模组。一个抽屉只占一个物品的位置，可以存放大量（目前无上限）的同一种物品，极大减小后期存档卡顿。抽屉显示为所存物品的样子并标出数量，同时支持料斗。
 
-**Still in testing.** There is no guarantee that a later version will work with drawers saved by this one. Before you remove the mod, unload every drawer so that none is left in your save.
+**Still in beta, feedback is welcome!** Please unload all drawers before removing the mod.
 
-**测试中。**不保证后续版本兼容当前版本存下的抽屉。移除模组前请卸载所有抽屉，确保存档里不再留有抽屉。
+**本模组仍在测试，欢迎反馈！**移除模组前请卸载所有抽屉。
 
 ## Use
 
-- **Make**: drop an item on an identical one. Drop more on the drawer to add them, or a drawer on a drawer to merge.
-- **Take out**: Alt-drag a drawer for one item, Shift-drag for half, Unload for all. Or open the drawer and drag from its window. A drawer down to its last item turns back into the item.
-- **Hoppers**: drop a hopper on a drawer, or a drawer on a hopper, to link them; the same drop again unlinks. A linked drawer stays when it is empty and keeps its kind.
-- **Use**: drop a drawer on a machine or container that takes its item, and as many as fit go in.
-- **Sell**: a drawer sells as one item for the price of what is in it. In the display case it counts as its contents. Black market trades count it as that many items.
+- **Make**: drag an item onto an identical one. Drag more onto the drawer to add them, or drawers together to merge.
+- **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and Unload takes everything out and removes the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
+- **Hoppers**: drag a drawer onto an input or output port, or the port onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
+- **Use**: drag a drawer onto a machine or container that takes its item, and items go in until it is full. This works with other mods' machines too.
+- **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
-Only identical items share a drawer: everything the game saves for an item has to be equal (what it was bought for aside). Living things, liquid containers and items that hold other items do not go in.
+Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers and items with inventory slots do not go in.
+
+Having no stack limit may take some of the fun out of managing space, but the mod is built first of all for performance, so no cap is planned for now. Development is focused on performance and on compatibility with other mods.
 
 ![Hoppers](gallery/2-hoppers.gif)
 
@@ -27,7 +29,7 @@ Only identical items share a drawer: everything the game saves for an item has t
 - **Add to drawers automatically** (off): an item that arrives in a container goes into a drawer of its kind there.
 - **Make drawers automatically** (off): an item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it.
 - **Send on at once** (on): a linked drawer passes arriving items straight on and keeps only what is not taken.
-- **Alt and Shift on the drawer** (on): off, the two keys only work in the drawer's window.
+- **Alt and Shift on the drawer** (on): off, the two keys only work on the items in the drawer's window, which a double-click opens.
 
 ## Removing the mod
 
@@ -37,7 +39,7 @@ If a game update moves something the mod cannot work without, drawers freeze ins
 
 ## Install
 
-Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849397295) (unlisted while it is being tested), or copy the `ItemDrawer` folder into the game's `Mods` folder. Then activate the mod in the game's mod list and restart.
+Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849397295), or copy the `ItemDrawer` folder into the game's `Mods` folder. Then activate the mod in the game's mod list and restart.
 
 ## Build
 
