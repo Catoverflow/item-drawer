@@ -207,7 +207,7 @@ namespace ItemDrawer
 			return list != null ? list.Count : 0;
 		}
 
-		// One number from everything Difference compares, shape included: items that are the
+		// One number from everything Difference compares, shape aside: items that are the
 		// same have the same number. Fractions go in rounded to two places, a hundred times
 		// coarser than the tolerance they are compared with, so two that count as equal almost
 		// always round alike; the rare pair that straddles a rounding step is simply not found
@@ -218,7 +218,6 @@ namespace ItemDrawer
 			{
 				int number = item.identifier.GetHashCode();
 				foreach (Field field in fields) number = number * 31 + field.Hash(item);
-				number = number * 31 + item.shape.width * 64 + item.shape.height;
 				int types = Count(item.itemTypes);
 				if (item.itemTypes != null)
 				{

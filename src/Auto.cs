@@ -79,6 +79,7 @@ namespace ItemDrawer
 			arrived.Clear();
 			released.Clear();
 			loose.Clear();
+			drawers.Clear();
 			running = true;
 			try
 			{
@@ -92,7 +93,60 @@ namespace ItemDrawer
 			{
 				running = false;
 				loose.Clear();
+				drawers.Clear();
 			}
+		}
+
+		// Finding the drawer (or the loose twin) for an arrival without comparing it with everything
+		// in the container: each grid that gets arrivals in a frame is gone through once, and its
+		// drawers and loose items are filed under a number worked out from everything that makes
+		// two items the same (Identity.Fingerprint). An arrival then looks up its own number; what
+		// it finds there is still compared for real. So a frame costs one pass over the container
+		// plus one look-up per arrival, however many of each there are.
+		static readonly Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> drawers = new Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>>();
+		static readonly Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> loose = new Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>>();
+		static readonly List<GameItem> nothing = new List<GameItem>();
+
+		static void File(Dictionary<int, List<GameItem>> index, int number, GameItem item)
+		{
+			List<GameItem> same;
+			if (!index.TryGetValue(number, out same)) index[number] = same = new List<GameItem>();
+			same.Add(item);
+		}
+
+		// The drawers of this grid whose item has this number.
+		static List<GameItem> Drawers(GameGridInventory grid, int number)
+		{
+			Dictionary<int, List<GameItem>> index;
+			if (!drawers.TryGetValue(grid, out index))
+			{
+				drawers[grid] = index = new Dictionary<int, List<GameItem>>();
+				foreach (GameItem other in grid.childItems)
+				{
+					Box box = Drawer.IsDrawer(other) ? Drawer.Of(other) : null;
+					GameItem kind = box != null ? (Drawer.Stored(box) ?? Kind.Template(box)) : null;
+					if (kind != null) File(index, Identity.Fingerprint(kind), other);
+				}
+			}
+			List<GameItem> same;
+			return index.TryGetValue(number, out same) ? same : nothing;
+		}
+
+		// The loose single items of this grid that have this number.
+		static List<GameItem> Loose(GameGridInventory grid, int number)
+		{
+			Dictionary<int, List<GameItem>> index;
+			if (!loose.TryGetValue(grid, out index))
+			{
+				loose[grid] = index = new Dictionary<int, List<GameItem>>();
+				foreach (GameItem other in grid.childItems)
+				{
+					if (other.unitCount != 1 || Drawer.IsDrawer(other) || HopperHelper.IsHopper(other) || string.IsNullOrEmpty(other.identifier)) continue;
+					File(index, Identity.Fingerprint(other), other);
+				}
+			}
+			List<GameItem> same;
+			return index.TryGetValue(number, out same) ? same : nothing;
 		}
 
 		static void Place(GameItem item)
@@ -106,37 +160,24 @@ namespace ItemDrawer
 				return;
 			}
 			if (!Identity.Storable(item)) return;
+			int number = Identity.Fingerprint(item);
 
-			foreach (GameItem other in new List<GameItem>(grid.childItems))
+			// Join: into a drawer of its kind.
+			List<GameItem> kin = Drawers(grid, number);
+			for (int i = 0; i < kin.Count; i++)
 			{
-				if (other == item || !Drawer.IsDrawer(other)) continue;
+				GameItem other = kin[i];
+				if (Drawer.Gone(other) || other.parentInventory != grid) continue;
 				Box box = Drawer.Of(other);
 				GameItem kind = box != null ? (Drawer.Stored(box) ?? Kind.Template(box)) : null;
-				if (kind == null || kind.identifier != item.identifier || !Identity.Same(kind, item)) continue;
+				if (kind == null || !Identity.Same(kind, item)) continue;
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
 			if (!Options.Make || !MakesIn(grid)) return;
 
-			// The loose items of this grid, by a number worked out from everything that makes
-			// two items the same: one pass over the grid for all of this frame's arrivals, then
-			// each arrival looks up its own number. Equal numbers are still checked for real.
-			Dictionary<int, List<GameItem>> index;
-			if (!loose.TryGetValue(grid, out index))
-			{
-				index = new Dictionary<int, List<GameItem>>();
-				loose[grid] = index;
-				foreach (GameItem other in grid.childItems)
-				{
-					if (other.unitCount != 1 || Drawer.IsDrawer(other) || HopperHelper.IsHopper(other) || string.IsNullOrEmpty(other.identifier)) continue;
-					int key = Identity.Fingerprint(other);
-					List<GameItem> same;
-					if (!index.TryGetValue(key, out same)) index[key] = same = new List<GameItem>();
-					same.Add(other);
-				}
-			}
-			List<GameItem> twins;
-			if (!index.TryGetValue(Identity.Fingerprint(item), out twins)) return;
+			// Make: with a loose twin.
+			List<GameItem> twins = Loose(grid, number);
 			int tried = 0;
 			for (int i = twins.Count - 1; i >= 0; i--)
 			{
@@ -152,6 +193,9 @@ namespace ItemDrawer
 				twins.RemoveAt(i);
 				twins.Remove(item);
 				Gestures.Make(item, twin, true);
+				// The new drawer is there for this frame's later arrivals.
+				Box made = Drawer.Holding(twin);
+				if (made != null && made.drawer.parentInventory == grid) File(drawers[grid], number, made.drawer);
 				return;
 			}
 		}
@@ -164,9 +208,11 @@ namespace ItemDrawer
 			Box box = Drawer.Of(arriving);
 			GameItem moved = box != null ? Drawer.Stored(box) : null;
 			if (moved == null || Hoppers.Linked(box)) return;
-			foreach (GameItem other in new List<GameItem>(grid.childItems))
+			List<GameItem> kin = Drawers(grid, Identity.Fingerprint(moved));
+			for (int i = 0; i < kin.Count; i++)
 			{
-				if (other == arriving || !Drawer.IsDrawer(other)) continue;
+				GameItem other = kin[i];
+				if (other == arriving || Drawer.Gone(other) || other.parentInventory != grid) continue;
 				// Not into one that was itself just emptied this way and is about to go.
 				Box into = Drawer.Of(other);
 				if (into == null || Drawer.Stored(into) == null) continue;
@@ -187,7 +233,6 @@ namespace ItemDrawer
 
 		// Items that share a number and still differ are rare; this only bounds the odd case.
 		const int PER_ITEM = 24;
-		static readonly Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> loose = new Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>>();
 
 		// Join, at the moment something is delivered to a container: the game's search for a
 		// slot in a grid first asks the items lying in it whether the delivery may pass through
