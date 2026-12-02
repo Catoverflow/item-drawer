@@ -1,0 +1,586 @@
+#!/usr/bin/env python3
+"""Publishes the mod to the Steam Workshop through Steam's own API.
+
+Unlike steamcmd's workshop_build_item, this can set the item's tags. It needs the Steam client
+running and logged in with an account that owns the game, and a 64-bit libsteam_api.so, which
+most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_LIB overrides).
+
+    ./workshop.py --check                  talk to Steam, upload nothing
+    ./workshop.py "what changed"           build and upload; a new item starts hidden
+    ./workshop.py --unlisted "what changed"  same, and make the item reachable by its link only
+    ./workshop.py --public "what changed"  same, and make the item public
+    ./workshop.py --tags-only              only set the tags of the existing item
+    ./workshop.py --content-only "note"    only the mod's files; preview, tags and text stay as on Steam
+    ./workshop.py --text-only              only the title and description below, in both languages
+    ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
+    ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
+    ./workshop.py --gallery                only send gallery/*.gif again, in name order
+
+The first upload creates the item and stores its id in workshop_id; later runs update it.
+Title and description, English and Simplified Chinese, are sent when the item is created, and
+afterwards only with --text or --text-only, so edits made on the item's Steam page are kept.
+
+Pictures, all optional and all under 1 MB: preview.png is the item's thumbnail on the Workshop
+(and in the game's mod list); gallery/*.gif are the pictures in the gallery on the item's page,
+in name order. They are sent when the item is created, and afterwards only with --gallery.
+
+The description shows the gallery pictures in the text as well: a line "[gallery:NAME]" stands
+for gallery/NAME.gif and is replaced by the address Steam gave that picture (asked from Steam
+after the upload). A picture Steam does not have yet leaves its line out.
+"""
+
+import argparse
+import ctypes
+import glob
+import os
+import subprocess
+import sys
+import time
+
+APP_ID = 4348910
+TITLE = "Item Drawer"
+DESCRIPTION = (
+    "A drawer holds any number of one item in the space of one. It looks like its item and shows the count.\n"
+    "\n"
+    "[b]Make[/b] Drop an item on an identical one. Drop more on the drawer to add them, or a drawer on a drawer "
+    "to merge. Alt-drag a drawer takes one item out, Shift-drag half; Unload takes all. A drawer down to its "
+    "last item turns back into the item.\n"
+    "[gallery:1-stack]\n"
+    "\n"
+    "[b]Hoppers[/b] Drop a hopper on a drawer, or a drawer on a hopper, to link them; the same drop again "
+    "unlinks. A linked drawer stays when it is empty and keeps its kind.\n"
+    "[gallery:2-hoppers]\n"
+    "\n"
+    "[b]Use[/b] Drop a drawer on a machine or container that takes its item, and as many as fit go in.\n"
+    "[gallery:3-feed]\n"
+    "\n"
+    "[b]Sell[/b] A drawer sells as one item for the price of what is in it. In the display case it counts as "
+    "its contents.\n"
+    "[gallery:4-sell]\n"
+    "\n"
+    "Only identical items share a drawer: same quality, durability and tags. Living things, liquid containers "
+    "and items that hold other items do not go in.\n"
+    "\n"
+    "Settings: add to drawers automatically, make drawers automatically, send on at once, Alt and Shift on "
+    "the drawer.\n"
+    "\n"
+    "Unload your drawers before removing the mod: without it, what is in them is lost."
+)
+# What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
+TITLE_ZH = "物品抽屉"
+DESCRIPTION_ZH = (
+    "一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品。抽屉显示为所存物品的样子，并标出数量。\n"
+    "\n"
+    "[b]存取[/b] 把物品拖到完全相同的物品上即可合成抽屉。继续拖同种物品上去可以存入，抽屉拖到抽屉上可以合并。"
+    "按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半，卸载取出全部。只剩一个时抽屉自动变回物品。\n"
+    "[gallery:1-stack]\n"
+    "\n"
+    "[b]料斗[/b] 把料斗拖到抽屉上，或把抽屉拖到料斗上，即可连接；再拖一次断开。连接着的抽屉清空后会保留，并记住存放的物品。\n"
+    "[gallery:2-hoppers]\n"
+    "\n"
+    "[b]使用[/b] 把抽屉拖到能接收其中物品的机器或容器上，能放下多少就放入多少。\n"
+    "[gallery:3-feed]\n"
+    "\n"
+    "[b]出售[/b] 抽屉作为一件商品出售，售价等于其中物品的总价。放进橱窗时按其中的物品计算。\n"
+    "[gallery:4-sell]\n"
+    "\n"
+    "只有完全相同的物品才能放进同一个抽屉：品质、耐久和标签都要一致。活物、液体容器和带格子的物品不能放入。\n"
+    "\n"
+    "设置：自动并入抽屉、自动生成抽屉、到货即转发、对抽屉直接 Alt / Shift 拖拽。\n"
+    "\n"
+    "移除模组前请先卸载抽屉：没有模组时，抽屉里的物品会丢失。"
+)
+# Sent as the item's whole tag list on every upload.
+TAGS = ["QoL", "Quality of Life", "Utilities"]
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONTENT = os.path.join(HERE, "dist", "ItemDrawer")
+PREVIEW = os.path.join(HERE, "preview.png")
+GALLERY = sorted(glob.glob(os.path.join(HERE, "gallery", "*.gif")))
+ID_FILE = os.path.join(HERE, "workshop_id")
+
+VISIBILITY = {"public": 0, "friends": 1, "hidden": 2, "unlisted": 3}
+CREATE_ITEM_RESULT = 3403
+SUBMIT_ITEM_UPDATE_RESULT = 3404
+QUERY_COMPLETED = 3401
+PREVIEW_TYPE_IMAGE = 0
+RESULT_NAMES = {
+    1: "OK", 2: "Fail", 8: "InvalidParam", 9: "FileNotFound", 15: "AccessDenied", 16: "Timeout",
+    17: "Banned", 21: "NotLoggedOn", 24: "InsufficientPrivilege", 25: "LimitExceeded",
+    33: "DuplicateName", 54: "LockingFailed",
+}
+UPDATE_STATUS = {1: "preparing config", 2: "preparing content", 3: "uploading content",
+                 4: "uploading preview", 5: "committing changes"}
+NEEDED = ["SteamAPI_RunCallbacks", "SteamAPI_Shutdown", "SteamAPI_ISteamUGC_CreateItem",
+          "SteamAPI_ISteamUGC_StartItemUpdate", "SteamAPI_ISteamUGC_SetItemTags",
+          "SteamAPI_ISteamUGC_SubmitItemUpdate", "SteamAPI_ISteamUtils_IsAPICallCompleted",
+          "SteamAPI_ISteamUtils_GetAPICallResult", "SteamAPI_ISteamUGC_AddItemPreviewFile",
+          "SteamAPI_ISteamUGC_UpdateItemPreviewFile", "SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest",
+          "SteamAPI_ISteamUGC_SetReturnAdditionalPreviews", "SteamAPI_ISteamUGC_SendQueryUGCRequest",
+          "SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews", "SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview",
+          "SteamAPI_ISteamUGC_ReleaseQueryUGCRequest"]
+
+
+# Steam's structures are packed to 4 bytes on Linux.
+class StringArray(ctypes.Structure):
+    _pack_ = 4
+    _layout_ = "ms"
+    _fields_ = [("strings", ctypes.POINTER(ctypes.c_char_p)), ("count", ctypes.c_int32)]
+
+
+class CreateItemResult(ctypes.Structure):
+    _pack_ = 4
+    _layout_ = "ms"
+    _fields_ = [("result", ctypes.c_int32), ("file_id", ctypes.c_uint64), ("needs_agreement", ctypes.c_bool)]
+
+
+class SubmitItemUpdateResult(ctypes.Structure):
+    _pack_ = 4
+    _layout_ = "ms"
+    _fields_ = [("result", ctypes.c_int32), ("needs_agreement", ctypes.c_bool), ("file_id", ctypes.c_uint64)]
+
+
+class ItemDetails(ctypes.Structure):
+    """The start of Steam's SteamUGCDetails_t, as far as the visibility; the buffer is longer than this."""
+    _pack_ = 4
+    _layout_ = "ms"
+    _fields_ = [("file_id", ctypes.c_uint64), ("result", ctypes.c_int32), ("file_type", ctypes.c_int32),
+                ("creator_app", ctypes.c_uint32), ("consumer_app", ctypes.c_uint32), ("title", ctypes.c_char * 129),
+                ("description", ctypes.c_char * 8000), ("owner", ctypes.c_uint64), ("created", ctypes.c_uint32),
+                ("updated", ctypes.c_uint32), ("added", ctypes.c_uint32), ("visibility", ctypes.c_int32),
+                ("rest", ctypes.c_char * 16384)]
+
+
+class QueryCompleted(ctypes.Structure):
+    _pack_ = 4
+    _layout_ = "ms"
+    _fields_ = [("handle", ctypes.c_uint64), ("result", ctypes.c_int32), ("returned", ctypes.c_uint32),
+                ("matching", ctypes.c_uint32), ("cached", ctypes.c_bool), ("cursor", ctypes.c_char * 256)]
+
+
+def fail(message):
+    print("error: " + message, file=sys.stderr)
+    sys.exit(1)
+
+
+def load_library():
+    """The newest 64-bit libsteam_api.so that has everything this script calls."""
+    candidates = []
+    if os.environ.get("STEAM_API_LIB"):
+        candidates.append(os.environ["STEAM_API_LIB"])
+    else:
+        common = os.path.expanduser("~/.local/share/Steam/steamapps/common")
+        candidates += sorted(glob.glob(os.path.join(common, "**", "libsteam_api.so"), recursive=True))
+    best = None
+    for path in candidates:
+        try:
+            lib = ctypes.CDLL(path)
+        except OSError:
+            continue  # 32-bit copy, or not loadable
+        if not all(hasattr(lib, name) for name in NEEDED) or not interface(lib, "SteamUtils"):
+            continue
+        version = interface_version(lib, "SteamUGC")
+        if version and (best is None or version > best[0]):
+            best = (version, lib, path)
+    if best is None:
+        fail("no usable 64-bit libsteam_api.so found; set STEAM_API_LIB to one")
+    return best[1], best[2]
+
+
+def interface_version(lib, name):
+    """The newest version of an interface the library exports, e.g. 21 for SteamAPI_SteamUGC_v021."""
+    for version in range(40, 0, -1):
+        if hasattr(lib, "SteamAPI_%s_v%03d" % (name, version)):
+            return version
+    return 0
+
+
+def interface(lib, name):
+    version = interface_version(lib, name)
+    if not version:
+        return None
+    accessor = getattr(lib, "SteamAPI_%s_v%03d" % (name, version))
+    accessor.restype = ctypes.c_void_p
+    accessor.argtypes = []
+    return accessor
+
+
+def declare(lib):
+    p, u32, u64, text = ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint64, ctypes.c_char_p
+    lib.SteamAPI_RunCallbacks.restype = None
+    lib.SteamAPI_Shutdown.restype = None
+    lib.SteamAPI_ISteamUGC_CreateItem.restype = u64
+    lib.SteamAPI_ISteamUGC_CreateItem.argtypes = [p, u32, ctypes.c_int]
+    lib.SteamAPI_ISteamUGC_StartItemUpdate.restype = u64
+    lib.SteamAPI_ISteamUGC_StartItemUpdate.argtypes = [p, u32, u64]
+    for name in ("Title", "Description", "Content", "Preview"):
+        setter = getattr(lib, "SteamAPI_ISteamUGC_SetItem" + name)
+        setter.restype = ctypes.c_bool
+        setter.argtypes = [p, u64, text]
+    lib.SteamAPI_ISteamUGC_SetItemUpdateLanguage.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetItemUpdateLanguage.argtypes = [p, u64, text]
+    lib.SteamAPI_ISteamUGC_SetItemVisibility.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetItemVisibility.argtypes = [p, u64, ctypes.c_int]
+    # Newer libraries take a fourth "allow admin tags" flag; older ones ignore the extra argument.
+    lib.SteamAPI_ISteamUGC_SetItemTags.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetItemTags.argtypes = [p, u64, ctypes.POINTER(StringArray), ctypes.c_bool]
+    lib.SteamAPI_ISteamUGC_SubmitItemUpdate.restype = u64
+    lib.SteamAPI_ISteamUGC_SubmitItemUpdate.argtypes = [p, u64, text]
+    lib.SteamAPI_ISteamUGC_GetItemUpdateProgress.restype = ctypes.c_int
+    lib.SteamAPI_ISteamUGC_GetItemUpdateProgress.argtypes = [p, u64, ctypes.POINTER(u64), ctypes.POINTER(u64)]
+    lib.SteamAPI_ISteamUGC_AddItemPreviewFile.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_AddItemPreviewFile.argtypes = [p, u64, text, ctypes.c_int]
+    lib.SteamAPI_ISteamUGC_UpdateItemPreviewFile.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_UpdateItemPreviewFile.argtypes = [p, u64, u32, text]
+    lib.SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest.restype = u64
+    lib.SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest.argtypes = [p, ctypes.POINTER(u64), u32]
+    lib.SteamAPI_ISteamUGC_SetReturnAdditionalPreviews.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetReturnAdditionalPreviews.argtypes = [p, u64, ctypes.c_bool]
+    lib.SteamAPI_ISteamUGC_SendQueryUGCRequest.restype = u64
+    lib.SteamAPI_ISteamUGC_SendQueryUGCRequest.argtypes = [p, u64]
+    lib.SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews.restype = u32
+    lib.SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews.argtypes = [p, u64, u32]
+    lib.SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview.argtypes = [p, u64, u32, u32, ctypes.c_char_p, u32, ctypes.c_char_p, u32,
+                                                                    ctypes.POINTER(ctypes.c_int)]
+    lib.SteamAPI_ISteamUGC_GetQueryUGCResult.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_GetQueryUGCResult.argtypes = [p, u64, u32, ctypes.POINTER(ItemDetails)]
+    lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest.argtypes = [p, u64]
+    lib.SteamAPI_ISteamUtils_IsAPICallCompleted.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUtils_IsAPICallCompleted.argtypes = [p, u64, ctypes.POINTER(ctypes.c_bool)]
+    lib.SteamAPI_ISteamUtils_GetAPICallResult.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUtils_GetAPICallResult.argtypes = [p, u64, p, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_bool)]
+
+
+def start_steam(lib):
+    os.environ["SteamAppId"] = str(APP_ID)
+    os.environ["SteamGameId"] = str(APP_ID)
+    if hasattr(lib, "SteamAPI_InitFlat"):
+        message = ctypes.create_string_buffer(1024)
+        lib.SteamAPI_InitFlat.restype = ctypes.c_int
+        ok = lib.SteamAPI_InitFlat(message) == 0
+        detail = message.value.decode("utf-8", "replace")
+    else:
+        init = getattr(lib, "SteamAPI_InitSafe", None) or lib.SteamAPI_Init
+        init.restype = ctypes.c_bool
+        ok, detail = bool(init()), ""
+    if not ok:
+        fail("could not connect to Steam (%s). Is the Steam client running and logged in, "
+             "and does the account own the game?" % (detail or "no detail given"))
+
+
+def wait_for_logon(lib, seconds=30):
+    """Right after connecting, Steam can still report the user as not logged on for a moment,
+    and uploads sent in that window are refused. Runs callbacks until it says otherwise."""
+    accessor = interface(lib, "SteamUser")
+    logged_on = getattr(lib, "SteamAPI_ISteamUser_BLoggedOn", None)
+    if accessor is None or logged_on is None:
+        time.sleep(2)
+        return
+    logged_on.restype = ctypes.c_bool
+    logged_on.argtypes = [ctypes.c_void_p]
+    user = accessor()
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        lib.SteamAPI_RunCallbacks()
+        if user and logged_on(user):
+            return
+        time.sleep(0.1)
+    fail("the Steam client is running but not connected to Steam. Logging in with steamcmd "
+         "replaces the client's session and leaves it offline; choose Steam > Go Online "
+         "(or restart Steam) and run this again.")
+
+
+def pump(lib, seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        lib.SteamAPI_RunCallbacks()
+        time.sleep(0.1)
+
+
+def wait(lib, utils, call, result, callback_id, progress=None):
+    """Runs Steam's callbacks until the call finishes, then reads its result structure."""
+    failed = ctypes.c_bool(False)
+    deadline = time.time() + 1800
+    last = None
+    while not lib.SteamAPI_ISteamUtils_IsAPICallCompleted(utils, call, ctypes.byref(failed)):
+        if time.time() > deadline:
+            fail("Steam did not answer within 30 minutes")
+        if progress is not None:
+            status = progress()
+            if status != last and status:
+                print("  " + status)
+                last = status
+        lib.SteamAPI_RunCallbacks()
+        time.sleep(0.1)
+    size = ctypes.sizeof(result)
+    if not lib.SteamAPI_ISteamUtils_GetAPICallResult(utils, call, ctypes.byref(result), size, callback_id, ctypes.byref(failed)) or failed.value:
+        fail("Steam reported that the request failed before giving a result")
+    return result
+
+
+def result_name(code):
+    return "%d (%s)" % (code, RESULT_NAMES.get(code, "see EResult in the Steamworks documentation"))
+
+
+def gallery_on_steam(lib, ugc, utils, item):
+    """The gallery pictures Steam has for the item, in order, as (address, original file name).
+    The thumbnail is not one of them."""
+    ids = (ctypes.c_uint64 * 1)(item)
+    query = lib.SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest(ugc, ids, 1)
+    try:
+        lib.SteamAPI_ISteamUGC_SetReturnAdditionalPreviews(ugc, query, True)
+        call = lib.SteamAPI_ISteamUGC_SendQueryUGCRequest(ugc, query)
+        done = wait(lib, utils, call, QueryCompleted(), QUERY_COMPLETED)
+        if done.result != 1 or done.returned < 1:
+            fail("could not read the item from Steam: " + result_name(done.result))
+        pictures = []
+        for index in range(lib.SteamAPI_ISteamUGC_GetQueryUGCNumAdditionalPreviews(ugc, query, 0)):
+            address, name, kind = ctypes.create_string_buffer(1024), ctypes.create_string_buffer(1024), ctypes.c_int(0)
+            if lib.SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview(ugc, query, 0, index, address, 1024, name, 1024, ctypes.byref(kind)):
+                pictures.append((address.value.decode("utf-8", "replace"), name.value.decode("utf-8", "replace")))
+        return pictures
+    finally:
+        lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest(ugc, query)
+
+
+def visibility_on_steam(lib, ugc, utils, item):
+    """Who can see the item, as Steam has it: one of VISIBILITY's names."""
+    ids = (ctypes.c_uint64 * 1)(item)
+    query = lib.SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest(ugc, ids, 1)
+    try:
+        call = lib.SteamAPI_ISteamUGC_SendQueryUGCRequest(ugc, query)
+        done = wait(lib, utils, call, QueryCompleted(), QUERY_COMPLETED)
+        details = ItemDetails()
+        if done.result != 1 or done.returned < 1 or not lib.SteamAPI_ISteamUGC_GetQueryUGCResult(ugc, query, 0, ctypes.byref(details)):
+            fail("could not read the item from Steam: " + result_name(done.result))
+        names = {number: name for name, number in VISIBILITY.items()}
+        return "%s, title \"%s\"" % (names.get(details.visibility, "unknown (%d)" % details.visibility), details.title.decode("utf-8", "replace"))
+    finally:
+        lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest(ugc, query)
+
+
+def with_pictures(text, pictures):
+    """The description with each "[gallery:NAME]" line turned into the picture Steam has under that name.
+    If Steam's names do not match the local ones but the count does, the pictures are taken in order."""
+    local = [os.path.splitext(os.path.basename(path))[0] for path in GALLERY]
+    addresses = {os.path.splitext(os.path.basename(name))[0]: address for address, name in pictures if address}
+    if len(pictures) == len(local) and not all(name in addresses for name in local):
+        addresses = {name: address for name, (address, _) in zip(local, pictures) if address}
+    lines = []
+    for line in text.split("\n"):
+        if line.startswith("[gallery:") and line.endswith("]"):
+            address = addresses.get(line[len("[gallery:"):-1])
+            if address:
+                lines.append("[img]%s[/img]" % address)
+            continue
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def game_running():
+    try:
+        return subprocess.run(["pgrep", "-f", "Probably Stolen.exe"], stdout=subprocess.DEVNULL).returncode == 0
+    except OSError:
+        return False
+
+
+def read_id():
+    try:
+        return int(open(ID_FILE).read().strip() or "0")
+    except (OSError, ValueError):
+        return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Publish the mod to the Steam Workshop.")
+    parser.add_argument("note", nargs="?", default="", help="change note shown on the item's page")
+    parser.add_argument("--check", action="store_true", help="connect to Steam and stop; nothing is uploaded")
+    parser.add_argument("--tags-only", action="store_true", help="only set the tags of the existing item")
+    parser.add_argument("--text", action="store_true", help="also send the title and description")
+    parser.add_argument("--text-only", action="store_true",
+                        help="send only the title and description, English and Simplified Chinese; nothing is built or uploaded")
+    parser.add_argument("--content-only", action="store_true",
+                        help="send only the mod's files and the change note; leave the preview, tags, text and visibility as they are on Steam")
+    parser.add_argument("--gallery", action="store_true",
+                        help="only send gallery/*.gif again: the pictures Steam has are replaced in order, further ones are added")
+    group = parser.add_mutually_exclusive_group()
+    for name in VISIBILITY:
+        group.add_argument("--" + name, dest="visibility", action="store_const", const=name)
+    args = parser.parse_args()
+
+    lib, path = load_library()
+    declare(lib)
+    print("Steam API library: " + path)
+    item = read_id()
+    if args.content_only and (not item or args.tags_only or args.text or args.visibility or args.gallery):
+        fail("--content-only updates an existing item and takes no other option but --text-only")
+    if args.gallery and (not item or args.tags_only or args.visibility):
+        fail("--gallery updates an existing item and takes no other option but --text")
+    if args.text_only and (not item or args.tags_only or args.text or args.visibility or args.gallery):
+        fail("--text-only updates an existing item and takes no other option but --content-only")
+    if args.gallery and not GALLERY:
+        fail("no pictures in " + os.path.join(HERE, "gallery"))
+    # Steam answers LimitExceeded to an update that carries a picture of 1 MB or more.
+    for picture in [PREVIEW] + GALLERY:
+        if os.path.isfile(picture) and os.path.getsize(picture) >= 1000000:
+            fail("%s is %d bytes; Steam takes pictures under 1 MB" % (os.path.basename(picture), os.path.getsize(picture)))
+    if args.tags_only and not item:
+        fail("--tags-only needs an existing item; put its id in " + ID_FILE)
+    if not args.check and not args.tags_only and (args.text or not args.gallery) and (args.content_only or not args.text_only):
+        subprocess.run([os.path.join(HERE, "build.sh")], check=True)
+
+    # This script connects to Steam as the game. Done while the game itself runs, Steam sees a
+    # second session start and end and asks about Steam Cloud conflicts on the save files.
+    if game_running() and not os.environ.get("ALLOW_GAME_RUNNING"):
+        fail("the game is running; close it first (connecting to Steam as the game while it runs "
+             "makes Steam report cloud save conflicts). Set ALLOW_GAME_RUNNING=1 to go ahead anyway.")
+
+    start_steam(lib)
+    try:
+        ugc = interface(lib, "SteamUGC")()
+        utils = interface(lib, "SteamUtils")()
+        if not ugc or not utils:
+            fail("Steam did not provide its Workshop interface")
+        wait_for_logon(lib)
+        if args.check:
+            print("Connected to Steam and logged on. Item id: %s. Tags that would be set: %s" % (item or "none yet", ", ".join(TAGS)))
+            if item:
+                print("On Steam: visibility " + visibility_on_steam(lib, ugc, utils, item))
+                for address, name in gallery_on_steam(lib, ugc, utils, item):
+                    print("Gallery picture on Steam: %s  %s" % (name or "(no name)", address))
+            return
+
+        created = False
+        if not item:
+            print("Creating a new Workshop item...")
+            call = lib.SteamAPI_ISteamUGC_CreateItem(ugc, APP_ID, 0)
+            made = wait(lib, utils, call, CreateItemResult(), CREATE_ITEM_RESULT)
+            if made.result != 1:
+                fail("Steam refused to create the item: " + result_name(made.result))
+            item, created = made.file_id, True
+            with open(ID_FILE, "w") as f:
+                f.write("%d\n" % item)
+            print("Created item %d (saved to workshop_id)" % item)
+
+        strings = (ctypes.c_char_p * len(TAGS))(*[tag.encode("utf-8") for tag in TAGS])
+        tags = StringArray(strings, len(TAGS))
+        visibility = args.visibility or ("hidden" if created else None)
+        sends_text = (created or args.text or args.text_only) and not args.tags_only
+        sends_gallery = bool(GALLERY) and (created or args.gallery)
+        # What Steam has now: the pictures to replace, and their addresses for the description.
+        on_steam = [] if created else gallery_on_steam(lib, ugc, utils, item)
+
+        def progress_of(handle):
+            def progress():
+                done, total = ctypes.c_uint64(0), ctypes.c_uint64(0)
+                status = lib.SteamAPI_ISteamUGC_GetItemUpdateProgress(ugc, handle, ctypes.byref(done), ctypes.byref(total))
+                return UPDATE_STATUS.get(status)
+            return progress
+
+        def finish(handle, note=b""):
+            call = lib.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, handle, note)
+            return wait(lib, utils, call, SubmitItemUpdateResult(), SUBMIT_ITEM_UPDATE_RESULT, progress_of(handle))
+
+        def set_text(handle, title, description, pictures):
+            lib.SteamAPI_ISteamUGC_SetItemTitle(ugc, handle, title.encode("utf-8"))
+            lib.SteamAPI_ISteamUGC_SetItemDescription(ugc, handle, with_pictures(description, pictures).encode("utf-8"))
+
+        def set_gallery(handle):
+            for index, picture in enumerate(GALLERY):
+                if index < len(on_steam):
+                    ok = lib.SteamAPI_ISteamUGC_UpdateItemPreviewFile(ugc, handle, index, picture.encode("utf-8"))
+                else:
+                    ok = lib.SteamAPI_ISteamUGC_AddItemPreviewFile(ugc, handle, picture.encode("utf-8"), PREVIEW_TYPE_IMAGE)
+                if not ok:
+                    fail("Steam rejected the gallery picture " + os.path.basename(picture))
+            return "%d gallery picture(s)" % len(GALLERY)
+
+        def submit():
+            handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
+            sent = []
+            if args.content_only:
+                lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
+                if args.text_only:
+                    set_text(handle, TITLE, DESCRIPTION, on_steam)
+                print("Uploading: content" + (", title and description" if args.text_only else " only"))
+                return finish(handle, args.note.encode("utf-8"))
+            if args.text_only:
+                set_text(handle, TITLE, DESCRIPTION, on_steam)
+                print("Uploading: title and description only")
+                return finish(handle)
+            if args.gallery and not args.text:
+                print("Uploading: " + set_gallery(handle))
+                return finish(handle)
+            if not args.tags_only:
+                if created or args.text:
+                    set_text(handle, TITLE, DESCRIPTION, on_steam)
+                    sent.append("title and description")
+                lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
+                sent.append("content")
+                if os.path.isfile(PREVIEW):
+                    lib.SteamAPI_ISteamUGC_SetItemPreview(ugc, handle, PREVIEW.encode("utf-8"))
+                    sent.append("preview image")
+                if sends_gallery:
+                    sent.append(set_gallery(handle))
+                if visibility:
+                    if not lib.SteamAPI_ISteamUGC_SetItemVisibility(ugc, handle, VISIBILITY[visibility]):
+                        fail("Steam rejected the visibility " + visibility)
+                    sent.append("visibility " + visibility)
+            if not lib.SteamAPI_ISteamUGC_SetItemTags(ugc, handle, ctypes.byref(tags), False):
+                fail("Steam rejected the tag list: " + ", ".join(TAGS))
+            sent.append("tags " + ", ".join(TAGS))
+            print("Uploading: " + "; ".join(sent))
+            return finish(handle, args.note.encode("utf-8"))
+
+        outcome = submit()
+        for _ in range(2):
+            if outcome.result != 21:
+                break
+            # NotLoggedOn: this connection was not ready yet. Give it a moment and send it again.
+            print("  Steam was not ready (NotLoggedOn); trying again in a few seconds")
+            pump(lib, 5)
+            outcome = submit()
+        if outcome.result != 1:
+            fail("Steam refused the update: " + result_name(outcome.result))
+        print("Item: https://steamcommunity.com/sharedfiles/filedetails/?id=%d" % item)
+
+        pictures = on_steam
+        if sends_text and sends_gallery:
+            # The description shows the gallery pictures, whose addresses exist only now.
+            for _ in range(20):
+                pictures = gallery_on_steam(lib, ugc, utils, item)
+                if len(pictures) >= len(GALLERY) and all(address for address, _ in pictures):
+                    break
+                pump(lib, 3)
+            for address, name in pictures:
+                print("  gallery picture: %s  %s" % (name or "(no name)", address))
+            if len(pictures) < len(GALLERY):
+                print("  Steam lists %d of %d gallery pictures; the description is sent without the missing ones "
+                      "(run --text-only later)" % (len(pictures), len(GALLERY)))
+            handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
+            set_text(handle, TITLE, DESCRIPTION, pictures)
+            print("Uploading: description with the gallery pictures")
+            english = finish(handle)
+            if english.result != 1:
+                fail("Steam refused the description: " + result_name(english.result))
+        if sends_text:
+            # An update carries text for one language; the ones above were the item's main (English) text.
+            handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
+            lib.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, handle, b"schinese")
+            set_text(handle, TITLE_ZH, DESCRIPTION_ZH, pictures)
+            print("Uploading: Simplified Chinese title and description")
+            chinese = finish(handle)
+            if chinese.result != 1:
+                fail("Steam refused the Chinese text: " + result_name(chinese.result))
+        print("Done: https://steamcommunity.com/sharedfiles/filedetails/?id=%d" % item)
+        if outcome.needs_agreement:
+            print("The item stays hidden from others until you accept the Workshop agreement: "
+                  "https://steamcommunity.com/sharedfiles/workshoplegalagreement")
+    finally:
+        lib.SteamAPI_Shutdown()
+
+
+if __name__ == "__main__":
+    main()
