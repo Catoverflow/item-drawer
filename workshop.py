@@ -15,6 +15,7 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
     ./workshop.py --gallery                only send gallery/*.gif again, in name order
+    ./workshop.py --preview-only           only send preview.png, the item's thumbnail
 
 The first upload creates the item and stores its id in workshop_id; later runs update it.
 Title and description, English and Simplified Chinese, are sent when the item is created, and
@@ -47,17 +48,17 @@ DESCRIPTION = (
     "\n"
     "Inspired by Minecraft's Storage Drawers mod, drawers can hold massive amounts of items (currently uncapped) to drastically reduce late-game save lag, with full support for hoppers.\n"
     "\n"
-    "Drag an item onto an identical one to create an Item Drawer, and drag drawers together to merge them. Hold Alt and drag a drawer to take out a single item, hold Shift and drag to split it in half, or right-click to unload everything and destroy the drawer (unless it is connected to a hopper).\n"
     "[gallery:1-stack]\n"
+    "Drag an item onto an identical one to create an Item Drawer, and drag drawers together to merge them. Hold Alt and drag a drawer to take out a single item, hold Shift and drag to split it in half, or right-click to unload everything and destroy the drawer (unless it is connected to a hopper).\n"
     "\n"
-    "Drag a drawer onto an input/output port to connect it, and drag it again to disconnect. As long as a drawer is connected to any hopper, it won't be automatically destroyed.\n"
     "[gallery:2-hoppers]\n"
+    "Drag a drawer onto an input/output port to connect it, and drag it again to disconnect. As long as a drawer is connected to any hopper, it won't be automatically destroyed.\n"
     "\n"
-    "Dragging a drawer onto a compatible machine or container will automatically deposit items until it is full. Compatible with other mods.\n"
     "[gallery:3-feed]\n"
+    "Dragging a drawer onto a compatible machine or container will automatically deposit items until it is full. Compatible with other mods.\n"
     "\n"
-    "A drawer can be sold as a single item for the combined value of its contents. When placed in a display case, its value is calculated based on all items inside.\n"
     "[gallery:4-sell]\n"
+    "A drawer can be sold as a single item for the combined value of its contents. When placed in a display case, its value is calculated based on all items inside.\n"
     "\n"
     "Only strictly identical items can go into the same drawer (matching quality, durability, tags, etc.). Living creatures, liquid containers, and items with inventory slots cannot be placed in drawers, and pinned items won't be merged automatically.\n"
     "\n"
@@ -435,6 +436,8 @@ def main():
                         help="send only the mod's files and the change note; leave the preview, tags, text and visibility as they are on Steam")
     parser.add_argument("--gallery", action="store_true",
                         help="only send gallery/*.gif again: the pictures Steam has are replaced in order, further ones are added")
+    parser.add_argument("--preview-only", action="store_true",
+                        help="send only preview.png, the item's thumbnail; nothing is built and nothing else changes")
     group = parser.add_mutually_exclusive_group()
     for name in VISIBILITY:
         group.add_argument("--" + name, dest="visibility", action="store_const", const=name)
@@ -450,6 +453,11 @@ def main():
         fail("--gallery updates an existing item and takes no other option but --text")
     if args.text_only and (not item or args.tags_only or args.text or args.visibility or args.gallery):
         fail("--text-only updates an existing item and takes no other option but --content-only")
+    if args.preview_only and (not item or args.note or args.tags_only or args.text or args.text_only or args.content_only
+                              or args.visibility or args.gallery):
+        fail("--preview-only updates an existing item and takes no other option")
+    if args.preview_only and not os.path.isfile(PREVIEW):
+        fail("no " + PREVIEW)
     if args.gallery and not GALLERY:
         fail("no pictures in " + os.path.join(HERE, "gallery"))
     # Steam answers LimitExceeded to an update that carries a picture of 1 MB or more.
@@ -458,7 +466,7 @@ def main():
             fail("%s is %d bytes; Steam takes pictures under 1 MB" % (os.path.basename(picture), os.path.getsize(picture)))
     if args.tags_only and not item:
         fail("--tags-only needs an existing item; put its id in " + ID_FILE)
-    if not args.check and not args.tags_only and (args.text or not args.gallery) and (args.content_only or not args.text_only):
+    if not args.check and not args.tags_only and not args.preview_only and (args.text or not args.gallery) and (args.content_only or not args.text_only):
         subprocess.run([os.path.join(HERE, "build.sh")], check=True)
 
     # This script connects to Steam as the game. Done while the game itself runs, Steam sees a
@@ -539,6 +547,11 @@ def main():
         def submit():
             handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
             sent = []
+            if args.preview_only:
+                if not lib.SteamAPI_ISteamUGC_SetItemPreview(ugc, handle, PREVIEW.encode("utf-8")):
+                    fail("Steam rejected the preview image")
+                print("Uploading: preview image only")
+                return finish(handle)
             if args.content_only:
                 lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
                 if args.text_only:
