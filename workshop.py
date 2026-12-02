@@ -33,6 +33,7 @@ import argparse
 import ctypes
 import glob
 import os
+import re
 import subprocess
 import sys
 import time
@@ -40,6 +41,10 @@ import time
 APP_ID = 4348910
 TITLE = "Item Drawer"
 DESCRIPTION = (
+    "[b]Still in testing.[/b] This mod is unlisted while it is being tested, and there is no guarantee that a "
+    "later version will work with drawers saved by this one. Before you unsubscribe, unload every drawer so "
+    "that none is left in your save: without the mod, what is in them is lost.\n"
+    "\n"
     "A drawer holds any number of one item in the space of one. It looks like its item and shows the count.\n"
     "\n"
     "[b]Make[/b] Drop an item on an identical one. Drop more on the drawer to add them, or a drawer on a drawer "
@@ -62,13 +67,14 @@ DESCRIPTION = (
     "and items that hold other items do not go in.\n"
     "\n"
     "Settings: add to drawers automatically, make drawers automatically, send on at once, Alt and Shift on "
-    "the drawer.\n"
-    "\n"
-    "Unload your drawers before removing the mod: without it, what is in them is lost."
+    "the drawer."
 )
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
+    "[b]测试中。[/b]本模组仍在测试，暂未公开，不保证后续版本兼容当前版本存下的抽屉。取消订阅前请卸载所有抽屉，"
+    "确保存档里不再留有抽屉：没有模组时，抽屉里的物品会丢失。\n"
+    "\n"
     "一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品。抽屉显示为所存物品的样子，并标出数量。\n"
     "\n"
     "[b]存取[/b] 把物品拖到完全相同的物品上即可合成抽屉。继续拖同种物品上去可以存入，抽屉拖到抽屉上可以合并。"
@@ -86,9 +92,7 @@ DESCRIPTION_ZH = (
     "\n"
     "只有完全相同的物品才能放进同一个抽屉：品质、耐久和标签都要一致。活物、液体容器和带格子的物品不能放入。\n"
     "\n"
-    "设置：自动并入抽屉、自动生成抽屉、到货即转发、对抽屉直接 Alt / Shift 拖拽。\n"
-    "\n"
-    "移除模组前请先卸载抽屉：没有模组时，抽屉里的物品会丢失。"
+    "设置：自动并入抽屉、自动生成抽屉、到货即转发、对抽屉直接 Alt / Shift 拖拽。"
 )
 # Sent as the item's whole tag list on every upload.
 TAGS = ["QoL", "Quality of Life", "Utilities"]
@@ -243,6 +247,10 @@ def declare(lib):
     lib.SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview.restype = ctypes.c_bool
     lib.SteamAPI_ISteamUGC_GetQueryUGCAdditionalPreview.argtypes = [p, u64, u32, u32, ctypes.c_char_p, u32, ctypes.c_char_p, u32,
                                                                     ctypes.POINTER(ctypes.c_int)]
+    lib.SteamAPI_ISteamUGC_SetReturnLongDescription.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetReturnLongDescription.argtypes = [p, u64, ctypes.c_bool]
+    lib.SteamAPI_ISteamUGC_SetLanguage.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetLanguage.argtypes = [p, u64, text]
     lib.SteamAPI_ISteamUGC_GetQueryUGCResult.restype = ctypes.c_bool
     lib.SteamAPI_ISteamUGC_GetQueryUGCResult.argtypes = [p, u64, u32, ctypes.POINTER(ItemDetails)]
     lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest.restype = ctypes.c_bool
@@ -361,6 +369,28 @@ def visibility_on_steam(lib, ugc, utils, item):
         lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest(ugc, query)
 
 
+def text_on_steam(lib, ugc, utils, item, language):
+    """The item's title and description as Steam has them in one language ("english", "schinese")."""
+    ids = (ctypes.c_uint64 * 1)(item)
+    query = lib.SteamAPI_ISteamUGC_CreateQueryUGCDetailsRequest(ugc, ids, 1)
+    try:
+        lib.SteamAPI_ISteamUGC_SetLanguage(ugc, query, language.encode("utf-8"))
+        lib.SteamAPI_ISteamUGC_SetReturnLongDescription(ugc, query, True)
+        call = lib.SteamAPI_ISteamUGC_SendQueryUGCRequest(ugc, query)
+        done = wait(lib, utils, call, QueryCompleted(), QUERY_COMPLETED)
+        details = ItemDetails()
+        if done.result != 1 or done.returned < 1 or not lib.SteamAPI_ISteamUGC_GetQueryUGCResult(ugc, query, 0, ctypes.byref(details)):
+            fail("could not read the item from Steam: " + result_name(done.result))
+        return details.title.decode("utf-8", "replace"), details.description.decode("utf-8", "replace")
+    finally:
+        lib.SteamAPI_ISteamUGC_ReleaseQueryUGCRequest(ugc, query)
+
+
+def plain(text):
+    """A description as Steam hands it back: without its formatting marks, spaces evened out."""
+    return " ".join(re.sub(r"\[/?[a-z*]+(=[^\]]*)?\]", " ", text).split())
+
+
 def with_pictures(text, pictures):
     """The description with each "[gallery:NAME]" line turned into the picture Steam has under that name.
     If Steam's names do not match the local ones but the count does, the pictures are taken in order."""
@@ -448,8 +478,17 @@ def main():
             print("Connected to Steam and logged on. Item id: %s. Tags that would be set: %s" % (item or "none yet", ", ".join(TAGS)))
             if item:
                 print("On Steam: visibility " + visibility_on_steam(lib, ugc, utils, item))
-                for address, name in gallery_on_steam(lib, ugc, utils, item):
+                pictures = gallery_on_steam(lib, ugc, utils, item)
+                for address, name in pictures:
                     print("Gallery picture on Steam: %s  %s" % (name or "(no name)", address))
+                # Has the text been edited on the item's page since this script last sent it?
+                for language, title, description in (("english", TITLE, DESCRIPTION), ("schinese", TITLE_ZH, DESCRIPTION_ZH)):
+                    live_title, live = text_on_steam(lib, ugc, utils, item, language)
+                    same = live_title == title and plain(live) == plain(with_pictures(description, pictures))
+                    print("Text on Steam (%s): %s" % (language, "as in this script" if same else "DIFFERENT from this script"))
+                    if not same:
+                        print("  title: " + live_title)
+                        print("  " + live.replace("\n", "\n  "))
             return
 
         created = False
