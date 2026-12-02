@@ -67,7 +67,9 @@ DESCRIPTION = (
     "and items that hold other items do not go in.\n"
     "\n"
     "Settings: add to drawers automatically, make drawers automatically, send on at once, Alt and Shift on "
-    "the drawer."
+    "the drawer.\n"
+    "\n"
+    "Source code: [url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
 TITLE_ZH = "物品抽屉"
@@ -92,7 +94,9 @@ DESCRIPTION_ZH = (
     "\n"
     "只有完全相同的物品才能放进同一个抽屉：品质、耐久和标签都要一致。活物、液体容器和带格子的物品不能放入。\n"
     "\n"
-    "设置：自动并入抽屉、自动生成抽屉、到货即转发、对抽屉直接 Alt / Shift 拖拽。"
+    "设置：自动并入抽屉、自动生成抽屉、到货即转发、对抽屉直接 Alt / Shift 拖拽。\n"
+    "\n"
+    "源码：[url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
 # Sent as the item's whole tag list on every upload.
 TAGS = ["QoL", "Quality of Life", "Utilities"]

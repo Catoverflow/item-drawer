@@ -6,6 +6,10 @@ A mod for Probably Stolen. A drawer holds any number of one item in the space of
 
 物品抽屉：一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品，显示为所存物品的样子并标出数量。
 
+**Still in testing.** There is no guarantee that a later version will work with drawers saved by this one. Before you remove the mod, unload every drawer so that none is left in your save.
+
+**测试中。**不保证后续版本兼容当前版本存下的抽屉。移除模组前请卸载所有抽屉，确保存档里不再留有抽屉。
+
 ## Use
 
 - **Make**: drop an item on an identical one. Drop more on the drawer to add them, or a drawer on a drawer to merge.
@@ -33,7 +37,7 @@ If a game update moves something the mod cannot work without, drawers freeze ins
 
 ## Install
 
-Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849397295), or copy the `ItemDrawer` folder into the game's `Mods` folder. Then activate the mod in the game's mod list and restart.
+Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3849397295) (unlisted while it is being tested), or copy the `ItemDrawer` folder into the game's `Mods` folder. Then activate the mod in the game's mod list and restart.
 
 ## Build
 
