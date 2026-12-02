@@ -43,7 +43,7 @@ TITLE = "Item Drawer"
 DESCRIPTION = (
     "[b]Still in testing.[/b] This mod is unlisted while it is being tested, and there is no guarantee that a "
     "later version will work with drawers saved by this one. Before you unsubscribe, unload every drawer so "
-    "that none is left in your save: without the mod, what is in them is lost.\n"
+    "that none is left in your save.\n"
     "\n"
     "A drawer holds any number of one item in the space of one. It looks like its item and shows the count.\n"
     "\n"
@@ -73,7 +73,7 @@ DESCRIPTION = (
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
     "[b]测试中。[/b]本模组仍在测试，暂未公开，不保证后续版本兼容当前版本存下的抽屉。取消订阅前请卸载所有抽屉，"
-    "确保存档里不再留有抽屉：没有模组时，抽屉里的物品会丢失。\n"
+    "确保存档里不再留有抽屉。\n"
     "\n"
     "一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品。抽屉显示为所存物品的样子，并标出数量。\n"
     "\n"
