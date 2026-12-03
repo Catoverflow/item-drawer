@@ -43,7 +43,7 @@ using UnityEngine;
 //   Auto        the settings, and adding to and making drawers automatically
 //   Showcase    a drawer in the display case
 //   Tip         the tooltip
-//   Backdrop    the wood behind the picture
+//   Backdrop    how a drawer is told from a single item: frame, background, copies, count
 namespace ItemDrawer
 {
 	public class Mod : IMod

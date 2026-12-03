@@ -30,7 +30,11 @@ namespace ItemDrawer
 		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
-		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();
+		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();   // the face behind the picture
+		public readonly List<TreeNodeRender> behind = new List<TreeNodeRender>();     // the glass box's back frame, just behind the picture
+		public readonly List<TreeNodeRender> copies = new List<TreeNodeRender>();     // the stack: copies of the picture behind it
+		public UnityEngine.Vector2? pictureHome;   // where the game put the picture's node, before the stack moved it
+		public readonly List<TreeNodeRender> frame = new List<TreeNodeRender>();      // corner marks or the box's front frame, over the picture
 	}
 
 	// The drawer item: what it is built from, what its grid lets in, and the tidying after
@@ -142,7 +146,9 @@ namespace ItemDrawer
 			GameGridInventory grid = box.grid;
 			grid.mayInventoryAddItemFunc += (item, _) => Accepts(box, item);
 			grid.mayInventoryRemoveItemFunc += (item, _) => !frozen;
-			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : int.MaxValue;
+			// The stack limit lives here: whatever adds to a drawer (a drop, a merge, a hopper, the
+			// automatic settings) moves what there is room for and leaves the rest where it was.
+			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : Options.Cap;
 			// Nothing that moves items slot by slot (Unload, sorting, another hopper) can take a
 			// built-in hopper out: outside its drawer a linked intake would empty the container
 			// it landed in.
@@ -205,7 +211,7 @@ namespace ItemDrawer
 			Box box = Of(drawer);
 			if (box != null && home.MayHaveValidInventorySlot(drawer))
 			{
-				drawer.SetSprite(first.spriteAtlasPath, first.spritePath);
+				Identity.Look(drawer, first);
 				drawer.shape = first.shape.Clone();
 				Size(box, first.shape.width, first.shape.height);
 				GraphUtils.TryAcceptAll(box.grid, first);
@@ -321,14 +327,22 @@ namespace ItemDrawer
 			// place.) The redraw also refreshes what the item draws on top of its picture.
 			if (stored != null)
 			{
-				if (drawer.spritePath != stored.spritePath || drawer.spriteAtlasPath != stored.spriteAtlasPath)
-				{
-					drawer.SetSprite(stored.spriteAtlasPath, stored.spritePath);
-					redraw = true;
-				}
+				if (Identity.Look(drawer, stored)) redraw = true;
 				if (box.shownName != stored.name || box.shownSprite != stored.spritePath) redraw = true;
 				box.shownName = stored.name;
 				box.shownSprite = stored.spritePath;
+			}
+			else
+			{
+				// An empty drawer kept for its links has its picture's paths from the save, but
+				// whether they name a mod's picture only an item of its kind can tell.
+				GameItem kind = Kind.Template(box);
+				if (kind != null && drawer.useSpriteFromMod != kind.useSpriteFromMod)
+				{
+					drawer.useSpriteFromMod = kind.useSpriteFromMod;
+					drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
+					redraw = true;
+				}
 			}
 			if (redraw) drawer.Validate();
 		}
@@ -336,6 +350,18 @@ namespace ItemDrawer
 		// An item can change while it lies in a drawer without anything moving: fermentation
 		// ends, a night passes. Nothing tells the drawer, so once a day, when the night's work
 		// is done and again when the player wakes, every drawer is looked at again.
+		// Every drawer drawn again: the player has chosen another look.
+		public static void Redraw()
+		{
+			foreach (WeakReference reference in every)
+			{
+				Box box = reference.Target as Box;
+				if (box == null || Gone(box.drawer)) continue;
+				try { box.drawer.Validate(); }
+				catch (Exception e) { Mod.Fail("redraw", e); }
+			}
+		}
+
 		public static void LookOver()
 		{
 			for (int i = every.Count - 1; i >= 0; i--)

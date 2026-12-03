@@ -2,11 +2,9 @@
 drawer_name,{0}の引き出し
 drawer_desc,同じアイテムをいくつでも収納できます。同じアイテムを重ねると追加されます。
 cfg_auto_join,引き出しに自動収納
-cfg_auto_join_tip,コンテナに入ったアイテムを、同じ種類の引き出しがあれば自動で収納します。アイテムごとにコンテナ内を調べます。
+cfg_auto_join_tip,コンテナに入ったアイテムを、そこにある同じ種類の引き出しに自動で収納します。アイテムごとにコンテナ内を調べます。
 cfg_auto_make,引き出しを自動作成
 cfg_auto_make_tip,保管庫または店のメインエリアに入ったアイテムの隣に同一のアイテムがあれば、引き出しにまとめます。自動収納も有効になります。
-cfg_forward,すぐに転送
-cfg_forward_tip,リンクされた引き出しは届いたアイテムをそのまま先へ送り、受け取られなかった分だけ収納します。オフ：決まった時刻に送ります。
 why_none,なし
 why_value,価値が異なります（{0} / {1}）
 why_name,名前または見た目が異なります
@@ -15,13 +13,29 @@ why_shape,形が異なります
 why_types,種類が異なります
 why_features,特性が異なります（{0} / {1}）
 why_tag,{0} が異なります（{1} / {2}）
-why_owned,あなたの所有物ではありません
+why_owned,所有物ではありません
 why_alive,生き物は引き出しに入れられません
 why_liquid,液体容器は引き出しに入れられません
 why_inventory,中に物を入れられるアイテムは引き出しに入れられません
 why_kind,この種類のアイテムは引き出しに入れられません
 cfg_direct,引き出しを直接 Alt / Shift ドラッグ
 cfg_direct_tip,Alt を押しながら引き出しをドラッグすると1個、Shift で半分を取り出します。オフ：引き出しを開いてウィンドウからドラッグします。
+cfg_cap,スタック上限
+cfg_frame,枠
+cfg_ground,背景
+cfg_item,アイテム
+cfg_section_drawer,引き出し
+cfg_section_appearance,外観
+opt_box,立体枠
+opt_flat,平面枠
+opt_corners,四隅のみ
+opt_none,なし
+opt_light,明るい
+opt_dark,暗い
+opt_inverted,反転色
+opt_ghost,残像
+opt_vanilla,通常
+opt_max,上限なし
 drawer_total,合計価格：{0}
 drawer_link,{0}：{1}
 drawer_count,{0} ×{1}

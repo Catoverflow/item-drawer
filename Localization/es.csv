@@ -2,11 +2,9 @@
 drawer_name,Cajón de {0}
 drawer_desc,Guarda cualquier cantidad de un mismo objeto. Suelta el mismo objeto encima para añadir más.
 cfg_auto_join,Guardar en cajones automáticamente
-cfg_auto_join_tip,Un objeto que llega a un contenedor va al cajón de su tipo que haya allí. Revisa el contenedor por cada objeto.
+cfg_auto_join_tip,Un objeto que llega a un contenedor va al cajón de su tipo que haya allí. Revisa el contenedor con cada objeto.
 cfg_auto_make,Crear cajones automáticamente
-cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal de la tienda junto a otro idéntico forma un cajón con él. También activa el guardado automático.
-cfg_forward,Reenviar al instante
-cfg_forward_tip,Un cajón vinculado pasa directamente lo que llega y solo guarda lo que no se acepta allí. Desactivado: envía en sus horarios programados.
+cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal de la tienda junto a otro idéntico forma un cajón con él. También activa el guardado automático en cajones.
 why_none,nada
 why_value,Valor distinto ({0} / {1})
 why_name,Nombre o aspecto distinto
@@ -14,7 +12,7 @@ why_description,Descripción distinta
 why_shape,Forma distinta
 why_types,Tipo distinto
 why_features,Propiedades distintas ({0} / {1})
-why_tag,{0} es distinto ({1} / {2})
+why_tag,{0} difiere ({1} / {2})
 why_owned,No es tuyo
 why_alive,Los seres vivos no van en cajones
 why_liquid,Los recipientes de líquido no van en cajones
@@ -22,6 +20,22 @@ why_inventory,Los objetos que contienen cosas no van en cajones
 why_kind,Este tipo de objeto no va en cajones
 cfg_direct,Alt y Mayús sobre el cajón
 cfg_direct_tip,Arrastrar un cajón con Alt saca un objeto, con Mayús la mitad. Desactivado: abre el cajón y arrastra desde su ventana.
+cfg_cap,Límite de pila
+cfg_frame,Marco
+cfg_ground,Fondo
+cfg_item,Objeto
+cfg_section_drawer,Cajón
+cfg_section_appearance,Apariencia
+opt_box,Marco 3D
+opt_flat,Marco plano
+opt_corners,Solo esquinas
+opt_none,Ninguno
+opt_light,Claro
+opt_dark,Oscuro
+opt_inverted,Invertido
+opt_ghost,Fantasma
+opt_vanilla,Normal
+opt_max,Sin límite
 drawer_total,Precio total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

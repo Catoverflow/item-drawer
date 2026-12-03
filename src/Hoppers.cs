@@ -91,11 +91,10 @@ namespace ItemDrawer
 		}
 
 		// The built-in intake has no settings of its own for the player: a drawer holds one kind
-		// of item, so there is nothing to filter, and when it sends is one setting of the mod
-		// for all drawers. Kept as the game's tags because the game's own hopper code reads them.
+		// of item, so there is nothing to filter, and it sends as soon as something arrives. Kept as the game's tags because the game's own hopper code reads them.
 		static void Settings(GameItem intake)
 		{
-			Flag(intake, HopperHelper.ON_ADD_BOOL, Options.Forward);
+			Flag(intake, HopperHelper.ON_ADD_BOOL, true);
 			Flag(intake, HopperHelper.ON_MOVE_BOOL, false);
 			Number(intake, HopperHelper.FILTER_MODE_INT, 0);
 			Number(intake, HopperHelper.KEEP_INT, 0);
@@ -207,12 +206,10 @@ namespace ItemDrawer
 		//
 		// A drawer between a farm and a blender would otherwise take every item twice: stacked
 		// in (the item is destroyed), then split off again (a new item is built) for the
-		// blender. With the mod's "send on at once" setting (on unless turned off), an arriving
-		// item is offered to the place the drawer's intake is linked to first, and only what
-		// that place does not take enters the drawer.
+		// blender. So an arriving item is offered to the place the drawer's intake is linked to
+		// first, and only what that place does not take enters the drawer.
 		public static GameInventory Onward(Box box, GameItem arriving)
 		{
-			if (!Options.Forward) return null;
 			GameItem outlet = Target(box);
 			GameInventory to = outlet != null ? outlet.parentInventory : null;
 			if (to == null || to == box.grid) return null;
@@ -242,10 +239,10 @@ namespace ItemDrawer
 			return false;
 		}
 
-		// The drawer got more this frame: its intake runs, if sending on is on.
+		// The drawer got more this frame: its intake runs.
 		public static void Send(Box box)
 		{
-			if (!Options.Forward || Drawer.Gone(box.drawer)) return;
+			if (Drawer.Gone(box.drawer)) return;
 			GameItem intake = box.intake;
 			if (intake != null && !Drawer.Gone(intake) && intake.parentInventory == box.grid) HopperHelper.RunAndRecord(intake);
 		}

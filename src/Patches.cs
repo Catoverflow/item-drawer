@@ -85,9 +85,10 @@ namespace ItemDrawer
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
 
-			// TEMPORARY, for one report (a customer paid and the drawer stayed on the counter).
-			Soft("sale log", "the sale log", () => AccessTools.Method(typeof(NegociationUIManager), nameof(NegociationUIManager.SellMultiple)), typeof(SaleLog), "Prefix", "Postfix");
-			Soft("sale log 2", "the sale log", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.RemoveNotOwnedItemFromTable)), typeof(SaleLeavingLog), "Prefix");
+			// The settings window in the player's language.
+			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Postfix");
+			Soft("settings header", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddHeader)), typeof(SettingsHeaderPatch), "Prefix");
+			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
 		}
 
 		// Whether the patch with this key is in place.
@@ -527,9 +528,15 @@ namespace ItemDrawer
 	// mask is refreshed in the same place.
 	internal static class BackdropPatch
 	{
-		static void Postfix(GameItemElement __instance)
+		static void Postfix(GameItemElement __instance, TreeNodeRender ___stackCountText, TreeNodeRender ___stackCountTextBackground, TreeNodeRender ___fakeStackCountText, TreeNodeRender ___fakeStackCountTextBackground)
 		{
-			try { if (__instance.identifier == Drawer.ITEM) Backdrop.Draw(__instance); }
+			try
+			{
+				if (__instance.identifier != Drawer.ITEM) return;
+				Backdrop.Draw(__instance);
+				Backdrop.Count(___stackCountText, ___stackCountTextBackground);
+				Backdrop.Count(___fakeStackCountText, ___fakeStackCountTextBackground);
+			}
 			catch (Exception e) { Mod.Fail("backdrop", e); }
 		}
 	}
@@ -777,79 +784,56 @@ namespace ItemDrawer
 	}
 
 	// ------------------------------------------------------------------------------
-	// TEMPORARY: what happens to a drawer in a sale
+	// The settings window
 	// ------------------------------------------------------------------------------
 	//
-	// For one report: a drawer of five and one loose item were sold together, the customer
-	// paid and the drawer stayed on the counter. The game logs nothing about sales, so for
-	// every drawer in a sale this writes down what the game was told and what it did.
-	internal static class SaleLog
+	// The game shows a setting's label through a function, so that follows the language. A
+	// section's name and a setting's choices it shows as the text they were defined with, and
+	// a choice is also stored as that text. So both are defined in English, stay that way in
+	// the settings file, and are swapped for the player's language at the moment the game
+	// puts them on the screen, while it builds this mod's window.
+
+	// ModConfigWindow.Open(mod).
+	internal static class SettingsPatch
 	{
-		// NegociationUIManager.SellMultiple(items, ignoreBudget)
-		static void Prefix(List<GameItem> __0, bool __1, out int __state)
+		public static bool ours;
+
+		static void Prefix(LoadedMod __0)
 		{
-			__state = 0;
-			try
-			{
-				PlayerStore store = PlayerStore.Instance;
-				__state = store.playerCash;
-				foreach (GameItem item in __0)
-				{
-					if (Drawer.IsDrawer(item)) Mod.log.Log("sale, before: " + Describe(item, __1));
-				}
-			}
-			catch (Exception e) { Mod.Fail("sale log", e); }
+			try { ours = __0 != null && __0.Manifest != null && __0.Manifest.ID == Mod.ID; }
+			catch (Exception e) { ours = false; Mod.Fail("settings", e); }
 		}
 
-		static void Postfix(List<GameItem> __0, bool __1, int __state)
+		static void Postfix()
 		{
-			try
-			{
-				bool any = false;
-				foreach (GameItem item in __0)
-				{
-					if (!Drawer.IsDrawer(item)) continue;
-					any = true;
-					Mod.log.Log("sale, after: " + Describe(item, __1));
-				}
-				if (any) Mod.log.Log("sale: " + __0.Count + " item(s) offered, cash " + __state + " -> " + PlayerStore.Instance.playerCash);
-			}
-			catch (Exception e) { Mod.Fail("sale log", e); }
-		}
-
-		public static string Describe(GameItem drawer, bool ignoreBudget)
-		{
-			Box box = Drawer.Of(drawer);
-			GameItem stored = box != null ? Drawer.Stored(box) : null;
-			string text = "'" + drawer.name + "' owned " + GeneralHelper.IsItemOwned(drawer) + ", price " + drawer.GetNegociatedValue()
-				+ ", holds " + (stored != null ? stored.identifier + " x" + stored.unitCount + " owned " + GeneralHelper.IsItemOwned(stored) : "nothing");
-			PlayerStore store = PlayerStore.Instance;
-			StoreClient client = store.currentClientInstance != null ? store.currentClientInstance.GetClientBlueprint() : null;
-			if (client == null) return text + ", no customer";
-			return text + ", customer buys it " + client.IsClientBuyingThisItem(drawer) + ", can still inspect " + client.CanClientExposeAnyFeatureDeep(drawer)
-				+ ", budget " + (client.useClientBudget ? client.GetBudget().ToString() : "none") + ", may be sold " + store.CanSellThisItem(drawer, ignoreBudget);
+			ours = false;
 		}
 	}
 
-	// PlayerStore.RemoveNotOwnedItemFromTable. TEMPORARY, with SaleLog.
-	internal static class SaleLeavingLog
+	// CustomUIBuilder.AddHeader(text, id). A section's header has the id "section_" + its name.
+	internal static class SettingsHeaderPatch
 	{
-		static void Prefix()
+		static void Prefix(ref string __0, string __1)
+		{
+			try { if (SettingsPatch.ours && __1 != null && __1 == "section_" + __0) __0 = Options.Section(__0); }
+			catch (Exception e) { Mod.Fail("settings", e); }
+		}
+	}
+
+	// CustomUIBuilder.AddDropdown(options, initialIndex, onChanged, id). The game reads the
+	// player's pick back by its place in the list, so only the words change.
+	internal static class SettingsChoicesPatch
+	{
+		static void Prefix(ref IList<string> __0, string __3)
 		{
 			try
 			{
-				EmporiumEntry store = EmporiumEntry.Instance;
-				if (store == null) return;
-				foreach (GameGridInventory grid in new[] { store.frontInvinvElement, store.backInvinvElement })
-				{
-					if (grid == null) continue;
-					foreach (GameItem item in grid.childItems)
-					{
-						if (Drawer.IsDrawer(item)) Mod.log.Log("customer leaving, drawer on the counter: " + SaleLog.Describe(item, false) + (GeneralHelper.IsItemOwned(item) ? " (stays)" : " (taken)"));
-					}
-				}
+				if (!SettingsPatch.ours || __0 == null || !Options.Chosen(__3)) return;
+				List<string> shown = new List<string>(__0.Count);
+				foreach (string choice in __0) shown.Add(Options.Shown(choice));
+				__0 = shown;
 			}
-			catch (Exception e) { Mod.Fail("sale log", e); }
+			catch (Exception e) { Mod.Fail("settings", e); }
 		}
 	}
 }

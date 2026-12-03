@@ -513,8 +513,22 @@ namespace ItemDrawer
 			// The slot the copy goes to was measured with the stored item's shape.
 			to.shape = from.shape.Clone();
 			to.modifiedShape = from.modifiedShape.Clone();
-			if (to.spritePath != from.spritePath || to.spriteAtlasPath != from.spriteAtlasPath) to.SetSprite(from.spriteAtlasPath, from.spritePath);
+			Look(to, from);
 			Loaded(to);
+		}
+
+		// Gives one item the picture of another; true if that changed anything. A picture is the
+		// two sprite paths and, for one that a mod supplies, the flag that says the atlas path is
+		// that mod's id (GameItem.SetSpriteAndShapeFromMod). The game does not save the flag: the
+		// item's own factory sets it again on load. A drawer comes from this mod's factory, so
+		// it has to take the flag from what it holds, or the picture is looked for in an atlas
+		// of that name and not found.
+		public static bool Look(GameItem to, GameItem from)
+		{
+			if (to.spritePath == from.spritePath && to.spriteAtlasPath == from.spriteAtlasPath && to.useSpriteFromMod == from.useSpriteFromMod) return false;
+			to.useSpriteFromMod = from.useSpriteFromMod;
+			to.SetSprite(from.spriteAtlasPath, from.spritePath);
+			return true;
 		}
 
 		// A fresh item with saved state put on it is what the game has after loading a save,

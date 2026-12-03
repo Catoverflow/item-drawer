@@ -4,9 +4,7 @@ drawer_desc,Guarda qualquer quantidade de um mesmo item. Solte o mesmo item em c
 cfg_auto_join,Guardar em gavetas automaticamente
 cfg_auto_join_tip,Um item que chega a um contêiner vai para a gaveta do mesmo tipo que estiver lá. Verifica o contêiner a cada item.
 cfg_auto_make,Criar gavetas automaticamente
-cfg_auto_make_tip,Um item que chega ao depósito ou à área principal da loja ao lado de outro idêntico forma uma gaveta com ele. Também ativa o armazenamento automático.
-cfg_forward,Repassar na hora
-cfg_forward_tip,Uma gaveta vinculada repassa direto o que chega e guarda só o que não for aceito lá. Desligado: envia nos horários programados.
+cfg_auto_make_tip,Um item que chega ao depósito ou à área principal da loja ao lado de outro idêntico forma uma gaveta com ele. Também ativa guardar em gavetas automaticamente.
 why_none,nada
 why_value,Valor diferente ({0} / {1})
 why_name,Nome ou aparência diferente
@@ -18,10 +16,26 @@ why_tag,{0} é diferente ({1} / {2})
 why_owned,Não é seu
 why_alive,Seres vivos não vão em gavetas
 why_liquid,Recipientes de líquido não vão em gavetas
-why_inventory,Itens que guardam coisas não vão em gavetas
+why_inventory,Itens que guardam outros itens não vão em gavetas
 why_kind,Este tipo de item não vai em gavetas
 cfg_direct,Alt e Shift na gaveta
-cfg_direct_tip,Arrastar uma gaveta com Alt tira um item, com Shift a metade. Desligado: abra a gaveta e arraste da janela dela.
+cfg_direct_tip,Arrastar uma gaveta com Alt tira um item, com Shift a metade. Desativado: abra a gaveta e arraste da janela dela.
+cfg_cap,Limite da pilha
+cfg_frame,Moldura
+cfg_ground,Fundo
+cfg_item,Item
+cfg_section_drawer,Gaveta
+cfg_section_appearance,Aparência
+opt_box,Moldura 3D
+opt_flat,Moldura plana
+opt_corners,Só cantos
+opt_none,Nenhum
+opt_light,Claro
+opt_dark,Escuro
+opt_inverted,Invertido
+opt_ghost,Fantasma
+opt_vanilla,Normal
+opt_max,Sem limite
 drawer_total,Preço total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

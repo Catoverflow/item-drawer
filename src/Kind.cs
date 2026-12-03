@@ -177,7 +177,8 @@ namespace ItemDrawer
 				item.state = state;
 				item.modifiedState = state.Clone();
 				if (at < data.Length) Identity.StandsFor(item, Take(data, ref at));
-				// The drawer has the item's own shape and sprite.
+				// The drawer has the item's own shape and sprite. (Whether the sprite is a mod's,
+				// the item knows from its factory: see Identity.Look.)
 				item.shape = drawer.shape.Clone();
 				item.modifiedShape = drawer.shape.Clone();
 				if (item.spritePath != drawer.spritePath || item.spriteAtlasPath != drawer.spriteAtlasPath) item.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);

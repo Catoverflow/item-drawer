@@ -59,11 +59,28 @@ namespace ItemDrawer
 		// seeds on a hydroponics bay, of fillerweed on a blender. As much as fits goes in.
 		public static bool Feeds(GameItem source, GameItem target)
 		{
-			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return false;
+			return Fed(source, target) != null;
+		}
+
+		// Where such a drop unloads into: the item dropped on or, when the drop landed on
+		// something that already lies in a machine's or container's open grid, that grid.
+		static GraphNodeStorage Fed(GameItem source, GameItem target)
+		{
+			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return null;
 			Box box = Drawer.Of(source);
 			GameItem stored = box != null ? Drawer.Stored(box) : null;
-			if (stored == null || Drawer.Holding(target) != null) return false;
-			return GeneralHelper.MayPlayerInsertInto(target) && !target.MayHaveValidInventorySlot(source) && target.MayHaveValidInventorySlot(stored);
+			if (stored == null || Drawer.Holding(target) != null) return null;
+			if (GeneralHelper.MayPlayerInsertInto(target) && !target.MayHaveValidInventorySlot(source) && target.MayHaveValidInventorySlot(stored)) return target;
+			return GridOf(source, stored, target);
+		}
+
+		// The grid an item lies in, if it belongs to a machine or container that takes what is
+		// in the drawer but not the drawer. (Not the store's own areas: they take the drawer.)
+		static GameInventory GridOf(GameItem drawer, GameItem stored, GameItem target)
+		{
+			GameInventory grid = target.parentInventory;
+			if (grid == null || grid.GetParentItem() == null || !GeneralHelper.MayPlayerInsertInto(grid)) return null;
+			return !grid.MayHaveValidInventorySlot(drawer) && grid.MayHaveValidInventorySlot(stored) ? grid : null;
 		}
 
 		// The same for a drop on an open grid. True if anything went in.
@@ -82,8 +99,10 @@ namespace ItemDrawer
 
 		static Deed Which(GameItem source, GameItem target)
 		{
-			if (Absorbs(source, target)) return Deed.Absorb;
+			// Feed first: a drawer dropped on an item of its kind that lies in a machine fills
+			// the machine and does not take the item out of it.
 			if (Feeds(source, target)) return Deed.Feed;
+			if (Absorbs(source, target)) return Deed.Absorb;
 			if (Hoppers.Links(source, target)) return Deed.Link;
 			if (Merges(source, target)) return Deed.Merge;
 			if (Pairs(source, target)) return Deed.Pair;
@@ -119,7 +138,7 @@ namespace ItemDrawer
 					Move(target, source);
 					break;
 				case Deed.Feed:
-					Move(Drawer.Stored(Drawer.Of(source)), target);
+					Move(Drawer.Stored(Drawer.Of(source)), Fed(source, target));
 					break;
 				case Deed.Link:
 					Hoppers.Link(source, target);
@@ -135,7 +154,7 @@ namespace ItemDrawer
 		}
 
 		// As much of the item as the place takes, with the item's own sound.
-		static void Move(GameItem item, GameItem into)
+		static void Move(GameItem item, GraphNodeStorage into)
 		{
 			GraphUtils.TryAcceptAll(into, item);
 			Sound(item);
@@ -164,6 +183,9 @@ namespace ItemDrawer
 				return;
 			}
 			box.drawer.modifiedShape = place;
+			// Made by hand: this drawer is where the player wants these items, not something for
+			// the automatic setting to empty into another drawer of the kind a moment later.
+			if (!quiet) Auto.Released(box.drawer);
 			home.UncheckedAccept(box.drawer);
 			GraphUtils.TryAcceptAll(box.drawer, source);
 			if (!quiet) Sound(target);
@@ -220,6 +242,12 @@ namespace ItemDrawer
 			{
 				// Whatever takes the item: a machine, a container, another drawer of the kind.
 				if (GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored)) GraphUtils.TryAcceptAll(onItem, stored, count);
+				else
+				{
+					// On something that lies in a machine's open grid: into that grid.
+					GameInventory around = GridOf(dragged, stored, onItem);
+					if (around != null) GraphUtils.TryAcceptAll(around, stored, count);
+				}
 				return;
 			}
 			GameGridInventory grid = onInventory as GameGridInventory;
@@ -261,6 +289,8 @@ namespace ItemDrawer
 			}
 
 			// Several: they become a drawer of their own at that spot.
+			// No more of them than a drawer may hold.
+			count = Math.Min(count, Options.Cap);
 			GameItem part = item.GetSplitItem(count);
 			Box box = Drawer.Around(part, grid);
 			if (box == null)

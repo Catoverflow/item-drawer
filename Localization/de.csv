@@ -1,12 +1,10 @@
 # de.csv
 drawer_name,{0}-Schublade
-drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegenstand darauf ablegen, um mehr hinzuzufügen.
+drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegenstand darauf ablegen, um weitere hinzuzufügen.
 cfg_auto_join,Automatisch in Schubladen einsortieren
-cfg_auto_join_tip,Ein Gegenstand, der in einem Behälter ankommt, wandert in die passende Schublade dort. Durchsucht den Behälter für jeden Gegenstand.
+cfg_auto_join_tip,Ein Gegenstand, der in einem Behälter ankommt, wandert in die passende Schublade dort. Durchsucht den Behälter bei jedem Gegenstand.
 cfg_auto_make,Schubladen automatisch anlegen
-cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich des Ladens neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das automatische Einsortieren ein.
-cfg_forward,Sofort weiterleiten
-cfg_forward_tip,Eine verbundene Schublade reicht Ankommendes direkt weiter und behält nur, was dort nicht angenommen wird. Aus: Sie sendet stattdessen zu ihren festen Zeiten.
+cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich des Ladens neben einem identischen ankommt, bildet mit ihm eine Schublade. Aktiviert auch das automatische Einsortieren.
 why_none,nichts
 why_value,Anderer Wert ({0} / {1})
 why_name,Anderer Name oder anderes Aussehen
@@ -18,11 +16,27 @@ why_tag,{0} weicht ab ({1} / {2})
 why_owned,Gehört nicht dir
 why_alive,Lebewesen kommen nicht in Schubladen
 why_liquid,Flüssigkeitsbehälter kommen nicht in Schubladen
-why_inventory,Gegenstände mit eigenem Inhalt kommen nicht in Schubladen
+why_inventory,Gegenstände mit eigenem Inventar kommen nicht in Schubladen
 why_kind,Diese Art Gegenstand kommt nicht in Schubladen
 cfg_direct,Alt und Umschalt auf der Schublade
-cfg_direct_tip,Eine Schublade mit Alt ziehen nimmt einen Gegenstand heraus, mit Umschalt die Hälfte. Aus: Schublade öffnen und aus ihrem Fenster ziehen.
+cfg_direct_tip,Ziehen einer Schublade mit Alt nimmt einen Gegenstand heraus, mit Umschalt die Hälfte. Aus: Schublade öffnen und aus ihrem Fenster ziehen.
+cfg_cap,Stapellimit
+cfg_frame,Rahmen
+cfg_ground,Hintergrund
+cfg_item,Gegenstand
+cfg_section_drawer,Schublade
+cfg_section_appearance,Aussehen
+opt_box,3D-Rahmen
+opt_flat,Flacher Rahmen
+opt_corners,Nur Ecken
+opt_none,Keiner
+opt_light,Hell
+opt_dark,Dunkel
+opt_inverted,Gegenfarbe
+opt_ghost,Geisterbild
+opt_vanilla,Normal
+opt_max,Kein Limit
 drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
-drawer_frozen,Eingefroren: Diese Spielversion braucht ein Mod-Update. Der Inhalt bleibt erhalten.
+drawer_frozen,Eingefroren: Diese Spielversion erfordert ein Mod-Update. Der Inhalt bleibt erhalten.

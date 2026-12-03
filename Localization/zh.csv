@@ -5,8 +5,6 @@ cfg_auto_join,自动并入抽屉
 cfg_auto_join_tip,物品进入容器时，如果里面有存放同种物品的抽屉，自动放进去。每个物品都要遍历一次容器。
 cfg_auto_make,自动生成抽屉
 cfg_auto_make_tip,物品进入储藏区或商店主区域时，如果旁边有完全相同的物品，自动合成抽屉。同时启用自动并入抽屉。
-cfg_forward,到货即转发
-cfg_forward_tip,已连接的抽屉收到物品时直接转给下游，下游收不下的才存入。关闭后按固定时段发送。
 why_none,无
 why_value,价值不同（{0} / {1}）
 why_name,名称或外观不同
@@ -22,6 +20,22 @@ why_inventory,带格子的物品不能放进抽屉
 why_kind,这种物品不能放进抽屉
 cfg_direct,对抽屉直接 Alt / Shift 拖拽
 cfg_direct_tip,按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半。关闭后需要打开抽屉，从窗口里拖。
+cfg_cap,堆叠上限
+cfg_frame,边框
+cfg_ground,背景
+cfg_item,物品
+cfg_section_drawer,抽屉
+cfg_section_appearance,外观
+opt_box,立体边框
+opt_flat,平边框
+opt_corners,仅四角
+opt_none,无
+opt_light,浅色
+opt_dark,深色
+opt_inverted,反色
+opt_ghost,重影
+opt_vanilla,默认
+opt_max,无上限
 drawer_total,总售价：{0}
 drawer_link,{0}：{1}
 drawer_count,{0} ×{1}

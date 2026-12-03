@@ -6,15 +6,64 @@ namespace ItemDrawer
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, forward, direct;
+		static ConfigEntry<bool> make, join, direct;
+		static ConfigEntry<string> frame, ground, item, cap;
+
+		// The stack limit's choices: 8 to 1024, or none.
+		public const string MAX = "MAX";
+
+		// A drawer's frame, its background and how its item is drawn (see Backdrop). These are
+		// the values as they are stored. The game would also show them as they are, and a
+		// section by the name it was defined under: SettingsPatch puts the player's language
+		// in their place on the screen (Shown, Section). VANILLA is the item as the game draws it.
+		public const string BOX = "3D frame", FLAT = "Flat frame", CORNERS = "Corners", NONE = "None";
+		public const string LIGHT = "Light", DARK = "Dark", INVERTED = "Inverted";
+		public const string GHOST = "Ghost", VANILLA = "Vanilla";
 
 		public static void Init()
 		{
 			ModConfig config = ModConfig.For(Mod.ID);
 			make = config.Define("AutoMake", false, "Drawer", () => Mod.Text("cfg_auto_make"), () => Mod.Text("cfg_auto_make_tip"), false);
 			join = config.Define("AutoJoin", false, "Drawer", () => Mod.Text("cfg_auto_join"), () => Mod.Text("cfg_auto_join_tip"), false);
-			forward = config.Define("Forward", true, "Drawer", () => Mod.Text("cfg_forward"), () => Mod.Text("cfg_forward_tip"), false);
 			direct = config.Define("DirectSplit", true, "Drawer", () => Mod.Text("cfg_direct"), () => Mod.Text("cfg_direct_tip"), false);
+			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
+			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
+			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
+			item = config.Define("Item", GHOST, "Appearance", () => Mod.Text("cfg_item"), new[] { GHOST, VANILLA });
+			frame.OnChanged += _ => Drawer.Redraw();
+			ground.OnChanged += _ => Drawer.Redraw();
+			item.OnChanged += _ => Drawer.Redraw();
+		}
+
+		// The settings whose choices are translated on the screen.
+		public static bool Chosen(string key)
+		{
+			return key == "Frame" || key == "Background" || key == "Item" || key == "Cap";
+		}
+
+		// A stored choice in the player's language.
+		public static string Shown(string choice)
+		{
+			switch (choice)
+			{
+				case BOX: return Mod.Text("opt_box");
+				case FLAT: return Mod.Text("opt_flat");
+				case CORNERS: return Mod.Text("opt_corners");
+				case NONE: return Mod.Text("opt_none");
+				case LIGHT: return Mod.Text("opt_light");
+				case DARK: return Mod.Text("opt_dark");
+				case INVERTED: return Mod.Text("opt_inverted");
+				case GHOST: return Mod.Text("opt_ghost");
+				case VANILLA: return Mod.Text("opt_vanilla");
+				case MAX: return Mod.Text("opt_max");
+				default: return choice;
+			}
+		}
+
+		// A section's name in the player's language.
+		public static string Section(string section)
+		{
+			return section == "Drawer" ? Mod.Text("cfg_section_drawer") : section == "Appearance" ? Mod.Text("cfg_section_appearance") : section;
 		}
 
 		// An item that arrives next to an identical loose one makes a drawer with it.
@@ -23,8 +72,24 @@ namespace ItemDrawer
 		// An item that arrives in a container which has a drawer of its kind goes into it.
 		public static bool Join { get { return Make || (join != null && join.Value); } }
 
-		// A linked drawer sends on what arrives at once.
-		public static bool Forward { get { return forward == null || forward.Value; } }
+		// How many items a drawer takes. One that already holds more keeps them and takes no more.
+		public static int Cap
+		{
+			get
+			{
+				int limit;
+				return cap != null && int.TryParse(cap.Value, out limit) && limit >= 2 ? limit : int.MaxValue;
+			}
+		}
+
+		// The frame: BOX, FLAT, CORNERS or NONE.
+		public static string Frame { get { return frame == null ? CORNERS : frame.Value == BOX || frame.Value == FLAT || frame.Value == NONE ? frame.Value : frame.Value == VANILLA ? NONE : CORNERS; } }
+
+		// The background: LIGHT, DARK, INVERTED or NONE.
+		public static string Ground { get { return ground != null && (ground.Value == DARK || ground.Value == INVERTED || ground.Value == NONE) ? ground.Value : LIGHT; } }
+
+		// Copies of the item show behind it.
+		public static bool Ghost { get { return item == null || item.Value != VANILLA; } }
 
 		// Alt and Shift work on a drawer itself, without opening it.
 		public static bool Direct { get { return direct == null || direct.Value; } }

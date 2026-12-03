@@ -1,12 +1,10 @@
 # fr.csv
 drawer_name,Tiroir : {0}
-drawer_desc,Contient un seul type d'objet en quantité illimitée. Déposez-y le même objet pour en ajouter.
+drawer_desc,Contient n'importe quelle quantité d'un même objet. Déposez le même objet dessus pour en ajouter.
 cfg_auto_join,Ranger automatiquement dans les tiroirs
 cfg_auto_join_tip,Un objet qui arrive dans un conteneur va dans le tiroir du même type qui s'y trouve. Parcourt le conteneur pour chaque objet.
 cfg_auto_make,Créer des tiroirs automatiquement
 cfg_auto_make_tip,Un objet qui arrive dans une zone de stockage ou la zone principale du magasin à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement automatique.
-cfg_forward,Transmettre immédiatement
-cfg_forward_tip,Un tiroir relié transmet directement ce qui arrive et ne garde que ce qui n'est pas accepté. Désactivé : il envoie à ses horaires prévus.
 why_none,aucun
 why_value,Valeur différente ({0} / {1})
 why_name,Nom ou apparence différents
@@ -18,10 +16,26 @@ why_tag,{0} diffère ({1} / {2})
 why_owned,Ne vous appartient pas
 why_alive,Les êtres vivants ne vont pas dans un tiroir
 why_liquid,Les récipients à liquide ne vont pas dans un tiroir
-why_inventory,Les objets qui contiennent des choses ne vont pas dans un tiroir
+why_inventory,Les objets pouvant contenir d'autres objets ne vont pas dans un tiroir
 why_kind,Ce type d'objet ne va pas dans un tiroir
 cfg_direct,Alt et Maj sur le tiroir
 cfg_direct_tip,Faire glisser un tiroir avec Alt en sort un objet, avec Maj la moitié. Désactivé : ouvrez le tiroir et faites glisser depuis sa fenêtre.
+cfg_cap,Limite de pile
+cfg_frame,Cadre
+cfg_ground,Fond
+cfg_item,Objet
+cfg_section_drawer,Tiroir
+cfg_section_appearance,Apparence
+opt_box,Cadre 3D
+opt_flat,Cadre plat
+opt_corners,Coins seuls
+opt_none,Aucun
+opt_light,Clair
+opt_dark,Sombre
+opt_inverted,Inversé
+opt_ghost,Fantôme
+opt_vanilla,Normal
+opt_max,Sans limite
 drawer_total,Prix total : {0}
 drawer_link,{0} : {1}
 drawer_count,{0} ×{1}
