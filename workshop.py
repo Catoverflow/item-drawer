@@ -72,7 +72,7 @@ DESCRIPTION = (
     "- [b]Background[/b] ([b]Light[/b] / Dark / Inverted / None): a backdrop tinted from the item's own color (automatically toned down for near-white items), or opposite hue.\n"
     "- [b]Item[/b] ([b]Ghost[/b] / Normal): stacked copies peeking behind the item for depth, or the item sprite as-is.\n"
     "\n"
-    "For example: [b]Corners + Light + Ghost[/b] (default) stays clean and readable, [b]3D frame + Inverted[/b] gives a vivid glass-box look, [b]Flat frame + Dark[/b] keeps a low-key dark backdrop, or turn them all off ([b]None + None + Normal[/b]) to show just the item and count.\n"
+    "For example: [b]Corners + Light + Ghost[/b] (default) stays clean and readable, [b]3D frame + Inverted[/b] gives a vivid glass-box look, [b]Flat frame + Dark[/b] keeps a low-key dark outline, or turn them all off ([b]None + None + Normal[/b]) to show just the item and count.\n"
     "[h2]Next Step[/h2]\n"
     "Current development is focused on [b]performance[/b] and [b]mod compatibility[/b].\n"
     "[h2]Compatibility[/h2]\n"
