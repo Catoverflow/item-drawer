@@ -22,7 +22,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 - **Use**: drag a drawer onto a machine or container that takes its item, or into its open window, and items go in until it is full. This works with other mods' machines too.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
-Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (wine aside, fermenting or finished) and items with inventory slots do not go in.
+Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.
 
 A drawer has no stack limit unless you set one (see Settings): the mod is built first of all for performance. Development is focused on performance and on compatibility with other mods.
 
