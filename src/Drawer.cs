@@ -33,6 +33,7 @@ namespace ItemDrawer
 		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();   // the face behind the picture
 		public readonly List<TreeNodeRender> behind = new List<TreeNodeRender>();     // the glass box's back frame, just behind the picture
 		public readonly List<TreeNodeRender> copies = new List<TreeNodeRender>();     // the stack: copies of the picture behind it
+		public string stack;                       // what the copies were last laid out for (see Backdrop.Stack)
 		public UnityEngine.Vector2? pictureHome;   // where the game put the picture's node, before the stack moved it
 		public readonly List<TreeNodeRender> frame = new List<TreeNodeRender>();      // corner marks or the box's front frame, over the picture
 	}

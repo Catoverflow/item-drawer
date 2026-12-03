@@ -30,8 +30,8 @@ namespace ItemDrawer
 	// Drawn the way the game draws its pinned-item mask: plain nodes, children of the item's
 	// own node. Faces and walls are at the very back, the box's back frame just under the
 	// picture, marks and frames just over it, under the count and whatever the game adds last
-	// (pin mask, marks). The copies are children of the node that turns the picture, so that
-	// they turn and mirror with it.
+	// (pin mask, marks). The copies are children of the node that turns the picture: they turn
+	// and mirror with it.
 	internal static class Backdrop
 	{
 		// How many pixels a drawer keeps clear along its outline. None: frame and background go
@@ -304,12 +304,13 @@ namespace ItemDrawer
 		}
 
 		// The stack behind the picture: one copy for a drawer of two, two copies from three up,
-		// each darker than the one before and two pixels further up the screen, as the game's
+		// each darker than the one before and two pixels further up the picture, as the game's
 		// own art shows depth; and each a pixel to the left or right, or not, fixed for the
-		// drawer, so that stacks are not ruled. What would stick out of the drawer's cells is
+		// drawer, so that stacks are not ruled. "Up" is the picture's own: the copies are laid
+		// out once and turn with the item, as part of it. What would stick out of the drawer's cells is
 		// not drawn: the copy shows a part of the picture, cut on the side it moved towards.
 		// The picture and its copies together sit a pixel lower than the picture alone would,
-		// so that the stack as a whole is in the middle of its cells.
+		// so that the stack as a whole is in the middle of its cells (while the item is upright).
 		const int STEP = 2;
 		const float DARKER = 0.22f;
 
@@ -326,22 +327,24 @@ namespace ItemDrawer
 			if (rotator != null)
 			{
 				if (box.pictureHome == null) box.pictureHome = rotator.rectTransform.anchoredPosition;
-				Vector2 place = box.pictureHome.Value + new Vector2(0f, wanted > 0 ? -px : 0f);
+				Vector2 place = box.pictureHome.Value + new Vector2(0f, wanted > 0 && drawer.modifiedShape.orientation == 0 ? -px : 0f);
 				if (rotator.rectTransform.anchoredPosition != place) rotator.rectTransform.anchoredPosition = place;
 			}
+			// Laid out once: again only when the picture, the number of copies, the scale or the
+			// picture's place in its node has changed. A drawer is redrawn every time it moves.
+			string now = wanted == 0 ? "" : sprite.GetInstanceID() + " " + wanted + " " + px + " " + picture.rectTransform.anchoredPosition + " " + picture.rectTransform.sizeDelta;
+			if (box.stack == now && (wanted == 0 || box.copies.Count > 0)) return;
+			box.stack = now;
 			int shown = 0;
 			if (wanted > 0)
 			{
 				RectTransform from = picture.rectTransform;
 				Vector2 size = from.rect.size;
-				// "Up" and "right" on the screen as the turned, perhaps mirrored picture sees them: each along one of its own axes.
-				Vector2 upward = Axis(rotator.rectTransform.InverseTransformVector(drawer.middle.rectTransform.TransformVector(Vector3.up)));
-				Vector2 rightward = Axis(rotator.rectTransform.InverseTransformVector(drawer.middle.rectTransform.TransformVector(Vector3.right)));
 				for (int i = 0; i < wanted; i++)
 				{
 					int sideways = (int)(Hash(drawer.uniqueId, i) % 3u) - 1;
 					// The offset in the picture's own frame, in its units.
-					Vector2 offset = (rightward * sideways + upward * (STEP * (i + 1))) * px;
+					Vector2 offset = new Vector2(sideways, STEP * (i + 1)) * px;
 					Vector2 cut = new Vector2(Mathf.Abs(offset.x), Mathf.Abs(offset.y));
 					if (cut.x >= size.x || cut.y >= size.y) continue;
 					Sprite part = Part(sprite, offset, size);
@@ -391,11 +394,6 @@ namespace ItemDrawer
 			}
 			parts[key] = found;
 			return found;
-		}
-
-		static Vector2 Axis(Vector3 direction)
-		{
-			return Mathf.Abs(direction.x) > Mathf.Abs(direction.y) ? new Vector2(direction.x > 0f ? 1f : -1f, 0f) : new Vector2(0f, direction.y > 0f ? 1f : -1f);
 		}
 
 		// A number fixed for a drawer and one of its copies.

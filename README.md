@@ -38,6 +38,8 @@ A drawer has no stack limit unless you set one (see Settings): the mod is built 
 - **Background** (Light): a backdrop behind the item in a colour taken from the item: Light, Dark, Inverted (the opposite hue) or None.
 - **Item** (Ghost): Ghost shows copies of the item behind it, Normal the item as it is.
 
+All three appearance options can be mixed and matched freely in Settings — for example, `Corners + Light + Ghost` (default), `3D frame + Inverted` for a vivid glass-box look, `Flat frame + Dark` for a subtle dark border, or `None + None + Normal` to show only the item and its count.
+
 ## Known issues
 
 - Immunivax injectors each have their own serial number, so they count as different and do not share a drawer.
