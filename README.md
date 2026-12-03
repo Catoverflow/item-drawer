@@ -2,9 +2,9 @@
 
 ![Item Drawer](gallery/1-stack.gif)
 
-A mod for Probably Stolen, inspired by Minecraft's Storage Drawers. A drawer holds any amount of one item in the space of one, with no cap for now, which cuts down the lag of late-game saves. It looks like its item, shows the count and works with hoppers.
+A mod for Probably Stolen, inspired by Minecraft's Storage Drawers. A drawer holds any amount of one item in the space of one (with no limit by default), cutting down late-game save lag. It looks like its item, shows the count and works with hoppers.
 
-物品抽屉：灵感来自 MC 的抽屉模组。一个抽屉只占一个物品的位置，可以存放大量（目前无上限）的同一种物品，极大减小后期存档卡顿。抽屉显示为所存物品的样子并标出数量，同时支持料斗。
+物品抽屉：灵感来自 MC 的抽屉模组。一个抽屉只占一个物品的位置，可以存放任意数量的同一种物品（默认无上限），大幅减轻后期存档卡顿。抽屉会显示所存物品的外观并标出数量，同时支持料斗。
 
 Using this mod in the early game may take away the enjoyment of managing space, but it may also bring you the pleasure of automation.
 
@@ -17,14 +17,14 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 ## Use
 
 - **Make**: drag an item onto an identical one. Drag more onto the drawer to add them, or drawers together to merge.
-- **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and Unload takes everything out and removes the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
+- **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and choose Unload to take everything out and remove the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
 - **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
-- **Use**: drag a drawer onto a machine or container that takes its item, and items go in until it is full. This works with other mods' machines too.
+- **Use**: drag a drawer onto a machine or container that takes its item, or into its open window, and items go in until it is full. This works with other mods' machines too.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
 Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (finished wine aside) and items with inventory slots do not go in.
 
-Having no stack limit may take some of the fun out of managing space, but the mod is built first of all for performance, so no cap is planned for now. Development is focused on performance and on compatibility with other mods.
+A drawer has no stack limit unless you set one (see Settings): the mod is built first of all for performance. Development is focused on performance and on compatibility with other mods.
 
 ![Hoppers](gallery/2-hoppers.gif)
 
@@ -32,8 +32,11 @@ Having no stack limit may take some of the fun out of managing space, but the mo
 
 - **Add to drawers automatically** (off): an item that arrives in a container goes into a drawer of its kind there.
 - **Make drawers automatically** (off): an item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it.
-- **Send on at once** (on): a linked drawer passes arriving items straight on and keeps only what is not taken.
 - **Alt and Shift on the drawer** (on): off, the two keys only work on the items in the drawer's window, which a double-click opens.
+- **Stack limit** (no limit): 8 to 1024 items, or none. A full drawer takes no more; merging moves what fits and the rest stays in its own drawer. Drawers already over the limit are left as they are.
+- **Frame** (Corners): what is drawn around a drawer's item. 3D frame is a glass box seen head-on, Flat frame a thin frame, Corners a mark in each corner, None nothing. Its colours follow the background.
+- **Background** (Light): a backdrop behind the item in a colour taken from the item: Light, Dark, Inverted (the opposite hue) or None.
+- **Item** (Ghost): Ghost shows copies of the item behind it, Normal the item as it is.
 
 ## Known issues
 
