@@ -89,6 +89,8 @@ DESCRIPTION = (
     "[b]0.7.1 – 0.7.2[/b]\n"
     "- Auto-adding now merges arriving drawers into matching drawers, using hash lookup for better performance.\n"
     "\n"
+    "Special thanks to @Pasicou for the suggestions on the drawers' look.\n"
+    "\n"
     "Source code: [url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
@@ -121,7 +123,7 @@ DESCRIPTION_ZH = (
     "如顶部展示图所示，抽屉外观的三个选项都可以在设置里独立开关、自由搭配：\n"
     "- [b]边框[/b]（默认[b]仅四角[/b] / 立体边框 / 平边框 / 无）：四角标记、正视玻璃盒、细框线，或完全隐藏。\n"
     "- [b]背景[/b]（默认[b]浅色[/b] / 深色 / 反色 / 无）：自动提取物品主色作为底色（偏白物品会自动降亮避免刺眼），也可选择相反色调或无背景。\n"
-    "- [b]物品[/b]（默认[b]重影[/b] / 默认）：在物品后方叠出几层副本体现堆叠感，或保持原版物品外观。\n"
+    "- [b]物品[/b]（[b]重影[/b] / 默认）：在物品后方叠出几层副本体现堆叠感，或保持原版物品外观。\n"
     "\n"
     "比如：[b]仅四角 + 浅色 + 重影[/b]（默认）清爽醒目，[b]立体边框 + 反色[/b]有很强的玻璃盒对比感，[b]平边框 + 深色[/b]适合低调暗色风格；如果全部关闭（[b]无 + 无 + 默认[/b]），抽屉就只保留物品原图和角标数量。\n"
     "[h2]开发方向[/h2]\n"
@@ -139,6 +141,8 @@ DESCRIPTION_ZH = (
     "- 修复了其他模组物品在抽屉中不显示贴图、向机器打开的窗口内物品拖入抽屉无法放入，以及手动创建的抽屉被自动合并的问题。\n"
     "[b]0.7.1 – 0.7.2[/b]\n"
     "- 开启自动并入时，新放入的抽屉也会自动并入同种抽屉，并改用哈希索引提升查找性能。\n"
+    "\n"
+    "特别感谢 @Pasicou 在美化方面的建议。\n"
     "\n"
     "源码：[url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
