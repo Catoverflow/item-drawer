@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- **Fix**: the mod now works on the game's default branch (`0.46D`). Sending on from a linked drawer called `MachineFeedDispenser.FlushPendingAutoBlend`, which only the beta branch has; the first delivery anywhere in the store (including the store's own start-up) then failed with a `MissingMethodException`. The call is now looked up and skipped where the game lacks it, as that build's own hoppers do.
+
 ## 0.8.0 – 0.8.1
 
 - **Appearance settings**: added **Frame** (`3D frame`, `Flat frame`, `Corners`, `None`), **Background** (`Light`, `Dark`, `Inverted`, `None` — tinted from the item and toned down for near-white items), and **Item** (`Ghost` stack copies behind the item, or `Normal`). The item count now sits clear of the frame.

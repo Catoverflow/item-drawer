@@ -713,7 +713,7 @@ namespace ItemDrawer
 						passing++;
 						try
 						{
-							MachineFeedDispenser.FlushPendingAutoBlend(onward);
+							Hoppers.Flush(onward);
 							if (wanted > 0 && GraphUtils.CanAccept(onward, item))
 							{
 								int left = GraphUtils.TryAcceptAll(onward, item, wanted);

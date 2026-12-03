@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 using UnityEngine;
 
 namespace ItemDrawer
@@ -237,6 +239,29 @@ namespace ItemDrawer
 			{
 			}
 			return false;
+		}
+
+		// The beta's hoppers blend what is waiting in a feed dispenser before they deliver to
+		// it. The release build (0.46D) has no such call and its hoppers do without, so it is
+		// looked up rather than called by name.
+		static Func<GameInventory, bool> flush;
+		static bool flushSought;
+
+		public static void Flush(GameInventory to)
+		{
+			if (!flushSought)
+			{
+				flushSought = true;
+				try
+				{
+					MethodInfo found = AccessTools.Method(typeof(MachineFeedDispenser), "FlushPendingAutoBlend", new Type[] { typeof(GameInventory) });
+					if (found != null) flush = (Func<GameInventory, bool>)Delegate.CreateDelegate(typeof(Func<GameInventory, bool>), found);
+				}
+				catch (Exception)
+				{
+				}
+			}
+			if (flush != null) flush(to);
 		}
 
 		// The drawer got more this frame: its intake runs.
