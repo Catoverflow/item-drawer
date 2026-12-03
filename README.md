@@ -40,6 +40,8 @@ A drawer has no stack limit unless you set one (see Settings): the mod is built 
 
 All three appearance options can be mixed and matched freely in Settings — for example, `Corners + Light + Ghost` (default), `3D frame + Inverted` for a vivid glass-box look, `Flat frame + Dark` for a subtle dark border, or `None + None + Normal` to show only the item and its count.
 
+![Appearance options](gallery/5-looks.png)
+
 ## Known issues
 
 - Immunivax injectors each have their own serial number, so they count as different and do not share a drawer.

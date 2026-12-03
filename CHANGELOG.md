@@ -1,10 +1,6 @@
 # Changelog
 
-## 0.8.1
-
-- Ghost copies are laid out once and turn with the item, instead of being recomputed on every move and always pointing up the screen.
-
-## 0.8.0
+## 0.8.0 – 0.8.1
 
 - **Appearance settings**: added **Frame** (`3D frame`, `Flat frame`, `Corners`, `None`), **Background** (`Light`, `Dark`, `Inverted`, `None` — tinted from the item and toned down for near-white items), and **Item** (`Ghost` stack copies behind the item, or `Normal`). The item count now sits clear of the frame.
 - **Stack limit**: added a configurable limit (`8` to `1024`, or `No limit` by default), enforced when adding to or merging drawers. Drawers already over the limit keep their contents.
