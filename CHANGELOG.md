@@ -1,0 +1,44 @@
+# Changelog
+
+## 0.8.1
+
+- Ghost copies are laid out once and turn with the item, instead of being recomputed on every move and always pointing up the screen.
+
+## 0.8.0
+
+- **Appearance settings**: added **Frame** (`3D frame`, `Flat frame`, `Corners`, `None`), **Background** (`Light`, `Dark`, `Inverted`, `None` — tinted from the item and toned down for near-white items), and **Item** (`Ghost` stack copies behind the item, or `Normal`). The item count now sits clear of the frame.
+- **Stack limit**: added a configurable limit (`8` to `1024`, or `No limit` by default), enforced when adding to or merging drawers. Drawers already over the limit keep their contents.
+- **Localized settings**: settings section headers and dropdown choices now follow the game's language across all 11 supported languages.
+- **Removed the "Send on at once" setting**: a linked drawer always passes arriving items straight on, as it did with the setting on.
+- **Fixes**:
+  - Drawers holding items from other mods now display that item's sprite properly.
+  - Dropping a drawer onto an item inside a machine's open window feeds that machine's grid.
+  - Manually created drawers are no longer immediately merged away by automatic merging.
+
+## 0.7.2
+
+- **Internal cleanup**: consolidated repeated checks and helpers across `Kind`, `Drawer`, `Gestures`, `Identity`, `Auto`, and `Patches` with no change in behavior.
+
+## 0.7.1
+
+- With **Add to drawers automatically** enabled, arriving drawers now merge into an existing drawer of the same item (linked drawers and manually split drawers are left alone).
+- **Performance**: automatic drawer adding now looks up matching drawers by item fingerprint hash instead of scanning every drawer.
+
+## 0.7.0
+
+- **Safe patch loading**: Harmony patches are now applied individually instead of via `[HarmonyPatch]` attributes. A failed optional patch only disables that convenience, while a failed core patch freezes drawers safely (preserving contents without taking or giving items) until the mod is updated. Added offline verification (`./check.sh`).
+- **Behavior**:
+  - A drawer down to 1 item dissolves back into the single item unless linked to a hopper.
+  - **Make drawers automatically** now also works in the store's main area.
+  - Built-in hoppers are created on demand when linking; both drawer-on-hopper and hopper-on-drawer gestures work.
+  - External stackable items from other mods keep their own splitting behavior outside drawers.
+  - Black market trades now count a drawer's contents properly.
+  - Improved tooltip performance for hopper links.
+
+## 0.6.1
+
+- Drawers now show `{item} ×{count}` as their item name (used on sale screens and lists), while window titles and hopper link labels keep `{item} Drawer`.
+
+## 0.6.0
+
+- First version, before the Workshop release (the Workshop item started at 0.7.0).

@@ -57,7 +57,7 @@ namespace ItemDrawer
 			if (item.IsTag("ANIMAL_ITEM_TAG") || item.IsTag("FISH_ROE_TAG") || AquacultureHelper.IsFish(item)) return "why_alive";
 			// Liquid containers keep their contents in tags and are refilled in place.
 			// By the game's own flag, which it takes off a bottle once wine is fermenting in it:
-			// a finished wine is goods, not a container, though it keeps its capacity tag.
+			// wine, fermenting or finished, is goods, not a container, though it keeps its capacity tag.
 			if (item.IsTag("LIQUID_CONTAINER_TAG")) return "why_liquid";
 			// Nothing that holds other things: containers, machines, weapons with parts.
 			if (item.contentWindow != null || GraphUtils.FindChildrenType<GameInventory>(item).Count > 0) return "why_inventory";

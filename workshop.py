@@ -14,7 +14,7 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --text-only              only the title and description below, in both languages
     ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
-    ./workshop.py --gallery                only send gallery/*.gif again, in name order
+    ./workshop.py --gallery                only send the gallery pictures again, in name order
     ./workshop.py --preview-only           only send preview.png, the item's thumbnail
 
 The first upload creates the item and stores its id in workshop_id; later runs update it.
@@ -22,11 +22,11 @@ Title and description, English and Simplified Chinese, are sent when the item is
 afterwards only with --text or --text-only, so edits made on the item's Steam page are kept.
 
 Pictures, all optional and all under 1 MB: preview.png is the item's thumbnail on the Workshop
-(and in the game's mod list); gallery/*.gif are the pictures in the gallery on the item's page,
+(and in the game's mod list); gallery/*.gif and *.png are the pictures in the gallery on the item's page,
 in name order. They are sent when the item is created, and afterwards only with --gallery.
 
 The description shows the gallery pictures in the text as well: a line "[gallery:NAME]" stands
-for gallery/NAME.gif and is replaced by the address Steam gave that picture (asked from Steam
+for gallery/NAME.gif (or .png) and is replaced by the address Steam gave that picture (asked from Steam
 after the upload). A picture Steam does not have yet leaves its line out.
 """
 
@@ -43,20 +43,21 @@ APP_ID = 4348910
 TITLE = "Item Drawer"
 # English and Simplified Chinese descriptions for the item's Steam Workshop page.
 DESCRIPTION = (
+    "[gallery:5-looks]\n"
     "[h2]Preface[/h2]\n"
-    "Using this mod in the early game may take away the enjoyment of space management, but it may also bring you the pleasure of automation.\n"
+    "Using this mod in early game may destroy the enjoyment of space management, but may also bring you the pleasure of automation.\n"
     "\n"
     "This mod is still in beta, feedback is welcome! Please unload all drawers before unsubscribing.\n"
     "[h2]Introduction[/h2]\n"
-    "Inspired by Minecraft's Storage Drawers mod, drawers can hold any amount of one item (with no limit by default) to drastically reduce late-game save lag, with full support for hoppers.\n"
+    "Inspired by Minecraft's Storage Drawers mod, drawers can hold massive amounts of items (currently uncapped) to drastically reduce late-game save lag, with full support for hoppers.\n"
     "\n"
     "[gallery:1-stack]\n"
-    "Drag an item onto an [b]identical[/b] one to create an Item Drawer, and drag drawers together to merge them. Hold Alt and drag a drawer to take out a single item, hold Shift and drag to split it in half, or right-click and choose Unload to take everything out and destroy the drawer (unless it is connected to a hopper).\n"
+    "Drag an item onto an [b]identical[/b] one to create an Item Drawer, and drag drawers together to merge them. Hold Alt and drag a drawer to take out a single item, hold Shift and drag to split it in half, or right-click to unload everything and destroy the drawer (unless it is connected to a hopper).\n"
     "\n"
-    "Only strictly identical items can go into the same drawer, including matching quality, durability, tags, etc. Living creatures, liquid containers (except finished wine) and items with inventory slots cannot be placed in drawers, and pinned items won't be merged automatically.\n"
+    "Only strictly identical items can go into the same drawer, accounting matching quality, durability, tags, etc. Living creatures, liquid containers (except liquors) and items with inventory slots cannot be placed in drawers, and pinned items won't be merged automatically.\n"
     "\n"
     "[gallery:2-hoppers]\n"
-    "Drag a drawer onto a hopper intake/outlet (or a hopper onto a drawer) to connect it, and drag it again to disconnect. As long as a drawer is connected to any hopper, it won't be automatically destroyed when empty.\n"
+    "Drag a drawer onto an hopper intake/outlet to connect it, and drag it again to disconnect. As long as a drawer is connected to any hopper, it won't be automatically destroyed.\n"
     "\n"
     "[gallery:3-feed]\n"
     "Dragging a drawer onto a machine or container will automatically deposit items until it is full. Compatible with other mods.\n"
@@ -64,77 +65,46 @@ DESCRIPTION = (
     "[gallery:4-sell]\n"
     "A drawer can be sold as a single item for the combined value of its contents. When placed in a display case, its value is calculated based on all items inside. Compatible with black market trading.\n"
     "\n"
-    "Auto-creating drawers, auto-merging into existing drawers, Alt/Shift drag-splitting, stack limit (8 to 1024, or no limit), and drawer appearance can all be configured in the settings. If you disable drawer splitting, you can still double-click to open a drawer and use Alt/Shift on the items inside as shown in the first GIF.\n"
-    "[h2]Appearance[/h2]\n"
-    "Every part of a drawer's look can be toggled and mixed freely in the settings:\n"
-    "- [b]Frame[/b] ([b]Corners[/b] / 3D frame / Flat frame / None): corner marks, a head-on glass box, a thin border, or no frame.\n"
-    "- [b]Background[/b] ([b]Light[/b] / Dark / Inverted / None): a backdrop tinted from the item's own color (automatically toned down for near-white items), or opposite hue.\n"
-    "- [b]Item[/b] ([b]Ghost[/b] / Normal): stacked copies peeking behind the item for depth, or the item sprite as-is.\n"
-    "\n"
-    "For example: [b]Corners + Light + Ghost[/b] (default) stays clean and readable, [b]3D frame + Inverted[/b] gives a vivid glass-box look, [b]Flat frame + Dark[/b] keeps a low-key dark outline, or turn them all off ([b]None + None + Normal[/b]) to show just the item and count.\n"
+    "Auto-creating drawers, auto-merging to existing drawers and Alt/Shift drag-splitting can all be toggled in the settings. If you disable drawer splitting, you can still double-click to open a drawer and use Alt/Shift on the items inside as shown in the first video.\n"
     "[h2]Next Step[/h2]\n"
-    "Drawers have no stack limit by default since this mod is built first of all for performance, though you can set a cap in the settings if you prefer. Current development is focused on [b]performance[/b] and [b]mod compatibility[/b].\n"
-    "[h2]Known issues[/h2]\n"
+    "Having no stack limit might take away some of the fun of space management, but since this mod is built primarily for optimization, I don't plan on adding a cap for now. Current development is focused on [b]performance[/b] and [b]mod compatibility[/b].\n"
+    "[h2]Known issue[/h2]\n"
     "Immunivax injectors have unique serial numbers and are considered different.\n"
-    "In very rare cases, some drawers with identical items may not be auto-merged, though you can still merge them manually.\n"
-    "[h2]Changelog[/h2]\n"
-    "[b]0.8.0[/b]\n"
-    "- Added [b]Appearance[/b] settings: Frame (3D frame, Flat frame, Corners, None), Background (Light, Dark, Inverted, None), and Item style (Ghost / Normal).\n"
-    "- Added [b]Stack limit[/b] setting (8–1024, or No limit by default).\n"
-    "- Settings headers and options are now localized across all 11 languages.\n"
-    "- Immediate hopper forwarding is now always enabled.\n"
-    "- Fixed sprites for items from other mods, dropping drawers onto items inside open machine windows, and hand-made drawers getting auto-merged.\n"
-    "[b]0.7.1 – 0.7.2[/b]\n"
-    "- Auto-adding now merges arriving drawers into matching drawers, using hash lookup for better performance.\n"
+    "In very rare cases, some drawers with identical items may not be auto-merged. But you can still merge them manually.\n"
     "\n"
     "Source code: [url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
+    "[gallery:5-looks]\n"
     "[h2]前言[/h2]\n"
-    "前期使用本模组可能会减少空间管理的乐趣，但也能够带来自动化的乐趣。\n"
+    "前期食用本mod可能摧毁所有空间管理的乐趣，但是可以增加自动化的乐趣\n"
     "\n"
     "本模组仍在测试，欢迎反馈！取消订阅前请卸载所有抽屉。\n"
     "[h2]简介[/h2]\n"
-    "灵感来自 MC 的抽屉模组，抽屉可以存放任意数量的同一种物品（默认无上限），大幅减轻后期存档卡顿，同时支持料斗。\n"
+    "灵感来自于MC的抽屉模组，抽屉可以存放大量（目前无上限）的物品并极大减小后期存档卡顿，同时支持料斗。\n"
     "\n"
     "[gallery:1-stack]\n"
-    "把物品拖到[b]完全相同[/b]的物品上即可生成物品抽屉，抽屉之间可以合并。按住 Alt 拖动抽屉可取出一个物品，按住 Shift 拖动可对半拆分，右键选择卸载则会取出全部并销毁抽屉（除非连接了料斗）。\n"
+    "把物品拖到[b]完全相同[/b]的物品上即可生成物品抽屉，抽屉之间可以合并。按住 Alt 拖动抽屉取出一个物品，按住 Shift 可以对半拆分抽屉，右键卸载取出全部并销毁抽屉（除非连接了料斗）。\n"
     "\n"
-    "物品需要完全相同才能放进同一个抽屉，包括品质、耐久和标签等。生物、液体容器（酿好的酒例外）和带格子的物品不能放进抽屉，固定的物品不会被自动并入。\n"
+    "物品需要完全相同才能放进同一个抽屉，包括品质、耐久和标签等。生物、液体容器（酒例外）和带格子的物品不能进入抽屉，固定的物品不会被自动并入。\n"
     "\n"
     "[gallery:2-hoppers]\n"
-    "拖动抽屉到进料口/出料口上（或把料斗拖到抽屉上）即可连接，再次拖动即可断开连接。只要抽屉连接了任意料斗，空了也不会被自动销毁。\n"
+    "拖动抽屉到进料口/出料口上即可连接，再次拖动可以断开连接。只要抽屉连接了任意料斗就不会被自动销毁。\n"
     "\n"
     "[gallery:3-feed]\n"
-    "把抽屉拖到能接收其中物品的机器或容器上时，会自动放入物品直到容器装满为止，兼容其他模组。\n"
+    "把抽屉拖到能接收其中物品的机器或容器上时，会自动释放堆叠的物品直到容器满为止，兼容其他模组。\n"
     "\n"
     "[gallery:4-sell]\n"
-    "抽屉可以作为一件商品出售，售价等于其中物品的总价。放进橱窗时按全部物品计算吸引力。支持黑市交易。\n"
+    "抽屉可以作为一件商品出售，售价等于其中物品的总价。放进橱窗时按堆叠数量计算吸引力。支持黑市交易。\n"
     "\n"
-    "自动生成抽屉、自动并入已有抽屉、Alt / Shift 直接拖拽拆分、堆叠上限（8 至 1024 或无上限）以及外观样式都可以在模组设置里自由开关和调整。关闭抽屉直接拆分后，双击打开抽屉仍可使用 Alt / Shift 操作物品（参考第一个动图）。\n"
-    "[h2]外观组合[/h2]\n"
-    "抽屉外观的三个选项都可以在设置里独立开关、自由搭配：\n"
-    "- [b]边框[/b]（默认[b]仅四角[/b] / 立体边框 / 平边框 / 无）：四角标记、正视玻璃盒、细框线，或完全隐藏。\n"
-    "- [b]背景[/b]（默认[b]浅色[/b] / 深色 / 反色 / 无）：自动提取物品主色作为底色（偏白物品会自动降亮避免刺眼），也可选择相反色调或无背景。\n"
-    "- [b]物品[/b]（默认[b]重影[/b] / 默认）：在物品后方叠出几层阴影副本体现堆叠感，或保持原版物品外观。\n"
-    "\n"
-    "比如：[b]仅四角 + 浅色 + 重影[/b]（默认）清爽醒目，[b]立体边框 + 反色[/b]有很强的玻璃盒对比感，[b]平边框 + 深色[/b]适合低调暗色风格；如果全部关闭（[b]无 + 无 + 默认[/b]），抽屉就只保留物品原图和角标数量。\n"
+    "自动生成抽屉、自动并入已有抽屉、Alt / Shift 拖拽抽屉拆分可以在模组设置里关闭。关闭抽屉拆分功能后，双击打开抽屉后仍可使用 alt/shift 操作物品（参考第一个动图）。\n"
     "[h2]开发方向[/h2]\n"
-    "作为一个以优化为目标的模组，抽屉默认不设堆叠上限；如果你更喜欢有限容量，也可以在设置里手动调整上限。当前开发的重心在于[b]性能[/b]和[b]兼容性[/b]优化。\n"
+    "目前没有堆叠上限这一点可能会影响空间规划的乐趣，不过作为一个以优化为目标的模组，我暂时不会考虑限制上限。当前开发的重心在于[b]性能[/b]和[b]兼容性[/b]优化。\n"
     "[h2]已知问题[/h2]\n"
-    "不同的免疫宁有不同的序列号，因此目前无法合并。\n"
-    "在极少见的情况下相同抽屉不会被自动并入合并，此时仍然可以手动合并。\n"
-    "[h2]更新日志[/h2]\n"
-    "[b]0.8.0[/b]\n"
-    "- 新增[b]外观[/b]设置：边框（立体边框、平边框、仅四角、无）、背景（浅色、深色、反色、无）以及物品样式（重影 / 默认）。\n"
-    "- 新增[b]堆叠上限[/b]设置（8–1024，默认无上限）。\n"
-    "- 设置页面的分组标题与下拉选项现已完整适配全部 11 种语言。\n"
-    "- 料斗的“到货即转发”改为常驻开启。\n"
-    "- 修复了其他模组物品在抽屉中不显示贴图、向机器打开的窗口内物品拖入抽屉无法放入，以及手动创建的抽屉被自动合并的问题。\n"
-    "[b]0.7.1 – 0.7.2[/b]\n"
-    "- 开启自动并入时，新放入的抽屉也会自动并入同种抽屉，并改用哈希索引提升查找性能。\n"
+    "不同的免疫宁有不同的序列号，因此目前不合并。\n"
+    "在极少见的情况下相同抽屉不会被自动排列合并，此时仍然可以手动合并。\n"
     "\n"
     "源码：[url=https://github.com/Catoverflow/item-drawer]GitHub[/url]"
 )
@@ -144,7 +114,7 @@ TAGS = ["QoL", "Quality of Life", "Utilities"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONTENT = os.path.join(HERE, "dist", "ItemDrawer")
 PREVIEW = os.path.join(HERE, "preview.png")
-GALLERY = sorted(glob.glob(os.path.join(HERE, "gallery", "*.gif")))
+GALLERY = sorted(glob.glob(os.path.join(HERE, "gallery", "*.gif")) + glob.glob(os.path.join(HERE, "gallery", "*.png")), key=os.path.basename)
 ID_FILE = os.path.join(HERE, "workshop_id")
 
 VISIBILITY = {"public": 0, "friends": 1, "hidden": 2, "unlisted": 3}
@@ -478,7 +448,7 @@ def main():
     parser.add_argument("--content-only", action="store_true",
                         help="send only the mod's files and the change note; leave the preview, tags, text and visibility as they are on Steam")
     parser.add_argument("--gallery", action="store_true",
-                        help="only send gallery/*.gif again: the pictures Steam has are replaced in order, further ones are added")
+                        help="only send the gallery pictures again: the pictures Steam has are replaced in order, further ones are added")
     parser.add_argument("--preview-only", action="store_true",
                         help="send only preview.png, the item's thumbnail; nothing is built and nothing else changes")
     group = parser.add_mutually_exclusive_group()
