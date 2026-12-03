@@ -43,7 +43,6 @@ APP_ID = 4348910
 TITLE = "Item Drawer"
 # English and Simplified Chinese descriptions for the item's Steam Workshop page.
 DESCRIPTION = (
-    "[gallery:5-looks]\n"
     "[h2]Preface[/h2]\n"
     "Using this mod in the early game may take away the enjoyment of space management, but it may also bring you the pleasure of automation.\n"
     "\n"
@@ -67,6 +66,7 @@ DESCRIPTION = (
     "\n"
     "Auto-creating drawers, auto-merging into existing drawers, Alt/Shift drag-splitting, stack limit (8 to 1024, or no limit), and drawer appearance can all be configured in the settings. If you disable drawer splitting, you can still double-click to open a drawer and use Alt/Shift on the items inside as shown in the first GIF.\n"
     "[h2]Appearance[/h2]\n"
+    "[gallery:5-looks]\n"
     "As shown in the banner above, every part of a drawer's look can be toggled and mixed freely in the settings:\n"
     "- [b]Frame[/b] ([b]Corners[/b] / 3D frame / Flat frame / None): corner marks, a head-on glass box, a thin border, or no frame.\n"
     "- [b]Background[/b] ([b]Light[/b] / Dark / Inverted / None): a backdrop tinted from the item's own color (automatically toned down for near-white items), or opposite hue.\n"
@@ -96,7 +96,6 @@ DESCRIPTION = (
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
-    "[gallery:5-looks]\n"
     "[h2]前言[/h2]\n"
     "前期使用本模组可能会减少空间管理的乐趣，但也能够带来自动化的乐趣。\n"
     "\n"
@@ -120,7 +119,8 @@ DESCRIPTION_ZH = (
     "\n"
     "自动生成抽屉、自动并入已有抽屉、Alt / Shift 直接拖拽拆分、堆叠上限（8 至 1024 或无上限）以及外观样式都可以在模组设置里自由开关和调整。关闭抽屉直接拆分后，双击打开抽屉仍可使用 Alt / Shift 操作里面的物品（参考第一个动图）。\n"
     "[h2]外观组合[/h2]\n"
-    "如顶部展示图所示，抽屉外观的三个选项都可以在设置里独立开关、自由搭配：\n"
+    "[gallery:5-looks]\n"
+    "如上图所示，抽屉外观的三个选项都可以在设置里独立开关、自由搭配：\n"
     "- [b]边框[/b]（默认[b]仅四角[/b] / 立体边框 / 平边框 / 无）：四角标记、正视玻璃盒、细框线，或完全隐藏。\n"
     "- [b]背景[/b]（默认[b]浅色[/b] / 深色 / 反色 / 无）：自动提取物品主色作为底色（偏白物品会自动降亮避免刺眼），也可选择相反色调或无背景。\n"
     "- [b]物品[/b]（[b]重影[/b] / 默认）：在物品后方叠出几层副本体现堆叠感，或保持原版物品外观。\n"
