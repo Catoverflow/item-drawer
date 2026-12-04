@@ -543,18 +543,23 @@ namespace ItemDrawer
 				Box box = Drawer.Of(__instance);
 				if (box == null) return;
 				GameItem shown = Drawer.Shown(box);
-				box.pictureOwn = __result;
+				UnityEngine.Sprite own = __result;
+				box.pictureOwn = own;
 				box.pictureOf = shown;
 				GameItemElement held = shown as GameItemElement;
-				if (held == null) return;
-				if (!sought)
+				if (held != null)
 				{
-					sought = true;
-					ask = (Func<GameItemElement, UnityEngine.Sprite>)Delegate.CreateDelegate(typeof(Func<GameItemElement, UnityEngine.Sprite>), AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"));
+					if (!sought)
+					{
+						sought = true;
+						ask = (Func<GameItemElement, UnityEngine.Sprite>)Delegate.CreateDelegate(typeof(Func<GameItemElement, UnityEngine.Sprite>), AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"));
+					}
+					UnityEngine.Sprite theirs = ask != null ? ask(held) : null;
+					if (theirs != null) __result = theirs;
 				}
-				if (ask == null) return;
-				UnityEngine.Sprite theirs = ask(held);
-				if (theirs != null) __result = theirs;
+				// "I am ERROR": that picture, thrown in a heap (see Thrown).
+				UnityEngine.Sprite heap = Thrown.Of(box, __instance, __result, own);
+				if (heap != null) __result = heap;
 			}
 			catch (Exception e) { Mod.Fail("picture", e); }
 		}

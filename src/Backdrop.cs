@@ -23,9 +23,7 @@ namespace ItemDrawer
 	//     pixels joining the two at each corner.
 	//   None.
 	//
-	// Options.Ghost, how the item itself is drawn: a little smaller, with up to two copies of
-	// the picture behind it, each darker, a step further up and pushed out to one side, a pile
-	// seen head-on (see Stack); or as it is.
+	// How the item itself lies in the drawer, with its copies behind it, is Pile's business.
 	//
 	// Drawn the way the game draws its pinned-item mask: plain nodes, children of the item's
 	// own node. Faces and walls are at the very back, the box's back frame just under the
@@ -37,76 +35,6 @@ namespace ItemDrawer
 		// How many pixels a drawer keeps clear along its outline. None: frame and background go
 		// to the edge of the cells, and the frames of two drawers side by side meet.
 		const int EDGE = 0;
-
-		// What is read from each picture, once: the hue and saturation of its average colour,
-		// and how near white it is.
-		sealed class Look
-		{
-			public float hue = 0.083f, saturation = 0.5f;   // brown, for a picture that cannot be read
-			public float light = 0.3f;                      // how near white the picture is as a whole, 0 to 1
-			public Rect solid = new Rect(0f, 0f, 1f, 1f);   // the part of the sprite that is not transparent, 0 to 1 each way from its bottom left
-		}
-
-		static readonly Dictionary<int, Look> looks = new Dictionary<int, Look>();
-		static readonly Look brown = new Look();
-
-		// In the average, coloured pixels weigh more than grey ones and the dark outline is left out.
-		static Look Tint(Sprite sprite)
-		{
-			if (sprite == null) return brown;
-			int id = sprite.GetInstanceID();
-			Look found;
-			if (looks.TryGetValue(id, out found)) return found;
-			found = brown;
-			try
-			{
-				// The sprite's part of its sheet, read as the game reads it for an item's outline.
-				Rect part = sprite.rect;
-				int wide = (int)part.width, high = (int)part.height;
-				Color[] pixels = sprite.texture.GetPixels((int)part.x, (int)part.y, wide, high);
-				float r = 0f, g = 0f, b = 0f, weights = 0f, bright = 0f;
-				int seen = 0, left = wide, right = -1, bottom = high, top = -1;
-				for (int i = 0; i < pixels.Length; i++)
-				{
-					Color pixel = pixels[i];
-					if (pixel.a > 0.1f)
-					{
-						// Rows come bottom first.
-						int x = i % wide, y = i / wide;
-						if (x < left) left = x;
-						if (x > right) right = x;
-						if (y < bottom) bottom = y;
-						if (y > top) top = y;
-					}
-					if (pixel.a <= 0.5f) continue;
-					float most = Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b)), least = Mathf.Min(pixel.r, Mathf.Min(pixel.g, pixel.b));
-					bright += least;   // white has every channel high; a strong colour has one low
-					seen++;
-					if (most < 0.12f) continue;
-					float weight = pixel.a * (0.2f + (most - least) / most);
-					r += pixel.r * weight;
-					g += pixel.g * weight;
-					b += pixel.b * weight;
-					weights += weight;
-				}
-				if (seen > 0)
-				{
-					found = new Look { light = bright / seen };
-					if (right >= left && top >= bottom) found.solid = Rect.MinMaxRect((float)left / wide, (float)bottom / high, (right + 1f) / wide, (top + 1f) / high);
-					if (weights > 0f)
-					{
-						float value;
-						Color.RGBToHSV(new Color(r / weights, g / weights, b / weights), out found.hue, out found.saturation, out value);
-					}
-				}
-			}
-			catch (Exception)
-			{
-				// A texture that cannot be read: brown.
-			}
-			looks[id] = found;
-			return found;
-		}
 
 		// The colours for a picture under the chosen background: [0] the frame, [1] the face
 		// (clear for no background). Each keeps a hue and part of the picture's saturation at
@@ -121,9 +49,9 @@ namespace ItemDrawer
 		// well; on the counter it still reads as dark.
 		static Color[] Colours(Sprite sprite, Sprite otherwise, string ground)
 		{
-			Look look = Tint(sprite);
+			Look look = Look.Of(sprite);
 			// A picture from elsewhere that cannot be read (see PicturePatch): the drawer's own.
-			if (look == brown && otherwise != null && otherwise != sprite) look = Tint(otherwise);
+			if (!look.read && otherwise != null && otherwise != sprite) look = Look.Of(otherwise);
 			float hue = look.hue, s = look.saturation;
 			// A pale picture (a roll of white fabric) next to a nearly white frame on a pale face
 			// glares: the paler the picture, the more frame and face are toned down. Nothing
@@ -175,7 +103,9 @@ namespace ItemDrawer
 			// One pixel of the game's art, whatever the interface scale.
 			int px = Mathf.Max(1, size / 16);
 			Fit(box, drawer);
-			Color[] tint = Colours(drawer.background != null && drawer.background.image != null ? drawer.background.image.sprite : null, box.pictureOwn, Options.Ground);
+			Sprite shown = drawer.background != null && drawer.background.image != null ? drawer.background.image.sprite : null;
+			// A heap is coloured as the picture it was made from.
+			Color[] tint = Colours(Thrown.Shown(box, shown) ? box.heapFrom : shown, box.pictureOwn, Options.Ground);
 			Transform picture = drawer.rotator != null ? drawer.rotator.rectTransform : null;
 			string frame = Options.Frame;
 			if (frame == Options.BOX) Glass(box, middle, shape, size, px, tint, picture, visible);
@@ -184,7 +114,7 @@ namespace ItemDrawer
 				Flat(box, middle, shape, size, px, tint, picture, visible, frame == Options.FLAT ? 2 : frame == Options.CORNERS ? 1 : 0);
 				Hide(box.behind, 0);
 			}
-			Stack(box, drawer, px, visible);
+			Pile.Draw(box, drawer, px, visible);
 		}
 
 		// The game gives a picture the size of its sprite, and an item's sprite is as large as
@@ -194,7 +124,7 @@ namespace ItemDrawer
 		// room the drawer's own picture would have had, and keeps its proportions.
 		static void Fit(Box box, GameItemElement drawer)
 		{
-			Reach(drawer.background);
+			Touch(drawer.background);
 			bool fitted = Fit(drawer.background, box.pictureOwn, box.pictureFitted);
 			Fit(drawer.fakeBackground, box.pictureOwn, box.pictureFitted);
 			box.pictureFitted = fitted;
@@ -207,7 +137,7 @@ namespace ItemDrawer
 		// not asked and the whole picture counts.
 		const float SOLID = 1E-05f;   // the game's own setting
 
-		static void Reach(TreeNodeRender node)
+		static void Touch(TreeNodeRender node)
 		{
 			Image image = node != null ? node.image : null;
 			if (image == null || image.sprite == null || image.sprite.texture == null) return;
@@ -370,194 +300,6 @@ namespace ItemDrawer
 			Place(Node(box.frame, middle, marks++, color, picture, 2), right ? cellX + size - gap - px : cellX + gap, bottom ? cellY + size - gap - high : cellY + gap + px, px, high - px, visible);
 		}
 
-		// The stack behind the picture: one copy for a drawer of two, two from three up, each
-		// darker than the one before. The drawer is seen head-on, like everything the game
-		// draws, so the pile shows as copies that do not lie quite straight behind the item:
-		// one stands out to one side of it and the next to the other, upwards and downwards
-		// or to the left and the right, and each is a little out of line the other way. Which
-		// way round is fixed for the drawer.
-		//
-		// The pile needs room inside the drawer's cells, and what counts as the item is the
-		// part of its picture that is not transparent (see Solid). At least ALONG pixels stay
-		// free on either side of the item in the direction the pile runs, and ACROSS on either
-		// side the other way. An item that leaves that much of its cells empty already is
-		// drawn as it is. One that does not is drawn smaller, by as much as makes the room:
-		// a fixed number of pixels, so the larger the item, the less it shrinks (never under
-		// SMALLEST, which is what a picture that fills one cell needs). The pile runs the way
-		// that takes less shrinking: up and down for a bottle, which fills its cells from side
-		// to side, left and right for a roll of fabric. If both take the same, the way with
-		// more room, then upright.
-		//
-		// A copy stands out by all the room there is on its side, up to FURTHEST: an item with
-		// space around it shows its pile plainly without being made any smaller. Along the
-		// pile the item sits in the middle of its cells; across, it is moved only as far as
-		// ACROSS asks. The scale is the same for every count, so a drawer does not change as it
-		// fills. The game's pixels are not kept on their grid for this: a drawer's picture is
-		// the one thing here that need not line up with anything.
-		//
-		// What is scaled is the node that turns the picture. It holds the picture, what the
-		// item draws on its picture and the copies, so they shrink, turn and mirror as one; the
-		// frame and the count are outside it and stay as they are. The picture at the mouse
-		// while a drawer is dragged is the plain one, full size.
-		const float ALONG = 2f;       // pixels kept free on either side of the item, the way the pile runs
-		const float ACROSS = 1f;      // and the other way
-		const float FURTHEST = 4f;    // a copy stands out by the room on its side, up to this
-		const float NOISE = 1f;       // and is out of line across by up to this
-		const float SMALLEST = 0.75f;
-		const float DARKER = 0.22f;
-
-		// How large an item may be drawn for a pile that runs up and down, or left and right.
-		static float Fits(Vector2 room, Vector2 solid, bool upright, int px)
-		{
-			float high = 2f * (upright ? ALONG : ACROSS) * px, wide = 2f * (upright ? ACROSS : ALONG) * px;
-			return Mathf.Min(1f, Mathf.Min((room.x - wide) / solid.x, (room.y - high) / solid.y));
-		}
-
-		// The value kept between two bounds; halfway where they cross.
-		static float Within(float value, float least, float most)
-		{
-			return least > most ? 0.5f * (least + most) : Mathf.Clamp(value, least, most);
-		}
-
-		// How much of its rectangle a picture covers: the size of the part that is not
-		// transparent and where the middle of that part lies from the rectangle's middle, in the
-		// rectangle's units. All of it for a picture whose pixels cannot be read.
-		static void Solid(Image image, Sprite sprite, Vector2 room, out Vector2 size, out Vector2 off)
-		{
-			Rect part = Tint(sprite).solid;
-			// The sprite as it is drawn in the rectangle: over all of it, or with its own
-			// proportions, in the middle (a picture that was fitted, see Fit).
-			Vector2 drawn = room;
-			Rect whole = sprite.rect;
-			if (image.preserveAspect && whole.width > 0f && whole.height > 0f) drawn = whole.size * Mathf.Min(room.x / whole.width, room.y / whole.height);
-			size = Vector2.Scale(part.size, drawn);
-			off = Vector2.Scale(part.center - new Vector2(0.5f, 0.5f), drawn);
-		}
-
-		static void Stack(Box box, GameItemElement drawer, int px, bool visible)
-		{
-			TreeNodeRender picture = drawer.background, rotator = drawer.rotator;
-			Sprite sprite = picture != null && picture.image != null ? picture.image.sprite : null;
-			bool pile = Options.Ghost && sprite != null && rotator != null && drawer.middle != null;
-			int copies = pile ? Mathf.Clamp(box.count - 1, 0, 2) : 0;
-			int wanted = visible ? copies : 0;
-			// scale: how large the picture is drawn. upright: the pile runs up and down; otherwise
-			// left and right. step: how far a copy stands out that way. noise: and out of line across it.
-			float scale = 1f, step = 0f, noise = 0f;
-			bool upright = true;
-			if (rotator != null)
-			{
-				RectTransform turn = rotator.rectTransform;
-				// Where the game put the node; the game itself never moves it. Its scale the game
-				// sets when the item is turned or mirrored: 1, or -1 across for a mirrored item.
-				if (box.pictureHome == null) box.pictureHome = turn.anchoredPosition;
-				Vector2 place = box.pictureHome.Value;
-				float mirror = turn.localScale.x < 0f ? -1f : 1f;
-				if (pile)
-				{
-					RectTransform from = picture.rectTransform;
-					Vector2 room = from.rect.size, solid, off;
-					Solid(picture.image, sprite, room, out solid, out off);
-					if (solid.x > 0f && solid.y > 0f)
-					{
-						float up = Fits(room, solid, true, px), level = Fits(room, solid, false, px);
-						upright = up > level || (up == level && room.y - solid.y >= room.x - solid.x);
-						scale = Mathf.Max(SMALLEST, upright ? up : level);
-					}
-					// What is free on either side with the item in the middle of its cells.
-					Vector2 slack = 0.5f * (room - solid * scale);
-					float most = upright ? slack.y : slack.x, other = upright ? slack.x : slack.y;
-					step = Mathf.Clamp(most, 0f, FURTHEST * px);
-					noise = Mathf.Clamp(other, 0f, NOISE * px);
-					// Where the middle of the item goes, from the middle of its cells: the middle
-					// along the pile; across it, where it is once the picture is drawn smaller
-					// about its own middle, or the nearest place that leaves ACROSS free.
-					float keep = Mathf.Min(ACROSS * px, other);
-					Vector2 at = scale * off;
-					if (upright) at = new Vector2(Within(at.x, keep - slack.x, slack.x - keep), 0f);
-					else at = new Vector2(0f, Within(at.y, keep - slack.y, slack.y - keep));
-					// The node is scaled about its pivot, a corner of the item, which would pull
-					// the picture towards that corner: moved back so that the picture shrinks
-					// about its middle, and then by what the item has to move, in its own frame.
-					Vector2 centre = (Vector2)from.localPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - from.pivot, room);
-					Vector2 move = (1f - scale) * centre + (at - scale * off);
-					move.x *= mirror;
-					place += (Vector2)(turn.localRotation * (Vector3)move);
-				}
-				Vector3 size = new Vector3(mirror * scale, scale, 1f);
-				if (turn.localScale != size) turn.localScale = size;
-				if (turn.anchoredPosition != place) turn.anchoredPosition = place;
-				// The game copies this node's scale to the one at the mouse on every redraw.
-				if (drawer.fakeRotator != null)
-				{
-					RectTransform held = drawer.fakeRotator.rectTransform;
-					Vector3 plain = new Vector3(held.localScale.x < 0f ? -1f : 1f, 1f, 1f);
-					if (held.localScale != plain) held.localScale = plain;
-				}
-			}
-			// Laid out once: again only when the picture, the number of copies, the scale or the
-			// picture's place in its node has changed. A drawer is redrawn every time it moves.
-			string now = wanted == 0 ? "" : sprite.GetInstanceID() + " " + wanted + " " + scale + " " + step + " " + noise + " " + upright + " " + picture.rectTransform.anchoredPosition + " " + picture.rectTransform.sizeDelta + " " + picture.image.preserveAspect;
-			if (box.stack == now && (wanted == 0 || box.copies.Count > 0)) return;
-			box.stack = now;
-			int shown = 0;
-			if (wanted > 0)
-			{
-				RectTransform from = picture.rectTransform;
-				// Fixed for the drawer: to which side the nearer copy stands out, and to which
-				// side it is out of line. The copy behind it takes the other side each time.
-				uint coin = Hash(drawer.uniqueId, 0);
-				float lean = (coin & 1u) == 0u ? -1f : 1f, sway = (coin & 2u) == 0u ? -1f : 1f;
-				for (int i = 0; i < wanted; i++)
-				{
-					float side = i == 0 ? 1f : -1f;
-					// Out of line by half the noise to all of it.
-					float amiss = side * sway * (0.5f + 0.5f * (Hash(drawer.uniqueId, i + 1) % 1000u) / 999f) * noise;
-					// Pixels on the screen, in the units of the node the copies hang in.
-					Vector2 offset = (upright ? new Vector2(amiss, side * lean * step) : new Vector2(side * lean * step, amiss)) / scale;
-					TreeNodeRender copy = Copy(box, rotator, shown);
-					RectTransform to = copy.rectTransform;
-					to.anchorMin = from.anchorMin;
-					to.anchorMax = from.anchorMax;
-					to.pivot = from.pivot;
-					to.sizeDelta = from.sizeDelta;
-					to.anchoredPosition = from.anchoredPosition + offset;
-					Image image = copy.image;
-					image.sprite = sprite;
-					image.type = Image.Type.Simple;
-					image.preserveAspect = picture.image.preserveAspect;
-					float shade = 1f - DARKER * (i + 1);
-					image.color = new Color(shade, shade, shade, 1f);
-					image.enabled = true;
-					shown++;
-				}
-			}
-			Hide(box.copies, shown);
-		}
-
-		// A number fixed for a drawer and one of its copies.
-		static uint Hash(int seed, int index)
-		{
-			uint hash = unchecked((uint)seed * 2654435761u + (uint)(index + 1) * 40503u);
-			hash ^= hash >> 15;
-			hash = unchecked(hash * 2246822519u);
-			hash ^= hash >> 13;
-			return hash;
-		}
-
-		static TreeNodeRender Copy(Box box, TreeNodeRender rotator, int index)
-		{
-			if (index < box.copies.Count && box.copies[index] != null) return box.copies[index];
-			TreeNodeRender node = TreeNodeRender.Instantiate().SetParent(rotator);
-			node.gameObject.name = "DrawerStack";
-			node.image.raycastTarget = false;
-			// Behind the picture and behind the copies made before it.
-			node.rectTransform.SetSiblingIndex(0);
-			if (index < box.copies.Count) box.copies[index] = node;
-			else box.copies.Add(node);
-			return node;
-		}
-
 		// How many cells in a row, from this one in the direction (dx, dy), have their side
 		// towards (ox, oy) open: the length of a straight stretch of outline.
 		static int Run(GridShape shape, int x, int y, int dx, int dy, int ox, int oy)
@@ -567,7 +309,7 @@ namespace ItemDrawer
 			return cells;
 		}
 
-		static void Hide(List<TreeNodeRender> nodes, int from)
+		public static void Hide(List<TreeNodeRender> nodes, int from)
 		{
 			for (int i = from; i < nodes.Count; i++)
 			{

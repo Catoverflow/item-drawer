@@ -36,8 +36,12 @@ namespace ItemDrawer
 		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();   // the face behind the picture
 		public readonly List<TreeNodeRender> behind = new List<TreeNodeRender>();     // the glass box's back frame, just behind the picture
 		public readonly List<TreeNodeRender> copies = new List<TreeNodeRender>();     // the stack: copies of the picture behind it
-		public string stack;                       // what the copies were last laid out for (see Backdrop.Stack)
+		public Pile.Laid laid;                     // what the copies were last laid out for (see Pile.Draw)
 		public UnityEngine.Vector2? pictureHome;   // where the game put the picture's node, before the stack moved it
+		public UnityEngine.Sprite heap;            // the drawer's picture as a heap of its item (see Thrown), made by the mod
+		public UnityEngine.Sprite heapFrom;        // the item's picture it was made from
+		public int heapThings;                     // and how many things are in it
+		public int heapOf;                         // how many things the picture last resolved was to show: 0 for the plain picture
 		public readonly List<TreeNodeRender> frame = new List<TreeNodeRender>();      // corner marks or the box's front frame, over the picture
 	}
 
@@ -360,7 +364,7 @@ namespace ItemDrawer
 			// The picture itself is asked of the item held (see PicturePatch), at the moment the
 			// game resolves the drawer's sprite. That may have been before the item was there
 			// (a new drawer, a loaded one) or for another item: then it is resolved again.
-			if (Patches.Has("picture") && box.pictureOf != Shown(box))
+			if (Patches.Has("picture") && (box.pictureOf != Shown(box) || Thrown.Stale(box)))
 			{
 				drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
 				redraw = true;
@@ -378,7 +382,12 @@ namespace ItemDrawer
 			{
 				Box box = reference.Target as Box;
 				if (box == null || Gone(box.drawer)) continue;
-				try { box.drawer.Validate(); }
+				try
+				{
+					// The picture itself depends on the settings too (see Thrown): resolved again.
+					if (Patches.Has("picture") && Thrown.Stale(box)) box.drawer.SetSprite(box.drawer.spriteAtlasPath, box.drawer.spritePath);
+					box.drawer.Validate();
+				}
 				catch (Exception e) { Mod.Fail("redraw", e); }
 			}
 		}
@@ -491,6 +500,7 @@ namespace ItemDrawer
 			}
 			// Otherwise a drawer is nothing without its item. Its hoppers go with it.
 			Kind.Forget(box);
+			Thrown.Drop(box);
 			box.drawer.Destroy();
 		}
 
@@ -505,6 +515,7 @@ namespace ItemDrawer
 			GridShape place = drawer.modifiedShape.Clone();
 			box.grid.Expel(stored);
 			if (stored.parentInventory != null) return false;
+			Thrown.Drop(box);
 			drawer.Destroy();
 			stored.modifiedShape = place;
 			if (!home.UncheckedAccept(stored)) GraphUtils.EmporiumTryAdd(stored);

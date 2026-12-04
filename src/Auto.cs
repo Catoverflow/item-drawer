@@ -7,7 +7,7 @@ namespace ItemDrawer
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, direct, ghost;
+		static ConfigEntry<bool> make, join, direct, ghost, egg;
 		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
@@ -32,10 +32,13 @@ namespace ItemDrawer
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
+			// Not explained anywhere, and named the same in every language (see Pile.Throw).
+			egg = config.Define("Egg", false, "Appearance", () => "I am ERROR");
 			Carry(config);
 			frame.OnChanged += _ => Drawer.Redraw();
 			ground.OnChanged += _ => Drawer.Redraw();
 			ghost.OnChanged += _ => Drawer.Redraw();
+			egg.OnChanged += _ => Drawer.Redraw();
 		}
 
 		// Up to 0.8.2 the copies behind the item were a choice named "Item", of "Ghost" or
@@ -109,6 +112,9 @@ namespace ItemDrawer
 
 		// Copies of the item show behind it.
 		public static bool Ghost { get { return ghost == null || ghost.Value; } }
+
+		// The item and its copies lie as if thrown in (see Pile.Throw).
+		public static bool Egg { get { return egg != null && egg.Value; } }
 
 		// Alt and Shift work on a drawer itself, without opening it.
 		public static bool Direct { get { return direct == null || direct.Value; } }

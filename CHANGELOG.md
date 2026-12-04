@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.4
+
+- Easter egg.
+
 ## 0.8.3
 
 - **Pictures from other mods**: a drawer now shows the picture the stored item itself would show, so mods that swap an item's sprite (for example berries shown by quality) apply to drawers too. A swapped picture of another size is fitted into the drawer's cells. Mods that draw on an item's own node instead (durability shading, badges) still only show on the item inside the drawer.

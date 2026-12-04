@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds the mod and puts every one of its patches on the game's assembly, offline.
+# Builds the mod, puts every one of its patches on the game's assembly, and runs the pile's
+# arithmetic against known figures; all offline.
 # Run after a game update: a "FAIL core" line means drawers would load frozen in the game,
 # a "FAIL soft" line means one convenience would be missing.
 # Known to fail here and work in the game: link, unlink (HopperHelper cannot be compiled by
@@ -23,3 +24,6 @@ for dll in "$managed"/*.dll; do
 	esac
 done
 MONO_PATH="$lib" mono "$here/dist/tools/Check.exe" "$lib" "$here/dist/ItemDrawer/ItemDrawer.dll" 2>/dev/null | grep -E "^(ok|FAIL|[0-9]+ ok)" || echo "The check did not run."
+# The pile's arithmetic (see tools/Lay.cs).
+mcs -nologo -out:"$here/dist/tools/Lay.exe" -r:"$managed/UnityEngine.CoreModule.dll" -r:"$managed/netstandard.dll" "$here/tools/Lay.cs"
+MONO_PATH="$lib" mono "$here/dist/tools/Lay.exe" "$lib" "$here/dist/ItemDrawer/ItemDrawer.dll" 2>/dev/null | grep -E "^(FAIL|pile:)" || echo "The pile check did not run."
