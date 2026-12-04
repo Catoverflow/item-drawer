@@ -36,7 +36,7 @@ A drawer has no stack limit unless you set one (see Settings): the mod is built 
 - **Stack limit** (no limit): 8 to 1024 items, or none. A full drawer takes no more; merging moves what fits and the rest stays in its own drawer. Drawers already over the limit are left as they are.
 - **Frame** (Corners): what is drawn around a drawer's item. 3D frame is a glass box seen head-on, Flat frame a thin frame, Corners a mark in each corner, None nothing. Its colours follow the background.
 - **Background** (Light): a backdrop behind the item in a colour taken from the item: Light, Dark, Inverted (the opposite hue) or None.
-- **Item** (Ghost): Ghost shows copies of the item behind it, Normal the item as it is.
+- **Item ghost** (on): copies of the item show behind it. Off, the item is drawn as it is.
 
 All three appearance options can be mixed and matched freely in Settings — for example, `Corners + Light + Ghost` (default), `3D frame + Inverted` for a vivid glass-box look, `Flat frame + Dark` for a subtle dark border, or `None + None + Normal` to show only the item and its count.
 

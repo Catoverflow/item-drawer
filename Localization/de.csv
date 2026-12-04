@@ -23,7 +23,7 @@ cfg_direct_tip,Ziehen einer Schublade mit Alt nimmt einen Gegenstand heraus, mit
 cfg_cap,Stapellimit
 cfg_frame,Rahmen
 cfg_ground,Hintergrund
-cfg_item,Gegenstand
+cfg_ghost,Geisterbild des Gegenstands
 cfg_section_drawer,Schublade
 cfg_section_appearance,Aussehen
 opt_box,3D-Rahmen
@@ -33,8 +33,6 @@ opt_none,Keiner
 opt_light,Hell
 opt_dark,Dunkel
 opt_inverted,Gegenfarbe
-opt_ghost,Geisterbild
-opt_vanilla,Normal
 opt_max,Kein Limit
 drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}

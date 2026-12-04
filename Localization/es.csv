@@ -23,7 +23,7 @@ cfg_direct_tip,Arrastrar un cajón con Alt saca un objeto, con Mayús la mitad. 
 cfg_cap,Límite de pila
 cfg_frame,Marco
 cfg_ground,Fondo
-cfg_item,Objeto
+cfg_ghost,Fantasma del objeto
 cfg_section_drawer,Cajón
 cfg_section_appearance,Apariencia
 opt_box,Marco 3D
@@ -33,8 +33,6 @@ opt_none,Ninguno
 opt_light,Claro
 opt_dark,Oscuro
 opt_inverted,Invertido
-opt_ghost,Fantasma
-opt_vanilla,Normal
 opt_max,Sin límite
 drawer_total,Precio total: {0}
 drawer_link,{0}: {1}

@@ -23,7 +23,7 @@ cfg_direct_tip,Faire glisser un tiroir avec Alt en sort un objet, avec Maj la mo
 cfg_cap,Limite de pile
 cfg_frame,Cadre
 cfg_ground,Fond
-cfg_item,Objet
+cfg_ghost,Fantôme de l'objet
 cfg_section_drawer,Tiroir
 cfg_section_appearance,Apparence
 opt_box,Cadre 3D
@@ -33,8 +33,6 @@ opt_none,Aucun
 opt_light,Clair
 opt_dark,Sombre
 opt_inverted,Inversé
-opt_ghost,Fantôme
-opt_vanilla,Normal
 opt_max,Sans limite
 drawer_total,Prix total : {0}
 drawer_link,{0} : {1}

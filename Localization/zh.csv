@@ -23,7 +23,7 @@ cfg_direct_tip,按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半�
 cfg_cap,堆叠上限
 cfg_frame,边框
 cfg_ground,背景
-cfg_item,物品
+cfg_ghost,物品重影
 cfg_section_drawer,抽屉
 cfg_section_appearance,外观
 opt_box,立体边框
@@ -33,8 +33,6 @@ opt_none,无
 opt_light,浅色
 opt_dark,深色
 opt_inverted,反色
-opt_ghost,重影
-opt_vanilla,默认
 opt_max,无上限
 drawer_total,总售价：{0}
 drawer_link,{0}：{1}

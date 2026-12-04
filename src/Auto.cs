@@ -1,24 +1,26 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 
 namespace ItemDrawer
 {
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, direct;
-		static ConfigEntry<string> frame, ground, item, cap;
+		static ConfigEntry<bool> make, join, direct, ghost;
+		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
 		public const string MAX = "MAX";
 
-		// A drawer's frame, its background and how its item is drawn (see Backdrop). These are
-		// the values as they are stored. The game would also show them as they are, and a
-		// section by the name it was defined under: SettingsPatch puts the player's language
-		// in their place on the screen (Shown, Section). VANILLA is the item as the game draws it.
+		// A drawer's frame and its background (see Backdrop). These are the values as they are
+		// stored. The game would also show them as they are, and a section by the name it was
+		// defined under: SettingsPatch puts the player's language in their place on the screen
+		// (Shown, Section). VANILLA is a value older versions stored, for no frame and for no
+		// copies behind the item.
 		public const string BOX = "3D frame", FLAT = "Flat frame", CORNERS = "Corners", NONE = "None";
 		public const string LIGHT = "Light", DARK = "Dark", INVERTED = "Inverted";
-		public const string GHOST = "Ghost", VANILLA = "Vanilla";
+		const string VANILLA = "Vanilla";
 
 		public static void Init()
 		{
@@ -29,16 +31,35 @@ namespace ItemDrawer
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
-			item = config.Define("Item", GHOST, "Appearance", () => Mod.Text("cfg_item"), new[] { GHOST, VANILLA });
+			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
+			Carry(config);
 			frame.OnChanged += _ => Drawer.Redraw();
 			ground.OnChanged += _ => Drawer.Redraw();
-			item.OnChanged += _ => Drawer.Redraw();
+			ghost.OnChanged += _ => Drawer.Redraw();
+		}
+
+		// Up to 0.8.2 the copies behind the item were a choice named "Item", of "Ghost" or
+		// VANILLA, where they are now a tick box. A player who had chosen VANILLA keeps it:
+		// read once from what the settings file still holds under the old name, as long as the
+		// file has nothing under the new one.
+		static void Carry(ModConfig config)
+		{
+			try
+			{
+				Dictionary<string, string> stored = AccessTools.Field(typeof(ModConfig), "rawValues").GetValue(config) as Dictionary<string, string>;
+				string old;
+				if (stored != null && !stored.ContainsKey("Ghost") && stored.TryGetValue("Item", out old) && old == VANILLA) ghost.Set(false);
+			}
+			catch (Exception)
+			{
+				// The game keeps its settings some other way now: the tick box starts ticked.
+			}
 		}
 
 		// The settings whose choices are translated on the screen.
 		public static bool Chosen(string key)
 		{
-			return key == "Frame" || key == "Background" || key == "Item" || key == "Cap";
+			return key == "Frame" || key == "Background" || key == "Cap";
 		}
 
 		// A stored choice in the player's language.
@@ -53,8 +74,6 @@ namespace ItemDrawer
 				case LIGHT: return Mod.Text("opt_light");
 				case DARK: return Mod.Text("opt_dark");
 				case INVERTED: return Mod.Text("opt_inverted");
-				case GHOST: return Mod.Text("opt_ghost");
-				case VANILLA: return Mod.Text("opt_vanilla");
 				case MAX: return Mod.Text("opt_max");
 				default: return choice;
 			}
@@ -89,7 +108,7 @@ namespace ItemDrawer
 		public static string Ground { get { return ground != null && (ground.Value == DARK || ground.Value == INVERTED || ground.Value == NONE) ? ground.Value : LIGHT; } }
 
 		// Copies of the item show behind it.
-		public static bool Ghost { get { return item == null || item.Value != VANILLA; } }
+		public static bool Ghost { get { return ghost == null || ghost.Value; } }
 
 		// Alt and Shift work on a drawer itself, without opening it.
 		public static bool Direct { get { return direct == null || direct.Value; } }

@@ -23,7 +23,7 @@ cfg_direct_tip,Alt を押しながら引き出しをドラッグすると1個、
 cfg_cap,スタック上限
 cfg_frame,枠
 cfg_ground,背景
-cfg_item,アイテム
+cfg_ghost,アイテムの残像
 cfg_section_drawer,引き出し
 cfg_section_appearance,外観
 opt_box,立体枠
@@ -33,8 +33,6 @@ opt_none,なし
 opt_light,明るい
 opt_dark,暗い
 opt_inverted,反転色
-opt_ghost,残像
-opt_vanilla,通常
 opt_max,上限なし
 drawer_total,合計価格：{0}
 drawer_link,{0}：{1}

@@ -23,7 +23,7 @@ cfg_direct_tip,Przeciągnięcie szuflady z Alt wyjmuje jeden przedmiot, z Shift 
 cfg_cap,Limit stosu
 cfg_frame,Ramka
 cfg_ground,Tło
-cfg_item,Przedmiot
+cfg_ghost,Duch przedmiotu
 cfg_section_drawer,Szuflada
 cfg_section_appearance,Wygląd
 opt_box,Ramka 3D
@@ -33,8 +33,6 @@ opt_none,Brak
 opt_light,Jasne
 opt_dark,Ciemne
 opt_inverted,Odwrócone
-opt_ghost,Duch
-opt_vanilla,Zwykły
 opt_max,Bez limitu
 drawer_total,Łączna cena: {0}
 drawer_link,{0}: {1}

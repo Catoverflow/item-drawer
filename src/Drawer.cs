@@ -30,6 +30,9 @@ namespace ItemDrawer
 		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
+		public GameItem pictureOf;                 // the item the drawer's picture was last asked of (see PicturePatch)
+		public UnityEngine.Sprite pictureOwn;      // what the drawer's own sprite paths gave then: the room a picture from elsewhere gets
+		public bool pictureFitted;                 // the picture was sized by the mod, not by the game (see Backdrop.Fit)
 		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();   // the face behind the picture
 		public readonly List<TreeNodeRender> behind = new List<TreeNodeRender>();     // the glass box's back frame, just behind the picture
 		public readonly List<TreeNodeRender> copies = new List<TreeNodeRender>();     // the stack: copies of the picture behind it
@@ -97,6 +100,15 @@ namespace ItemDrawer
 				if (!HopperHelper.IsHopper(item)) return item;
 			}
 			return null;
+		}
+
+		// The item a drawer looks like: what it holds, or while it is empty what it remembers
+		// holding, if that has been read already.
+		public static GameItem Shown(Box box)
+		{
+			GameItem stored = Stored(box);
+			if (stored != null) return stored;
+			return box.template != null && !Gone(box.template) ? box.template : null;
 		}
 
 		public static bool Gone(GameItem item)
@@ -344,6 +356,14 @@ namespace ItemDrawer
 					drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
 					redraw = true;
 				}
+			}
+			// The picture itself is asked of the item held (see PicturePatch), at the moment the
+			// game resolves the drawer's sprite. That may have been before the item was there
+			// (a new drawer, a loaded one) or for another item: then it is resolved again.
+			if (Patches.Has("picture") && box.pictureOf != Shown(box))
+			{
+				drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
+				redraw = true;
 			}
 			if (redraw) drawer.Validate();
 		}

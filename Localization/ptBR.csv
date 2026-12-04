@@ -23,7 +23,7 @@ cfg_direct_tip,Arrastar uma gaveta com Alt tira um item, com Shift a metade. Des
 cfg_cap,Limite da pilha
 cfg_frame,Moldura
 cfg_ground,Fundo
-cfg_item,Item
+cfg_ghost,Fantasma do item
 cfg_section_drawer,Gaveta
 cfg_section_appearance,Aparência
 opt_box,Moldura 3D
@@ -33,8 +33,6 @@ opt_none,Nenhum
 opt_light,Claro
 opt_dark,Escuro
 opt_inverted,Invertido
-opt_ghost,Fantasma
-opt_vanilla,Normal
 opt_max,Sem limite
 drawer_total,Preço total: {0}
 drawer_link,{0}: {1}

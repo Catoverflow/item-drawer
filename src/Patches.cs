@@ -81,6 +81,7 @@ namespace ItemDrawer
 			Soft("pick", "Alt and Shift on a drawer", () => AccessTools.Method(typeof(ItemMouseDragHandler), "StartDrag"), typeof(PickPatch), "Postfix");
 			Soft("counts", "the counts while part of a drawer is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.UpdateFakeReal)), typeof(PartialCountPatch), "Postfix");
 			Soft("tooltip", "the stored item's tooltip", () => AccessTools.Method(typeof(GameItemElement), "GetTooltipBasic"), typeof(TooltipPatch), "Prefix", "Finalizer");
+			Soft("picture", "pictures that other mods give the stored item", () => AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"), typeof(PicturePatch), "Postfix");
 			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
@@ -521,6 +522,41 @@ namespace ItemDrawer
 		static void Finalizer(GameItemElement __instance, int __state)
 		{
 			if (__state > 0) __instance.unitCount = __state;
+		}
+	}
+
+	// GameItemElement.ResolveItemSprite. Here the game asks an item which picture it has, and
+	// here mods that give items other pictures answer (a berry shown by its quality), going by
+	// the item's own tags. A drawer has its item's sprite paths and none of its tags, so left
+	// alone it shows the plain picture. Instead it passes the question on to the item it holds
+	// and shows what comes back, whoever answered.
+	internal static class PicturePatch
+	{
+		static Func<GameItemElement, UnityEngine.Sprite> ask;
+		static bool sought;
+
+		static void Postfix(GameItemElement __instance, ref UnityEngine.Sprite __result)
+		{
+			try
+			{
+				if (__instance.identifier != Drawer.ITEM) return;
+				Box box = Drawer.Of(__instance);
+				if (box == null) return;
+				GameItem shown = Drawer.Shown(box);
+				box.pictureOwn = __result;
+				box.pictureOf = shown;
+				GameItemElement held = shown as GameItemElement;
+				if (held == null) return;
+				if (!sought)
+				{
+					sought = true;
+					ask = (Func<GameItemElement, UnityEngine.Sprite>)Delegate.CreateDelegate(typeof(Func<GameItemElement, UnityEngine.Sprite>), AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"));
+				}
+				if (ask == null) return;
+				UnityEngine.Sprite theirs = ask(held);
+				if (theirs != null) __result = theirs;
+			}
+			catch (Exception e) { Mod.Fail("picture", e); }
 		}
 	}
 

@@ -23,7 +23,7 @@ cfg_direct_tip,Перетаскивание ящика с Alt достаёт о�
 cfg_cap,Лимит стопки
 cfg_frame,Рамка
 cfg_ground,Фон
-cfg_item,Предмет
+cfg_ghost,Тень предмета
 cfg_section_drawer,Ящик
 cfg_section_appearance,Внешний вид
 opt_box,Объёмная рамка
@@ -33,8 +33,6 @@ opt_none,Нет
 opt_light,Светлый
 opt_dark,Тёмный
 opt_inverted,Инверсия
-opt_ghost,Тень
-opt_vanilla,Обычный
 opt_max,Без лимита
 drawer_total,Общая цена: {0}
 drawer_link,{0}: {1}

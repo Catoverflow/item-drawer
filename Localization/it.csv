@@ -23,7 +23,7 @@ cfg_direct_tip,Trascinare un cassetto con Alt estrae un oggetto, con Maiusc la m
 cfg_cap,Limite della pila
 cfg_frame,Cornice
 cfg_ground,Sfondo
-cfg_item,Oggetto
+cfg_ghost,Fantasma dell'oggetto
 cfg_section_drawer,Cassetto
 cfg_section_appearance,Aspetto
 opt_box,Cornice 3D
@@ -33,8 +33,6 @@ opt_none,Nessuno
 opt_light,Chiaro
 opt_dark,Scuro
 opt_inverted,Invertito
-opt_ghost,Fantasma
-opt_vanilla,Normale
 opt_max,Nessun limite
 drawer_total,Prezzo totale: {0}
 drawer_link,{0}: {1}

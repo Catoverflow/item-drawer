@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3
+
+- **Pictures from other mods**: a drawer now shows the picture the stored item itself would show, so mods that swap an item's sprite (for example berries shown by quality) apply to drawers too. A swapped picture of another size is fitted into the drawer's cells. Mods that draw on an item's own node instead (durability shading, badges) still only show on the item inside the drawer.
+- **Ghost look**: with **Item ghost** on, the stacked copies now always fit inside the drawer's cells instead of being cut off at the edge. One copy stands out to one side of the item and the next to the other, up and down or left and right, whichever way the item needs less shrinking for, and each is up to 1 pixel out of line the other way. A fixed margin is kept free around the item, measured from the part of its picture that is not transparent: 2 pixels on either side along the pile and 1 across. An item that already leaves that much of its cells empty is drawn at full size and its copies use the room there is, up to 4 pixels; one that does not is drawn smaller by just those pixels, so small items shrink the most (a one-cell item that fills its cell to 75%) and large ones hardly at all. Works at any rotation. The picture under the mouse while dragging stays full size.
+- **Settings**: the **Item** dropdown (`Ghost` / `Normal`) is now a tick box, **Item ghost**. A saved `Normal` carries over as unticked.
+- A swapped picture whose texture cannot be read no longer writes an error to the log each time the mouse passes over the drawer.
+
 ## 0.8.2
 
 - **Fix**: the mod now works on the game's default branch (`0.46D`). Sending on from a linked drawer called `MachineFeedDispenser.FlushPendingAutoBlend`, which only the beta branch has; the first delivery anywhere in the store (including the store's own start-up) then failed with a `MissingMethodException`. The call is now looked up and skipped where the game lacks it, as that build's own hoppers do.
