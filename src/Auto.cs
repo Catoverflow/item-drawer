@@ -7,7 +7,7 @@ namespace ItemDrawer
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, direct, ghost, egg;
+		static ConfigEntry<bool> make, join, direct, whole, ghost, egg;
 		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
@@ -29,6 +29,7 @@ namespace ItemDrawer
 			join = config.Define("AutoJoin", false, "Drawer", () => Mod.Text("cfg_auto_join"), () => Mod.Text("cfg_auto_join_tip"), false);
 			direct = config.Define("DirectSplit", true, "Drawer", () => Mod.Text("cfg_direct"), () => Mod.Text("cfg_direct_tip"), false);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
+			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
@@ -118,6 +119,9 @@ namespace ItemDrawer
 
 		// Alt and Shift work on a drawer itself, without opening it.
 		public static bool Direct { get { return direct == null || direct.Value; } }
+
+		// A customer who buys no item twice takes a drawer of several all the same.
+		public static bool Whole { get { return whole != null && whole.Value; } }
 	}
 
 	// The two automatic settings, both off unless the player turns them on.
@@ -251,7 +255,7 @@ namespace ItemDrawer
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
-			if (!Options.Make || !MakesIn(grid)) return;
+			if (!Options.Make || !MakesIn(grid) || Loose.Is(item)) return;
 
 			// Make: with a loose twin.
 			List<GameItem> twins = Find(loose, asLoose, grid, number);
@@ -328,6 +332,62 @@ namespace ItemDrawer
 				Mod.Fail("takes", e);
 				return false;
 			}
+		}
+	}
+
+	// The drawer blacklist: items that "Make drawers automatically" passes by. Batteries, say,
+	// laid out side by side in a box around a charger that charges its neighbours: made into a
+	// drawer, the layout would be gone. Nothing else looks at the list: a listed item still
+	// goes into a drawer that is there, by hand, by a hopper or by the other automatic setting.
+	//
+	// The list belongs to the save: item ids with ; between them, in the game's store of mod
+	// data for the run.
+	//
+	// An item is switched with Toggle in the right-click menu of a drawer of it, the game's own
+	// entry for an item that has something to switch, there only while the setting is on. A
+	// line in the tooltip of the drawer, and of a loose item, says when it is listed.
+	internal static class Loose
+	{
+		const string LIST = "blacklist";
+
+		static readonly HashSet<string> ids = new HashSet<string>();
+		static string read;
+
+		static HashSet<string> Ids()
+		{
+			string list = ModHelper.GetModData(Mod.ID, LIST, "");
+			if (list != read)
+			{
+				read = list;
+				ids.Clear();
+				foreach (string id in list.Split(';'))
+				{
+					if (id.Length > 0) ids.Add(id);
+				}
+			}
+			return ids;
+		}
+
+		public static bool Is(GameItem item)
+		{
+			return item != null && !string.IsNullOrEmpty(item.identifier) && Ids().Contains(item.identifier);
+		}
+
+		// There is something to switch for this item: the setting is on and the item is one
+		// that goes in drawers.
+		public static bool Switches(GameItem kind)
+		{
+			return Options.Make && Drawer.enabled && kind != null && !string.IsNullOrEmpty(kind.identifier) && !Drawer.IsDrawer(kind) && !HopperHelper.IsHopper(kind);
+		}
+
+		public static void Switch(GameItem kind)
+		{
+			if (!Switches(kind)) return;
+			List<string> list = new List<string>(Ids());
+			bool on = !list.Remove(kind.identifier);
+			if (on) list.Add(kind.identifier);
+			ModHelper.SetModData(Mod.ID, LIST, string.Join(";", list.ToArray()));
+			if (StoreUIManager.Instance != null) StoreUIManager.Instance.Notify(Mod.Text(on ? "loose_on" : "loose_off", kind.name ?? kind.identifier));
 		}
 	}
 }

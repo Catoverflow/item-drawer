@@ -2,9 +2,9 @@
 drawer_name,{0}抽屉
 drawer_desc,存放任意数量的同一种物品。把相同的物品拖到上面即可放入。
 cfg_auto_join,自动并入抽屉
-cfg_auto_join_tip,物品进入容器时，如果里面有存放同种物品的抽屉，自动放进去。每个物品都要遍历一次容器。
+cfg_auto_join_tip,物品进入容器时，自动放进其中同种物品的抽屉。
 cfg_auto_make,自动生成抽屉
-cfg_auto_make_tip,物品进入储藏区或商店主区域时，如果旁边有完全相同的物品，自动合成抽屉。同时启用自动并入抽屉。
+cfg_auto_make_tip,物品进入储藏区或商店主区域时，若已有完全相同的物品，则自动合成为抽屉。同时启用自动并入抽屉。右键其抽屉可为特定物品关闭自动生成。
 why_none,无
 why_value,价值不同（{0} / {1}）
 why_name,名称或外观不同
@@ -19,7 +19,7 @@ why_liquid,液体容器不能放进抽屉
 why_inventory,带格子的物品不能放进抽屉
 why_kind,这种物品不能放进抽屉
 cfg_direct,对抽屉直接 Alt / Shift 拖拽
-cfg_direct_tip,按住 Alt 拖动抽屉取出一个，按住 Shift 取出一半。关闭后需要打开抽屉，从窗口里拖。
+cfg_direct_tip,按住 Alt 拖动抽屉取出一个，Shift 取出一半。
 cfg_cap,堆叠上限
 cfg_frame,边框
 cfg_ground,背景
@@ -38,3 +38,8 @@ drawer_total,总售价：{0}
 drawer_link,{0}：{1}
 drawer_count,{0} ×{1}
 drawer_frozen,已冻结：当前游戏版本需要更新模组。内容会保留。
+cfg_variety,「种类多样」顾客可买整个抽屉
+cfg_variety_tip,关闭时，这类顾客只买仅含一件物品的抽屉。
+loose_tip,不自动生成抽屉
+loose_on,{0}：不再自动生成抽屉
+loose_off,{0}：恢复自动生成抽屉

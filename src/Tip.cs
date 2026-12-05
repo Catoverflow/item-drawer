@@ -47,7 +47,14 @@ namespace ItemDrawer
 			try
 			{
 				Box box = Drawer.Of(item);
-				if (box == null || builder == null || (basic != null && Drawer.Stored(box) != null)) return;
+				if (builder == null) return;
+				if (box == null)
+				{
+					// A loose item on the blacklist says so.
+					if (Loose.Switches(item) && Loose.Is(item) && Drawer.Holding(item) == null) builder.AddLine(Mod.Text("loose_tip"), true, RenderHandler.ColorPalette.LightCyan);
+					return;
+				}
+				if (basic != null && Drawer.Stored(box) != null) return;
 				Lines(builder, box);
 			}
 			catch (Exception e)
@@ -67,6 +74,7 @@ namespace ItemDrawer
 			if (outlet != null) lines.Add(Link(box.intake, outlet.GetDisplayName(true)));
 			List<GameItem> feeders = Hoppers.Feeders(box);
 			if (feeders.Count > 0) lines.Add(Link(box.outlet, string.Join(", ", feeders.ConvertAll(feeder => feeder.GetDisplayName(true)).ToArray())));
+			if (Loose.Switches(Kind.Of(box)) && Loose.Is(Kind.Of(box))) lines.Add(Mod.Text("loose_tip"));
 			if (lines.Count == 0) return;
 			builder.AddLine(" ");
 			foreach (string line in lines) builder.AddLine(line, true, RenderHandler.ColorPalette.LightCyan);

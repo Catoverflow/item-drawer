@@ -2,9 +2,9 @@
 drawer_name,{0}-Schublade
 drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegenstand darauf ablegen, um weitere hinzuzufügen.
 cfg_auto_join,Automatisch in Schubladen einsortieren
-cfg_auto_join_tip,Ein Gegenstand, der in einem Behälter ankommt, wandert in die passende Schublade dort. Durchsucht den Behälter bei jedem Gegenstand.
+cfg_auto_join_tip,Ein Gegenstand, der in einen Behälter kommt, wandert dort in eine Schublade seiner Art.
 cfg_auto_make,Schubladen automatisch anlegen
-cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich des Ladens neben einem identischen ankommt, bildet mit ihm eine Schublade. Aktiviert auch das automatische Einsortieren.
+cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das Einsortieren ein. Kann per Rechtsklick auf eine Schublade für deren Gegenstand deaktiviert werden.
 why_none,nichts
 why_value,Anderer Wert ({0} / {1})
 why_name,Anderer Name oder anderes Aussehen
@@ -19,7 +19,7 @@ why_liquid,Flüssigkeitsbehälter kommen nicht in Schubladen
 why_inventory,Gegenstände mit eigenem Inventar kommen nicht in Schubladen
 why_kind,Diese Art Gegenstand kommt nicht in Schubladen
 cfg_direct,Alt und Umschalt auf der Schublade
-cfg_direct_tip,Ziehen einer Schublade mit Alt nimmt einen Gegenstand heraus, mit Umschalt die Hälfte. Aus: Schublade öffnen und aus ihrem Fenster ziehen.
+cfg_direct_tip,Schublade mit Alt ziehen: ein Gegenstand, mit Umschalt die Hälfte.
 cfg_cap,Stapellimit
 cfg_frame,Rahmen
 cfg_ground,Hintergrund
@@ -38,3 +38,8 @@ drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
 drawer_frozen,Eingefroren: Diese Spielversion erfordert ein Mod-Update. Der Inhalt bleibt erhalten.
+cfg_variety,Kunden mit „Abwechslung“ kaufen ganze Schubladen
+cfg_variety_tip,Aus: Sie kaufen nur Schubladen mit einem einzigen Gegenstand.
+loose_tip,Schubladen automatisch anlegen: Aus
+loose_on,{0}: automatisches Anlegen aus
+loose_off,{0}: automatisches Anlegen ein

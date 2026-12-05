@@ -2,9 +2,9 @@
 drawer_name,Cajón de {0}
 drawer_desc,Guarda cualquier cantidad de un mismo objeto. Suelta el mismo objeto encima para añadir más.
 cfg_auto_join,Guardar en cajones automáticamente
-cfg_auto_join_tip,Un objeto que llega a un contenedor va al cajón de su tipo que haya allí. Revisa el contenedor con cada objeto.
+cfg_auto_join_tip,Un objeto que llega a un contenedor entra en un cajón de su tipo que haya allí.
 cfg_auto_make,Crear cajones automáticamente
-cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal de la tienda junto a otro idéntico forma un cajón con él. También activa el guardado automático en cajones.
+cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal junto a otro idéntico forma un cajón con él. También activa guardar en cajones. Se puede desactivar para un objeto concreto haciendo clic derecho en su cajón.
 why_none,nada
 why_value,Valor distinto ({0} / {1})
 why_name,Nombre o aspecto distinto
@@ -19,7 +19,7 @@ why_liquid,Los recipientes de líquido no van en cajones
 why_inventory,Los objetos que contienen cosas no van en cajones
 why_kind,Este tipo de objeto no va en cajones
 cfg_direct,Alt y Mayús sobre el cajón
-cfg_direct_tip,Arrastrar un cajón con Alt saca un objeto, con Mayús la mitad. Desactivado: abre el cajón y arrastra desde su ventana.
+cfg_direct_tip,Arrastra un cajón con Alt para sacar un objeto, o con Mayús para la mitad.
 cfg_cap,Límite de pila
 cfg_frame,Marco
 cfg_ground,Fondo
@@ -38,3 +38,8 @@ drawer_total,Precio total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
 drawer_frozen,Congelado: esta versión del juego requiere actualizar el mod. El contenido se conserva.
+cfg_variety,Los clientes de «Variedad» compran cajones enteros
+cfg_variety_tip,Desactivado: solo compran cajones con un único objeto.
+loose_tip,Crear cajones automáticamente: No
+loose_on,{0}: creación automática desactivada
+loose_off,{0}: creación automática activada

@@ -150,6 +150,10 @@ namespace ItemDrawer
 			// The game's right-click menu: Open shows the stack (for taking part of it out),
 			// Unload empties the drawer into the place it lies in and, emptied, removes it.
 			drawer.onUnloadChildItemFunc = (self, child) => Guard("unload", () => Gestures.Unload(box, child));
+			// Toggle puts this drawer's item on the blacklist or takes it off (Loose).
+			drawer.mayToggleSlotItemFunc = (self, _, __) => Loose.Switches(Kind.Of(box));
+			drawer.canToggleSlotItemFunc = (self, _, __) => Loose.Switches(Kind.Of(box)) && GeneralHelper.IsItemOwned(self);
+			drawer.onToggleSlotItemFunc = (self, _, __) => Guard("toggle", () => Loose.Switch(Kind.Of(box)));
 			drawer.tooltipRichTextFunc = (self, _, __, ___, ____) => Tip.For(box);
 			drawer.getItemSpriteModifierForItemFunc = self => Overlays(box);
 			drawer.slotSearchPassthroughForItemFunc = (incoming, _, __, self) => Auto.Takes(box, incoming);

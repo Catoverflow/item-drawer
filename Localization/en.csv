@@ -2,9 +2,9 @@
 drawer_name,{0} Drawer
 drawer_desc,Holds any number of one item. Drop the same item on it to add more.
 cfg_auto_join,Add to drawers automatically
-cfg_auto_join_tip,An item that arrives in a container goes into a drawer of its kind there. Looks through the container for every item.
+cfg_auto_join_tip,An item that arrives in a container goes into a drawer of its kind there.
 cfg_auto_make,Make drawers automatically
-cfg_auto_make_tip,An item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Also turns on adding to drawers.
+cfg_auto_make_tip,An item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Also turns on adding to drawers. Can be disabled for a specific item by right-clicking its drawer.
 why_none,none
 why_value,Different value ({0} / {1})
 why_name,Different name or look
@@ -19,7 +19,7 @@ why_liquid,Liquid containers do not go in drawers
 why_inventory,Items that hold things do not go in drawers
 why_kind,This kind of item does not go in drawers
 cfg_direct,Alt and Shift on the drawer
-cfg_direct_tip,Dragging a drawer with Alt held takes one item out, with Shift half of them. Off: open the drawer and drag from its window.
+cfg_direct_tip,Hold Alt and drag a drawer to take one item out, or Shift for half.
 cfg_cap,Stack limit
 cfg_frame,Frame
 cfg_ground,Background
@@ -38,3 +38,8 @@ drawer_total,Total price: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
 drawer_frozen,Frozen: this game version needs a mod update. Contents are kept.
+cfg_variety,Variety customers buy whole drawers
+cfg_variety_tip,Off: they only buy drawers with a single item.
+loose_tip,Make drawers automatically: Off
+loose_on,{0}: making drawers automatically is off
+loose_off,{0}: making drawers automatically is on

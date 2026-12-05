@@ -85,6 +85,10 @@ namespace ItemDrawer
 			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
+			Soft("sold", "what selling a drawer's items counts for", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.PerformOnSoldCheck)), typeof(SoldPatch), "Postfix");
+			Soft("inspected", "an inspection finding all of a drawer's items", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.RecursiveInspect)), typeof(InspectedPatch), "Postfix");
+			Soft("variety", "a drawer for a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsItemInVarietyList)), typeof(VarietyPatch), "Postfix");
+			Soft("variety sold", "a drawer sold to a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.TrackItemVariety)), typeof(VarietySoldPatch), "Prefix");
 
 			// The settings window in the player's language.
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Postfix");
@@ -598,7 +602,7 @@ namespace ItemDrawer
 				Box box = Drawer.Of(__0);
 				if (box == null) return;
 				GameItem stored = Drawer.Stored(box);
-				__result = stored != null && __instance.IsClientBuyingThisItem(stored, __1);
+				__result = stored != null && __instance.IsClientBuyingThisItem(stored, __1) && !Variety.Refuses(__instance, stored);
 			}
 			catch (Exception e) { Mod.Fail("buying", e); }
 		}
@@ -614,9 +618,102 @@ namespace ItemDrawer
 				Box box = Drawer.Of(__0);
 				if (box == null) return;
 				GameItem stored = Drawer.Stored(box);
-				__result = stored == null || __instance.IsClientRefusingItem(stored, __1);
+				__result = stored == null || __instance.IsClientRefusingItem(stored, __1) || Variety.Refuses(__instance, stored);
 			}
 			catch (Exception e) { Mod.Fail("refusing", e); }
+		}
+	}
+
+	// A customer who buys no item twice (the game's "Variety"). The game keeps a list of the
+	// ids such a customer has bought, and a drawer's id is the same for every drawer: left to
+	// the game, the first drawer sold would stand for all drawers and its item for nothing.
+	// So a drawer is listed, and looked up, as the item it holds. Whether such a customer takes
+	// a drawer of several at all is the player's choice (Options.Whole): off, it has to be down
+	// to one item.
+	internal static class Variety
+	{
+		public static bool Refuses(StoreClient client, GameItem stored)
+		{
+			return client.isRequireVariety && !Options.Whole && stored.unitCount > 1;
+		}
+	}
+
+	// StoreClient.IsItemInVarietyList(gameItem).
+	internal static class VarietyPatch
+	{
+		static void Postfix(StoreClient __instance, GameItem __0, ref bool __result)
+		{
+			try
+			{
+				Box box = Drawer.Of(__0);
+				if (box == null) return;
+				GameItem stored = Drawer.Stored(box);
+				__result = stored != null && (__instance.IsItemInVarietyList(stored) || Variety.Refuses(__instance, stored));
+			}
+			catch (Exception e) { Mod.Fail("variety", e); }
+		}
+	}
+
+	// StoreClient.TrackItemVariety(gameItem).
+	internal static class VarietySoldPatch
+	{
+		static void Prefix(ref GameItem __0)
+		{
+			try
+			{
+				Box box = Drawer.Of(__0);
+				GameItem stored = box != null ? Drawer.Stored(box) : null;
+				if (stored != null) __0 = stored;
+			}
+			catch (Exception e) { Mod.Fail("variety sold", e); }
+		}
+	}
+
+	// PlayerStore.PerformOnSoldCheck(item, client). The game goes through what was sold and
+	// everything inside it, and for each item once: evidence of trafficking and of fencing by
+	// the item's price, the standing a free dose earns or costs, the tally of dangerous goods.
+	// A drawer's stack is one item to it. The same checks, the game's own, are made again for
+	// every further item of the stack, so that a hundred sold in a drawer count as a hundred.
+	// (Bad water and mislabelled ammunition boxes are checked there too; neither goes in a drawer.)
+	internal static class SoldPatch
+	{
+		static void Postfix(PlayerStore __instance, GameItem __0, StoreClient __1)
+		{
+			try
+			{
+				if (__0 == null || !Drawer.enabled) return;
+				// The stacks of every drawer in what was sold, the sold drawer's own among them.
+				foreach (GameItem stored in __0.FindAllChildItems())
+				{
+					if (!Drawer.Inert(stored) || stored.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
+					for (int further = stored.unitCount - 1; further > 0; further--)
+					{
+						StoreReputation.CheckSoldNaloxgone(stored);
+						__instance.secData.CheckSoldContraband(stored, __1);
+						__instance.secData.CheckSoldEndangermentItem(stored, __1);
+					}
+				}
+			}
+			catch (Exception e) { Mod.Fail("sold", e); }
+		}
+	}
+
+	// ContrabandHelper.RecursiveInspect(gameItem, contraband, concealed). An inspection lists
+	// what it finds item by item, and the list is what the fine, the lost standing and the
+	// seizure are worked out from: one entry, one item. A drawer's stack that was found is
+	// entered once for every item in it. The seizure destroys each entry, and destroying the
+	// stored item uses up one of them (DestroyPatch): so all of them go, as loose ones would.
+	internal static class InspectedPatch
+	{
+		static void Postfix(GameItem __0, List<GameItem> __1)
+		{
+			try
+			{
+				if (__0 == null || __1 == null || __0.unitCount < 2 || !Drawer.enabled || !Drawer.Inert(__0)) return;
+				if (__1.Count == 0 || __1[__1.Count - 1] != __0) return;
+				for (int further = __0.unitCount - 1; further > 0; further--) __1.Add(__0);
+			}
+			catch (Exception e) { Mod.Fail("inspected", e); }
 		}
 	}
 

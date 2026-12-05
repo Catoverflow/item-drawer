@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.5
+
+- **Fix**: selling a drawer now counts every item inside toward trafficking, fencing, dangerous goods, and standing checks instead of just one. Inspections that catch a drawer's contents also calculate fines, standing loss, and seizures for all items inside.
+- **Fix**: Variety customers no longer treat every drawer as the same item—each drawer now counts as the item it holds.
+- **Settings**: added **Variety customers buy whole drawers** (off). When off, Variety customers only buy drawers holding a single item.
+- **Make drawers automatically**: can now be disabled for a specific item by right-clicking its drawer (for example, batteries arranged around a charger). Excluded items still go into existing drawers, and the list is stored with your save.
+- **Fix**: drawers now respond to the cursor anywhere within their grid cells, rather than only over opaque pixels of the sprite.
+- Shortened setting tooltips.
+
 ## 0.8.4
 
 - Easter egg.

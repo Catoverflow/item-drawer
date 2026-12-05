@@ -114,6 +114,15 @@ namespace ItemDrawer
 				Flat(box, middle, shape, size, px, tint, picture, visible, frame == Options.FLAT ? 2 : frame == Options.CORNERS ? 1 : 0);
 				Hide(box.behind, 0);
 			}
+			// What the mouse does on a face is passed on as on the picture; the game does the same
+			// for the extra pictures it lays over an item.
+			if (drawer.background != null)
+			{
+				foreach (TreeNodeRender face in box.backdrop)
+				{
+					if (face != null) face.eventHandler = drawer.background.eventHandler;
+				}
+			}
 			Pile.Draw(box, drawer, px, visible);
 		}
 
@@ -174,7 +183,7 @@ namespace ItemDrawer
 		static void Flat(Box box, TreeNodeRender middle, GridShape shape, int size, int px, Color[] tint, Transform picture, bool visible, int frame)
 		{
 			int faces = 0, marks = 0, gap = EDGE * px;
-			bool filled = tint[1].a > 0f;
+			Color face = tint[1].a > 0f ? tint[1] : unseen;
 			for (int y = shape.minY; y <= shape.maxY; y++)
 			{
 				for (int x = shape.minX; x <= shape.maxX; x++)
@@ -186,7 +195,7 @@ namespace ItemDrawer
 					float cellX = (x - shape.minX) * size, cellY = (y - shape.minY) * size;
 					float insetX = left ? gap : 0, insetY = top ? gap : 0;
 					float width = size - insetX - (right ? gap : 0), height = size - insetY - (bottom ? gap : 0);
-					if (filled) Place(Node(box.backdrop, middle, faces++, tint[1], picture, 0), cellX + insetX, cellY + insetY, width, height, visible);
+					Place(Node(box.backdrop, middle, faces++, face, picture, 0), cellX + insetX, cellY + insetY, width, height, visible);
 					if (frame == 0) continue;
 					if (frame == 2)
 					{
@@ -216,7 +225,7 @@ namespace ItemDrawer
 		{
 			// The back frame is the same colour as the front one, fainter.
 			Color front = tint[0], back = new Color(tint[0].r, tint[0].g, tint[0].b, tint[0].a * 0.6f);
-			bool filled = tint[1].a > 0f;
+			Color face = tint[1].a > 0f ? tint[1] : unseen;
 			// How far in the back frame lies: deeper the larger the drawer.
 			int least = Mathf.Min(shape.maxX - shape.minX, shape.maxY - shape.minY) + 1;
 			int depth = (least <= 1 ? 2 : least == 2 ? 3 : 4) * px;
@@ -234,7 +243,7 @@ namespace ItemDrawer
 
 					// The background fills the front frame.
 					float insetX = left ? near : 0, insetY = top ? near : 0;
-					if (filled) Place(Node(box.backdrop, middle, walls++, tint[1], picture, 0), cellX + insetX, cellY + insetY,
+					Place(Node(box.backdrop, middle, walls++, face, picture, 0), cellX + insetX, cellY + insetY,
 						size - insetX - (right ? near : 0), size - insetY - (bottom ? near : 0), visible);
 
 					// The frames, one node for each straight stretch of the outline: drawn from
@@ -322,8 +331,20 @@ namespace ItemDrawer
 			return x >= shape.minX && x <= shape.maxX && y >= shape.minY && y <= shape.maxY && shape.Get(x, y) != 0;
 		}
 
+		// The face of a cell under "no background": there all the same, and not to be seen. It
+		// is the faces that make a drawer answer the mouse anywhere in its cells (see Node), and
+		// a node with no colour at all may be left out of what Unity draws and asks.
+		static readonly Color unseen = new Color(0f, 0f, 0f, 1f / 255f);
+
 		// The node at this place in the list, made at first use. layer: 0 at the very back,
 		// 1 just behind the picture, 2 just in front of it.
+		//
+		// The game finds the item under the mouse by the first of its nodes the mouse is on.
+		// An item's picture is such a node where it is not transparent, so a small item, or a
+		// heap that leaves a cell empty (Thrown), leaves most of a drawer deaf. The faces at the
+		// very back, one for every cell that is the drawer's, answer as well: the mouse is on a
+		// drawer wherever it is inside its cells. They are hidden with the picture while the
+		// drawer is dragged, so a drag still sees what lies under the mouse.
 		static TreeNodeRender Node(List<TreeNodeRender> nodes, TreeNodeRender middle, int index, Color color, Transform picture, int layer)
 		{
 			if (index < nodes.Count && nodes[index] != null)
@@ -339,7 +360,7 @@ namespace ItemDrawer
 			node.rectTransform.pivot = new Vector2(0f, 1f);
 			node.image.sprite = null;
 			node.image.color = color;
-			node.image.raycastTarget = false;
+			node.image.raycastTarget = layer == 0;
 			// A new node is the last child, after the picture: moved to the picture's own place
 			// it pushes the picture one on and lies just behind it.
 			bool known = layer > 0 && picture != null && picture.parent == middle.rectTransform;

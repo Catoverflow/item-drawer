@@ -2,9 +2,9 @@
 drawer_name,Tiroir : {0}
 drawer_desc,Contient n'importe quelle quantité d'un même objet. Déposez le même objet dessus pour en ajouter.
 cfg_auto_join,Ranger automatiquement dans les tiroirs
-cfg_auto_join_tip,Un objet qui arrive dans un conteneur va dans le tiroir du même type qui s'y trouve. Parcourt le conteneur pour chaque objet.
+cfg_auto_join_tip,Un objet qui arrive dans un conteneur va dans un tiroir de son type qui s'y trouve.
 cfg_auto_make,Créer des tiroirs automatiquement
-cfg_auto_make_tip,Un objet qui arrive dans une zone de stockage ou la zone principale du magasin à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement automatique.
+cfg_auto_make_tip,Un objet qui arrive dans la réserve ou la zone principale à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement dans les tiroirs. Peut être désactivé pour un objet précis via un clic droit sur son tiroir.
 why_none,aucun
 why_value,Valeur différente ({0} / {1})
 why_name,Nom ou apparence différents
@@ -19,7 +19,7 @@ why_liquid,Les récipients à liquide ne vont pas dans un tiroir
 why_inventory,Les objets pouvant contenir d'autres objets ne vont pas dans un tiroir
 why_kind,Ce type d'objet ne va pas dans un tiroir
 cfg_direct,Alt et Maj sur le tiroir
-cfg_direct_tip,Faire glisser un tiroir avec Alt en sort un objet, avec Maj la moitié. Désactivé : ouvrez le tiroir et faites glisser depuis sa fenêtre.
+cfg_direct_tip,Faites glisser un tiroir avec Alt pour sortir un objet, ou avec Maj pour la moitié.
 cfg_cap,Limite de pile
 cfg_frame,Cadre
 cfg_ground,Fond
@@ -38,3 +38,8 @@ drawer_total,Prix total : {0}
 drawer_link,{0} : {1}
 drawer_count,{0} ×{1}
 drawer_frozen,Gelé : cette version du jeu nécessite une mise à jour du mod. Le contenu est conservé.
+cfg_variety,Les clients « Variété » achètent des tiroirs entiers
+cfg_variety_tip,Désactivé : ils n'achètent que les tiroirs contenant un seul objet.
+loose_tip,Créer des tiroirs automatiquement : non
+loose_on,{0} : création automatique désactivée
+loose_off,{0} : création automatique activée

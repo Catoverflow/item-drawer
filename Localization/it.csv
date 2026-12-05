@@ -2,9 +2,9 @@
 drawer_name,Cassetto di {0}
 drawer_desc,Contiene qualsiasi quantità di un solo oggetto. Rilascia lo stesso oggetto sopra per aggiungerne altri.
 cfg_auto_join,Riponi nei cassetti automaticamente
-cfg_auto_join_tip,Un oggetto che arriva in un contenitore va nel cassetto dello stesso tipo presente lì. Controlla il contenitore a ogni oggetto.
+cfg_auto_join_tip,Un oggetto che arriva in un contenitore va in un cassetto del suo tipo che si trova lì.
 cfg_auto_make,Crea cassetti automaticamente
-cfg_auto_make_tip,Un oggetto che arriva nel deposito o nell'area principale del negozio accanto a uno identico forma con esso un cassetto. Attiva anche l'inserimento automatico nei cassetti.
+cfg_auto_make_tip,Un oggetto che arriva nel magazzino o nell'area principale accanto a uno identico forma un cassetto con esso. Attiva anche il riporre nei cassetti. Può essere disattivato per un singolo oggetto facendo clic destro sul suo cassetto.
 why_none,nessuno
 why_value,Valore diverso ({0} / {1})
 why_name,Nome o aspetto diverso
@@ -19,7 +19,7 @@ why_liquid,I contenitori di liquidi non vanno nei cassetti
 why_inventory,Gli oggetti che possono contenere altri oggetti non vanno nei cassetti
 why_kind,Questo tipo di oggetto non va nei cassetti
 cfg_direct,Alt e Maiusc sul cassetto
-cfg_direct_tip,Trascinare un cassetto con Alt estrae un oggetto, con Maiusc la metà. Disattivato: apri il cassetto e trascina dalla sua finestra.
+cfg_direct_tip,Trascina un cassetto con Alt per estrarre un oggetto, o con Maiusc per la metà.
 cfg_cap,Limite della pila
 cfg_frame,Cornice
 cfg_ground,Sfondo
@@ -38,3 +38,8 @@ drawer_total,Prezzo totale: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
 drawer_frozen,Congelato: questa versione del gioco richiede un aggiornamento della mod. Il contenuto è conservato.
+cfg_variety,I clienti «Varietà» comprano cassetti interi
+cfg_variety_tip,Disattivato: comprano solo cassetti con un unico oggetto.
+loose_tip,Crea cassetti automaticamente: No
+loose_on,{0}: creazione automatica disattivata
+loose_off,{0}: creazione automatica attivata
