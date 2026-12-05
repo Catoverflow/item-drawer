@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- **Fix**: an item taken out of a drawer now has its picture looked up again, so mods that choose an item's picture from its state (for example berries shown by quality) no longer show a random one.
+
 ## 0.8.5
 
 - **Fix**: selling a drawer now counts every item inside toward trafficking, fencing, dangerous goods, and standing checks instead of just one. Inspections that catch a drawer's contents also calculate fines, standing loss, and seizures for all items inside.

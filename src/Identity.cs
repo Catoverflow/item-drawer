@@ -513,7 +513,11 @@ namespace ItemDrawer
 			// The slot the copy goes to was measured with the stored item's shape.
 			to.shape = from.shape.Clone();
 			to.modifiedShape = from.modifiedShape.Clone();
-			Look(to, from);
+			// The picture is looked up again even when its paths are the same. The fresh item
+			// already has one, resolved while its factory ran, and a mod may have chosen it by
+			// the tags the factory rolled (a berry's condition) and not by the ones copied here.
+			to.useSpriteFromMod = from.useSpriteFromMod;
+			to.SetSprite(from.spriteAtlasPath, from.spritePath);
 			Loaded(to);
 		}
 
