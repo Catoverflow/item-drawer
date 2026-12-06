@@ -89,6 +89,8 @@ namespace ItemDrawer
 			Soft("inspected", "an inspection finding all of a drawer's items", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.RecursiveInspect)), typeof(InspectedPatch), "Postfix");
 			Soft("variety", "a drawer for a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsItemInVarietyList)), typeof(VarietyPatch), "Postfix");
 			Soft("variety sold", "a drawer sold to a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.TrackItemVariety)), typeof(VarietySoldPatch), "Prefix");
+			Soft("handover", "the cartel counting what is in a drawer on the counter", () => HandoverPatch.Target(), typeof(HandoverPatch), "Prefix", "Finalizer");
+			Soft("counters", "the cartel counting what is in a drawer on the counter", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems)), typeof(CountersPatch), "Postfix");
 
 			// The settings window in the player's language.
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Postfix");
@@ -714,6 +716,75 @@ namespace ItemDrawer
 				for (int further = __0.unitCount - 1; further > 0; further--) __1.Add(__0);
 			}
 			catch (Exception e) { Mod.Fail("inspected", e); }
+		}
+	}
+
+	// The cartel's weekly collection (the choice in StoreClientListCartel.CreateCartelHandlerWeekly
+	// that hands the dust over). It takes the items lying on the two counters, and for each one
+	// that is dream dust: counts it, reads its purity, and later destroys it. No dust at all
+	// ends the game. Dust in a drawer on the counter is none to it: it sees the drawer.
+	//
+	// So for that one reading of the counters, what a drawer there holds is entered once for
+	// every item in it (CountersPatch). The game's own code does the rest: the count and the
+	// average purity come out per item, and each entry's Destroy uses up one of the stack
+	// (DestroyPatch), so all of it is collected, as loose dust would be.
+	//
+	// Only for that reading: other mods read the counters too and count a stack by its amount.
+	// The mark is put up when the choice is made and taken down by the first reading.
+	internal static class HandoverPatch
+	{
+		internal static bool reading;
+
+		// The choice is a nameless method of the game; it is found as the one, among those
+		// CreateCartelHandlerWeekly refers to, that reads the counters.
+		internal static MethodBase Target()
+		{
+			MethodInfo counters = AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems));
+			MethodInfo weekly = AccessTools.Method(typeof(StoreClientListCartel), nameof(StoreClientListCartel.CreateCartelHandlerWeekly));
+			if (counters == null || weekly == null) return null;
+			foreach (CodeInstruction made in PatchProcessor.GetOriginalInstructions(weekly))
+			{
+				MethodInfo choice = made.operand as MethodInfo;
+				if (choice == null || choice.DeclaringType == null || choice.DeclaringType.DeclaringType != typeof(StoreClientListCartel)) continue;
+				foreach (CodeInstruction step in PatchProcessor.GetOriginalInstructions(choice))
+				{
+					if (step.Calls(counters)) return choice;
+				}
+			}
+			return null;
+		}
+
+		static void Prefix()
+		{
+			reading = true;
+		}
+
+		static void Finalizer()
+		{
+			reading = false;
+		}
+	}
+
+	// EmporiumEntry.GetCountersItems(). See HandoverPatch.
+	internal static class CountersPatch
+	{
+		static void Postfix(List<GameItem> __result)
+		{
+			if (!HandoverPatch.reading) return;
+			HandoverPatch.reading = false;
+			try
+			{
+				if (__result == null || !Drawer.enabled) return;
+				int lying = __result.Count;
+				for (int at = 0; at < lying; at++)
+				{
+					Box box = Drawer.Of(__result[at]);
+					GameItem stored = box != null ? Drawer.Stored(box) : null;
+					if (stored == null) continue;
+					for (int unit = stored.unitCount; unit > 0; unit--) __result.Add(stored);
+				}
+			}
+			catch (Exception e) { Mod.Fail("counters", e); }
 		}
 	}
 

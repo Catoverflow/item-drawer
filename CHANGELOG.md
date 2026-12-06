@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.7
+
+- **Fix**: the cartel's weekly collection now counts the dream dust in a drawer on the counter, item by item, and collects all of it. Before, dust in a drawer was not seen, and with no loose dust on the counter the collection ended the game.
+
 ## 0.8.6
 
 - **Fix**: an item taken out of a drawer now has its picture looked up again, so mods that choose an item's picture from its state (for example berries shown by quality) no longer show a random one.
