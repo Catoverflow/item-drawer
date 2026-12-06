@@ -2,13 +2,8 @@ using System;
 
 namespace ItemDrawer
 {
-	// What the contents were bought for.
-	//
-	// The game notes on an item what the player paid for it, shows that in the tooltip and
-	// uses it for the profit statistics when the item is sold. Items that differ only in that
-	// note share a drawer. The drawer keeps the sum (its own tag, and the game's tag on the
-	// drawer, so selling the drawer books the right profit), the stored item carries the
-	// average, and so does every item taken out.
+	// What the contents were bought for. The game notes the price paid on an item; items that
+	// differ only in that share a drawer. The drawer keeps the sum, the stored item the average.
 	internal static class Bought
 	{
 		public const string TAG = PlayerStore.BOUGHT_PRICE_TAG;

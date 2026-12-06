@@ -6,18 +6,10 @@ using UnityEngine;
 
 namespace ItemDrawer
 {
-	// A drawer's built-in hoppers.
-	//
-	// A hopper works on the inventory it lies in, so for a drawer to send and receive, an
-	// intake and an outlet have to lie in its grid. They are the game's own items, with the
-	// game's own behaviour, settings and saving, placed outside the visible cells and switched
-	// off so they are neither drawn nor clickable. A drawer gets one the first time it is
-	// linked that way round, not before: most drawers are never linked, and every hopper in
-	// the store is one more item for everything that walks the store's items.
-	//
-	// Towards the player the drawer stands in for them: a hopper dropped on a drawer, or a
-	// drawer on a hopper, links the hopper to the built-in counterpart. The same drop again
-	// takes the link away.
+	// A drawer's built-in hoppers: the game's own intake and outlet items, lying in the
+	// drawer's grid outside the visible cells and switched off. Made the first time the drawer
+	// is linked that way round. A hopper dropped on a drawer, or a drawer on a hopper, links
+	// to the built-in counterpart; the same drop again unlinks.
 	internal static class Hoppers
 	{
 		const int HIDDEN_X = 100;
@@ -92,8 +84,7 @@ namespace ItemDrawer
 			if (box.intake != null) Settings(box.intake);
 		}
 
-		// The built-in intake has no settings of its own for the player: a drawer holds one kind
-		// of item, so there is nothing to filter, and it sends as soon as something arrives. Kept as the game's tags because the game's own hopper code reads them.
+		// The built-in intake has no settings for the player: no filter, and it sends on arrival.
 		static void Settings(GameItem intake)
 		{
 			Flag(intake, HopperHelper.ON_ADD_BOOL, true);
@@ -204,20 +195,15 @@ namespace ItemDrawer
 		// Sending on
 		// ------------------------------------------------------------------------------
 
-		// Where something arriving at this drawer may go straight on to, or null.
-		//
-		// A drawer between a farm and a blender would otherwise take every item twice: stacked
-		// in (the item is destroyed), then split off again (a new item is built) for the
-		// blender. So an arriving item is offered to the place the drawer's intake is linked to
-		// first, and only what that place does not take enters the drawer.
+		// Where something arriving at this drawer may go straight on to, or null: the place the
+		// drawer's intake is linked to is offered it first, so that it is not stacked in and
+		// split off again.
 		public static GameInventory Onward(Box box, GameItem arriving)
 		{
 			GameItem outlet = Target(box);
 			GameInventory to = outlet != null ? outlet.parentInventory : null;
 			if (to == null || to == box.grid) return null;
-			// A place that takes several units in one slot (another drawer; a blender that blends
-			// a stack in one go) is better served whole: let the item in, and the built-in
-			// intake sends the stack once this frame's arrivals are all here.
+			// A place that takes several units in one slot is served whole by the built-in intake.
 			return TakesStacks(to, arriving) ? null : to;
 		}
 
@@ -241,9 +227,7 @@ namespace ItemDrawer
 			return false;
 		}
 
-		// The beta's hoppers blend what is waiting in a feed dispenser before they deliver to
-		// it. The release build (0.46D) has no such call and its hoppers do without, so it is
-		// looked up rather than called by name.
+		// MachineFeedDispenser.FlushPendingAutoBlend is beta-only: looked up, not called by name.
 		static Func<GameInventory, bool> flush;
 		static bool flushSought;
 

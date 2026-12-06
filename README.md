@@ -48,6 +48,29 @@ All three appearance options can be mixed and matched freely in Settings — for
 - Immunivax injectors each have their own serial number, so they count as different and do not share a drawer.
 - In very rare cases drawers of identical items are not merged automatically. They can still be merged by hand.
 
+## For mod authors
+
+A mod that looks for items (to stock a counter, to feed a machine) finds a drawer where it expected the item. A drawer is an item with the id `item_drawer`, and it answers two questions through the game's own channel between mods. No reference to this mod's DLL is needed, and both lookups give `null` when the mod is not running.
+
+```csharp
+var stored = ModHelper.Lookup<Func<GameItem, GameItem>>("item_drawer", "stored");
+var take   = ModHelper.Lookup<Func<GameItem, int, GameItem>>("item_drawer", "take");
+
+GameItem inside = stored?.Invoke(item);       // what the drawer holds, or null
+if (inside != null && Wanted(inside))
+{
+    int have = inside.unitCount;              // how many
+    GameItem some = take(item, 3);            // up to 3 of them, or null
+    if (some != null) GraphUtils.TryAcceptAll(target, some);
+}
+```
+
+- `stored(drawer)` gives the item the drawer holds; its `unitCount` is the amount. `null` for anything that is not a drawer and for an empty one. It is the real item: read it, do not move or change it.
+- `take(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `GraphUtils.TryAcceptAll(drawer, item)` puts back what you cannot place. `null` if nothing came out (not a drawer, empty, not the player's).
+- After a take the drawer may be gone in the next frame: down to one item it turns back into that item, and empty it disappears unless it is connected to a hopper. Do not keep the drawer across frames.
+
+The two keys and their signatures will stay as they are. Any other storage mod can offer the same two delegates under its own id.
+
 ## Removing the mod
 
 Unload your drawers first. Without the mod, a save's drawers lose what is in them.

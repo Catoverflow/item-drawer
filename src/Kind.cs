@@ -4,21 +4,11 @@ using System.Text;
 
 namespace ItemDrawer
 {
-	// What an empty drawer holds: enough of the item it was made for to recognise the next one.
-	//
-	// While there is a stored item, that item is the reference. When the last one leaves a
-	// linked drawer, nothing of it is left in the game's item tree (on purpose: an item lying
-	// in an empty drawer would be found by everything that looks for items, and sold or used).
-	// So the item is written down in a tag of the drawer, and an empty drawer builds a
-	// stand-in from that when it has to compare. The stand-in belongs to no inventory, is
-	// never shown and never saved.
-	//
-	// The tag's text, every part as "length:text" ("-1:" for none):
-	//   version 2: "2", the item's id, the number of fields, each field's name and value
-	//              (the names are Identity's), then the types, tags and modifiers as below;
-	//   version 1: "1", the id, the seven fields of V1 in that order without names, then:
-	//   the number of types and each type; the number of tags and for each its name and its
-	//   seven values; the modifiers as Identity.Features writes them.
+	// What an empty drawer remembers of its item: written down in a tag of the drawer, and a
+	// stand-in item is built from that to compare with. The stand-in lies nowhere and is never
+	// saved. The tag's text, every part as "length:text" ("-1:" for none): version, id, fields
+	// (version 2: their number, then name and value each; version 1: the seven of V1), types,
+	// tags with their seven values, modifiers as Identity.Features writes them.
 	internal static class Kind
 	{
 		public const string TAG = "ITEM_DRAWER_KIND_STRING";

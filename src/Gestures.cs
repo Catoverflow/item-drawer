@@ -67,8 +67,7 @@ namespace ItemDrawer
 		static GraphNodeStorage Fed(GameItem source, GameItem target)
 		{
 			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return null;
-			Box box = Drawer.Of(source);
-			GameItem stored = box != null ? Drawer.Stored(box) : null;
+			GameItem stored = Drawer.StoredIn(source);
 			if (stored == null || Drawer.Holding(target) != null) return null;
 			if (GeneralHelper.MayPlayerInsertInto(target) && !target.MayHaveValidInventorySlot(source) && target.MayHaveValidInventorySlot(stored)) return target;
 			return GridOf(source, stored, target);
@@ -138,14 +137,14 @@ namespace ItemDrawer
 					Move(target, source);
 					break;
 				case Deed.Feed:
-					Move(Drawer.Stored(Drawer.Of(source)), Fed(source, target));
+					Move(Drawer.StoredIn(source), Fed(source, target));
 					break;
 				case Deed.Link:
 					Hoppers.Link(source, target);
 					break;
 				case Deed.Merge:
 					// Onto the stack there, or into the empty drawer. The emptied drawer goes in Tidy.
-					Move(Drawer.Stored(Drawer.Of(source)), target);
+					Move(Drawer.StoredIn(source), target);
 					break;
 				case Deed.Pair:
 					Make(source, target);
@@ -195,16 +194,10 @@ namespace ItemDrawer
 		// Part of a stack
 		// ------------------------------------------------------------------------------
 		//
-		// The game's own keys choose how much of a stack is dragged: Alt one, Shift half, neither
-		// all of it. That works on the stack in a drawer's window as the game does it. Dropped
-		// on a grid, though, the game would set down a single unit whatever was dragged, so the
-		// drop is the mod's (Drop): one unit is set down, several become a drawer of their own
-		// at that spot, all of it is unpacked into that grid as loose items.
-		//
-		// With the "Alt and Shift on the drawer" setting the keys also work on a drawer itself,
-		// without opening it: the drag carries one item, or half, out of it and the drawer stays
-		// where it is. Decided when the drag starts (Picked), as the game does for its own
-		// stacks, and carried out at the drop (Dropped).
+		// The game's keys choose how much of a stack is dragged: Alt one, Shift half. Dropped on
+		// a grid the game would set down one unit whatever was dragged, so the drop is the mod's
+		// (Drop). With "Alt and Shift on the drawer" the keys also work on a drawer itself:
+		// decided when the drag starts (Picked), carried out at the drop (Dropped).
 
 		public static GameItem partialOf;
 		public static int partialCount;
@@ -218,8 +211,7 @@ namespace ItemDrawer
 			bool half = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 			bool one = !half && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
 			if (!one && !half) return;
-			Box box = Drawer.Of(dragged);
-			GameItem stored = box != null ? Drawer.Stored(box) : null;
+			GameItem stored = Drawer.StoredIn(dragged);
 			if (stored == null) return;
 			partialOf = dragged;
 			partialCount = one ? 1 : Math.Max(1, (stored.unitCount + 1) / 2);
@@ -233,8 +225,7 @@ namespace ItemDrawer
 			int count = partialCount;
 			partialOf = null;
 			partialCount = 0;
-			Box box = Drawer.Of(dragged);
-			GameItem stored = box != null ? Drawer.Stored(box) : null;
+			GameItem stored = Drawer.StoredIn(dragged);
 			if (cancelled || stored == null) return;
 			count = Math.Min(count, stored.MaxNumRemove());
 			if (count < 1) return;

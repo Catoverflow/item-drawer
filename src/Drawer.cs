@@ -89,9 +89,7 @@ namespace ItemDrawer
 			return item != null ? Of(item.parentInventory) : null;
 		}
 
-		// Stored items take no part in "use this on that" or in clicks: a tool used on the
-		// stack would change every unit at once, and an item that merges with its like would
-		// merge into the stack right after being stacked onto it. Take one out first.
+		// A stored item: it takes no part in clicks or in "use this on that".
 		public static bool Inert(GameItem item)
 		{
 			return Holding(item) != null && !HopperHelper.IsHopper(item);
@@ -104,6 +102,13 @@ namespace ItemDrawer
 				if (!HopperHelper.IsHopper(item)) return item;
 			}
 			return null;
+		}
+
+		// What a drawer item holds, or null: for anything that is not a drawer and for an empty one.
+		public static GameItem StoredIn(GameItem drawer)
+		{
+			Box box = Of(drawer);
+			return box != null ? Stored(box) : null;
 		}
 
 		// The item a drawer looks like: what it holds, or while it is empty what it remembers
@@ -131,11 +136,8 @@ namespace ItemDrawer
 			box.grid = new GameGridInventory(1, 1).SetMachineryStyle();
 			// Hoppers the player holds do not go in: dropped on a drawer they link to it.
 			box.grid.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
-			// The grid goes straight into the window, as in the game's own containers. Wrapped
-			// in a layout element it reads as a machine: MachineHelper.GetBodyStorage takes any
-			// item whose window holds a GridPixelElement for one and reaches for its second row
-			// (the battery slot), which a drawer does not have, and throws. The game's own power
-			// code and other mods' menus call that for whatever item is at hand.
+			// The grid goes straight into the window. Wrapped in a layout element the item reads
+			// as a machine: MachineHelper.GetBodyStorage reaches for a battery row and throws.
 			box.window.Attach(box.grid);
 
 			GameItem drawer = ItemDirectory.CreateEmptyItem(ITEM).SetContentWindow(box.window);
@@ -170,9 +172,7 @@ namespace ItemDrawer
 			// The stack limit lives here: whatever adds to a drawer (a drop, a merge, a hopper, the
 			// automatic settings) moves what there is room for and leaves the rest where it was.
 			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : Options.Cap;
-			// Nothing that moves items slot by slot (Unload, sorting, another hopper) can take a
-			// built-in hopper out: outside its drawer a linked intake would empty the container
-			// it landed in.
+			// Nothing that moves items slot by slot can take a built-in hopper out.
 			grid.minSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : 0;
 			grid.onSlotAddItemEndFunc += (item, _, __) => Guard("added", () => Added(box, item));
 			grid.onSlotRemoveItemEndFunc += (item, _, __) => Guard("removed", () => Removed(box, item));
@@ -304,6 +304,20 @@ namespace ItemDrawer
 			return true;
 		}
 
+		// Up to that many out of a drawer, as one ordinary item lying nowhere yet whose unitCount
+		// is how many came out. Null if nothing came out (empty, frozen, not the player's).
+		public static GameItem Take(GameItem drawer, int amount)
+		{
+			GameItem stored = enabled ? StoredIn(drawer) : null;
+			if (stored == null || Gone(drawer) || !stored.MayRemove()) return null;
+			amount = Math.Min(amount, stored.MaxNumRemove());
+			if (amount < 1) return null;
+			// Part of the stack is a copy of the stored item (SplitPatch); all of it is the item itself.
+			if (amount < stored.unitCount) return stored.GetSplitItem(amount);
+			stored.parentInventory.Expel(stored);
+			return stored.parentInventory == null ? stored : null;
+		}
+
 		// The grid is exactly the stored item's size.
 		static void Fit(Box box, GameItem item)
 		{
@@ -343,9 +357,7 @@ namespace ItemDrawer
 			}
 			bool redraw = drawer.customText != text;
 			drawer.customText = text;
-			// The picture follows the item: a wine that finishes fermenting in the drawer gets
-			// its new bottle. (The outline is left as it is; a drawer does not change size in
-			// place.) The redraw also refreshes what the item draws on top of its picture.
+			// The picture follows the item (a wine that finishes fermenting gets its new bottle).
 			if (stored != null)
 			{
 				if (Identity.Look(drawer, stored)) redraw = true;
@@ -361,24 +373,26 @@ namespace ItemDrawer
 				if (kind != null && drawer.useSpriteFromMod != kind.useSpriteFromMod)
 				{
 					drawer.useSpriteFromMod = kind.useSpriteFromMod;
-					drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
+					Repaint(drawer);
 					redraw = true;
 				}
 			}
-			// The picture itself is asked of the item held (see PicturePatch), at the moment the
-			// game resolves the drawer's sprite. That may have been before the item was there
-			// (a new drawer, a loaded one) or for another item: then it is resolved again.
+			// The picture is asked of the item held when the game resolves the drawer's sprite
+			// (PicturePatch): resolved again if that was before the item was there, or for another.
 			if (Patches.Has("picture") && (box.pictureOf != Shown(box) || Thrown.Stale(box)))
 			{
-				drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
+				Repaint(drawer);
 				redraw = true;
 			}
 			if (redraw) drawer.Validate();
 		}
 
-		// An item can change while it lies in a drawer without anything moving: fermentation
-		// ends, a night passes. Nothing tells the drawer, so once a day, when the night's work
-		// is done and again when the player wakes, every drawer is looked at again.
+		// The game resolves an item's picture only when its sprite is set: set again, as it is.
+		static void Repaint(GameItem drawer)
+		{
+			drawer.SetSprite(drawer.spriteAtlasPath, drawer.spritePath);
+		}
+
 		// Every drawer drawn again: the player has chosen another look.
 		public static void Redraw()
 		{
@@ -389,13 +403,15 @@ namespace ItemDrawer
 				try
 				{
 					// The picture itself depends on the settings too (see Thrown): resolved again.
-					if (Patches.Has("picture") && Thrown.Stale(box)) box.drawer.SetSprite(box.drawer.spriteAtlasPath, box.drawer.spritePath);
+					if (Patches.Has("picture") && Thrown.Stale(box)) Repaint(box.drawer);
 					box.drawer.Validate();
 				}
 				catch (Exception e) { Mod.Fail("redraw", e); }
 			}
 		}
 
+		// Once a day, after the night's work and on waking: an item can change in a drawer
+		// without anything moving.
 		public static void LookOver()
 		{
 			for (int i = every.Count - 1; i >= 0; i--)

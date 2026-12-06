@@ -2,13 +2,8 @@ using System.Collections.Generic;
 
 namespace ItemDrawer
 {
-	// A drawer in the display case.
-	//
-	// What is in the display case draws customers by type and by value: the game adds up the
-	// value of the displayed items per item type. A drawer's value is already that of its
-	// contents; while it lies in the display case it also takes on its item's types (the
-	// list, and the tags of the same names), so that it counts exactly as that many of the
-	// item. Anywhere else it has none: a drawer of seeds is not a seed to a machine.
+	// A drawer in the display case takes on its item's types (the list and the tags of the same
+	// names), so that it draws customers as that many of the item. Anywhere else it has none.
 	internal static class Showcase
 	{
 		// The drawer has been set down in this inventory (null: taken out of one).
@@ -46,8 +41,7 @@ namespace ItemDrawer
 			if (!Drawer.enabled || store == null || store.showcaseElement == null) yield break;
 			foreach (GameItem item in store.showcaseElement.childItems)
 			{
-				Box box = Drawer.Of(item);
-				GameItem stored = box != null ? Drawer.Stored(box) : null;
+				GameItem stored = Drawer.StoredIn(item);
 				if (stored != null) yield return stored;
 			}
 		}

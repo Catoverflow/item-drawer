@@ -4,41 +4,14 @@ using UnityEngine.UI;
 
 namespace ItemDrawer
 {
-	// How a drawer's item and the copies behind it lie in the drawer's cells (the settings
-	// "Item ghost").
+	// How a drawer's item and the copies behind it lie in its cells (the setting "Item ghost").
+	// One copy for a drawer of two, two from three up, standing out to opposite sides along the
+	// pile. At least ALONG pixels stay free on either side of the item's non-transparent part
+	// along the pile and ACROSS the other way; the picture is drawn smaller only by what that
+	// takes (never under SMALLEST), and the pile runs the way that takes less shrinking.
 	//
-	// The stack behind the picture: one copy for a drawer of two, two from three up, each
-	// darker than the one before. The drawer is seen head-on, like everything the game draws,
-	// so the pile shows as copies that do not lie quite straight behind the item: one stands
-	// out to one side of it and the next to the other, upwards and downwards or to the left
-	// and the right, and each is a little out of line the other way. Which way round is fixed
-	// for the drawer.
-	//
-	// The pile needs room inside the drawer's cells, and what counts as the item is the part
-	// of its picture that is not transparent (Look.solid). At least ALONG pixels stay free on
-	// either side of the item in the direction the pile runs, and ACROSS on either side the
-	// other way. An item that leaves that much of its cells empty already is drawn as it is.
-	// One that does not is drawn smaller, by as much as makes the room: a fixed number of
-	// pixels, so the larger the item, the less it shrinks (never under SMALLEST, which is what
-	// a picture that fills one cell needs). The pile runs the way that takes less shrinking:
-	// up and down for a bottle, which fills its cells from side to side, left and right for a
-	// roll of fabric. If both take the same, the way with more room, then upright.
-	//
-	// A copy stands out by all the room there is on its side, up to FURTHEST: an item with
-	// space around it shows its pile plainly without being made any smaller. Along the pile
-	// the item sits in the middle of its cells; across, it is moved only as far as ACROSS
-	// asks. The scale is the same for every count, so a drawer does not change as it fills.
-	// The game's pixels are not kept on their grid for this: a drawer's picture is the one
-	// thing here that need not line up with anything.
-	//
-	// Two halves. Plan is arithmetic on numbers and nothing else: it can be run without the
-	// game (tools/Lay.cs, ./check.sh). Draw puts a plan on the game's nodes. What is scaled
-	// is the node that turns the picture: it holds the picture, what the item draws on its
-	// picture and the copies, so they move as one; the frame and the count are outside it.
-	// The picture at the mouse while a drawer is dragged is the plain one, full size.
-	//
-	// With the setting "I am ERROR" the drawer's picture is a heap that holds the copies
-	// already (see Thrown): then nothing is done here but to leave the picture as it is.
+	// Plan is arithmetic only (run offline by tools/Lay.cs); Draw puts a plan on the game's
+	// nodes by scaling the node that turns the picture. A heap (Thrown) is left as it is.
 	internal static class Pile
 	{
 		const float ALONG = 2f;       // pixels kept free on either side of the item, the way the pile runs

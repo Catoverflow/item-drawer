@@ -3,19 +3,10 @@ using UnityEngine;
 
 namespace ItemDrawer
 {
-	// The setting "I am ERROR": the item and its copies lie as if they had been thrown in,
-	// each at an angle and a place of its own, fixed for the drawer, anywhere at all; and
-	// whatever sticks out of the drawer's cells on one side comes back in on the other, so
-	// a bottle lying across a drawer one cell wide goes round it several times.
-	//
-	// It is done to the picture and to nothing else. The heap is worked out once, pixel by
-	// pixel, into a picture exactly as large as the drawer's cells, and that picture is what
-	// the drawer shows in place of its item's (PicturePatch hands it to the game where the
-	// game asks for the drawer's sprite). So the game turns it, mirrors it, hides it while it
-	// is dragged and finds the mouse on it like any item's picture, and no node of the game's
-	// is touched. The copies are in the heap already: Pile leaves such a picture alone.
-	//
-	// Not for a picture whose pixels cannot be read: that drawer stays as it is.
+	// The setting "I am ERROR": the item and its copies lie as if thrown in, and what sticks out
+	// of the cells on one side comes back in on the other. Done to the picture only: the heap is
+	// rasterised once into a picture as large as the drawer's cells, which PicturePatch hands to
+	// the game as the drawer's sprite. Not for a picture whose pixels cannot be read.
 	internal static class Thrown
 	{
 		const float SPREAD = 0.25f;   // how far from the middle of the cells a thing may lie, in blocks of cells, each way

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.8
+
+- **For mod authors**: other mods can now ask a drawer what it holds and take items out of it, through `ModHelper.Lookup` (`stored` and `take` under `item_drawer`). See the README.
+
 ## 0.8.7
 
 - **Fix**: the cartel's weekly collection now counts the dream dust in a drawer on the counter, item by item, and collects all of it. Before, dust in a drawer was not seen, and with no loose dust on the counter the collection ended the game.

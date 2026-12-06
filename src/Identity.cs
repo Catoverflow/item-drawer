@@ -25,14 +25,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// What can be stored, when two items are the same, and how a copy of one is made.
-	//
-	// Two items are the same when everything the game saves for an item is equal, the item's
-	// own ids and count aside. That is, per item (the game's SaveItemNode): the scalar fields
-	// listed in `fields` below, the item types, the tags, and the shape; and the price
-	// modifiers, which the game does not save but rebuilds, and which carry state of their own.
-	// Comparing, hashing, copying and writing an item down all go through the same list, so a
-	// field added to it is added to all four.
+	// What can be stored, when two items are the same, and how a copy of one is made. The same:
+	// everything the game saves for an item is equal (the fields below, types, tags), and the
+	// price modifiers. Comparing, hashing, copying and writing down all go through `fields`.
 	internal static class Identity
 	{
 		public static readonly CultureInfo plain = CultureInfo.InvariantCulture;
@@ -55,9 +50,7 @@ namespace ItemDrawer
 			if (!GeneralHelper.IsItemOwned(item)) return "why_owned";
 			// Animals, fish and eggs live: they eat, age, breed and die one by one.
 			if (item.IsTag("ANIMAL_ITEM_TAG") || item.IsTag("FISH_ROE_TAG") || AquacultureHelper.IsFish(item)) return "why_alive";
-			// Liquid containers keep their contents in tags and are refilled in place.
-			// By the game's own flag, which it takes off a bottle once wine is fermenting in it:
-			// wine, fermenting or finished, is goods, not a container, though it keeps its capacity tag.
+			// Liquid containers, by the game's own flag (taken off a bottle once wine ferments in it).
 			if (item.IsTag("LIQUID_CONTAINER_TAG")) return "why_liquid";
 			// Nothing that holds other things: containers, machines, weapons with parts.
 			if (item.contentWindow != null || GraphUtils.FindChildrenType<GameInventory>(item).Count > 0) return "why_inventory";
@@ -207,11 +200,8 @@ namespace ItemDrawer
 			return list != null ? list.Count : 0;
 		}
 
-		// One number from everything Difference compares, shape aside: items that are the
-		// same have the same number. Fractions go in rounded to two places, a hundred times
-		// coarser than the tolerance they are compared with, so two that count as equal almost
-		// always round alike; the rare pair that straddles a rounding step is simply not found
-		// as a twin.
+		// One number from everything Difference compares, shape aside. Fractions go in rounded
+		// more coarsely than they are compared: a rare pair is simply not found as a twin.
 		public static int Fingerprint(GameItem item)
 		{
 			unchecked
@@ -283,21 +273,16 @@ namespace ItemDrawer
 			return HasContent(tag, value);
 		}
 
-		// Writes a tag straight into both of an item's tag lists. The game's own ModifyTag
-		// validates the item, which redraws the grid around it; for the mod's bookkeeping,
-		// done on every item moved, that is the cost the mod exists to avoid.
+		// Writes a tag into both of an item's tag lists without the game's ModifyTag, which
+		// validates the item and redraws the grid around it.
 		public static void SetTag(GameItem item, string name, Action<TagState> write)
 		{
 			write(item.state.GetTag(name));
 			if (item.modifiedState != item.state) write(item.modifiedState.GetTag(name));
 		}
 
-		// A tag is a switch and a set of values in one. The game names the ones that are there
-		// for their value by its type (..._INT, ..._STRING and so on) and reads them through
-		// GetTagReadonly, which gives the same zero for a tag that was never written as for one
-		// that was written with zero. So for those only the values count: one that is merely
-		// switched on (a scratch value set to 0 at some point, as on a module node that was
-		// once evaluated) says nothing. For every other tag the switch is the content.
+		// Tags named by a value type (..._INT, ..._STRING) are read through GetTagReadonly, which
+		// gives zero for a tag never written: for those only the values count, not the switch.
 		static bool IsValueTag(string name)
 		{
 			return name.EndsWith("_INT") || name.EndsWith("_LONG") || name.EndsWith("_FLOAT") || name.EndsWith("_DOUBLE") || name.EndsWith("_STRING") || name.EndsWith("_BOOL");
@@ -343,14 +328,8 @@ namespace ItemDrawer
 		// Price modifiers
 		// ------------------------------------------------------------------------------
 
-		// Which of an item's price modifiers are part of what the item is. No list of names: the
-		// game marks every modifier twice, with a type and with the stage of the price it acts
-		// on, and whoever adds a modifier (a mod too) sets both.
-		//   stage Innate: a property of the item (durability, taste, purity, wine quality,
-		//     genuine or counterfeit, chilled). Market and Final are the market's and the deal's:
-		//     events, retail and contraband mark-ups, discounts, bargaining.
-		//   type Normale or Special: stays. The other types are the ones the game itself takes
-		//     off again when the item leaves the counter or the customer leaves.
+		// Which price modifiers are part of what the item is: type Normale or Special (the game
+		// takes the others off again) and stage Innate (Market and Final are the deal's).
 		static bool Lasting(ItemFeature feature)
 		{
 			if (feature == null) return false;
@@ -369,9 +348,8 @@ namespace ItemDrawer
 			if (features != null) standIn.Add(template, features);
 		}
 
-		// An item's lasting modifiers as text: equal text, equal modifiers. Written out from the
-		// modifier's fields by hand, because half of them are private and read through methods;
-		// Check below warns when the game's class has grown a field this does not know.
+		// An item's lasting modifiers as text: equal text, equal modifiers. Check warns when the
+		// game's class has a field this does not know.
 		public static string Features(GameItem item)
 		{
 			string known;
@@ -480,9 +458,7 @@ namespace ItemDrawer
 		// A split builds a fresh item from the id. Make it the stored item's twin.
 		public static void Copy(GameItem from, GameItem to)
 		{
-			// Tag by tag. The game's TagSystem.Clone copies the list and leaves both lists pointing
-			// at the same tags, so that a change to one item (sold: no longer owned; used: less
-			// durable) would change the stack it came from and everything else taken from it.
+			// Tag by tag: TagSystem.Clone leaves both lists pointing at the same tags.
 			TagSystem state = new TagSystem();
 			foreach (KeyValuePair<string, TagState> pair in from.state.dict)
 			{
@@ -493,8 +469,7 @@ namespace ItemDrawer
 			to.modifiedState = state.Clone();
 			foreach (Field field in fields) field.Copy(from, to);
 			to.itemTypes = from.itemTypes != null ? new List<string>(from.itemTypes) : new List<string>();
-			// The modifiers too, each a copy of its own: a harvested plant's taste, say, is not
-			// what a new item of that id is built with.
+			// The modifiers too, each a copy of its own.
 			if (to.itemFeatures == null) to.itemFeatures = new List<ItemFeature>();
 			to.itemFeatures.Clear();
 			if (from.itemFeatures != null)
@@ -513,20 +488,15 @@ namespace ItemDrawer
 			// The slot the copy goes to was measured with the stored item's shape.
 			to.shape = from.shape.Clone();
 			to.modifiedShape = from.modifiedShape.Clone();
-			// The picture is looked up again even when its paths are the same. The fresh item
-			// already has one, resolved while its factory ran, and a mod may have chosen it by
-			// the tags the factory rolled (a berry's condition) and not by the ones copied here.
+			// Looked up again even with the same paths: the fresh item's picture was resolved while
+			// its factory ran, perhaps from tags the factory rolled.
 			to.useSpriteFromMod = from.useSpriteFromMod;
 			to.SetSprite(from.spriteAtlasPath, from.spritePath);
 			Loaded(to);
 		}
 
-		// Gives one item the picture of another; true if that changed anything. A picture is the
-		// two sprite paths and, for one that a mod supplies, the flag that says the atlas path is
-		// that mod's id (GameItem.SetSpriteAndShapeFromMod). The game does not save the flag: the
-		// item's own factory sets it again on load. A drawer comes from this mod's factory, so
-		// it has to take the flag from what it holds, or the picture is looked for in an atlas
-		// of that name and not found.
+		// Gives one item the picture of another; true if that changed anything. useSpriteFromMod
+		// is not saved and a drawer's factory cannot know it: taken from what it holds.
 		public static bool Look(GameItem to, GameItem from)
 		{
 			if (to.spritePath == from.spritePath && to.spriteAtlasPath == from.spriteAtlasPath && to.useSpriteFromMod == from.useSpriteFromMod) return false;
@@ -535,9 +505,8 @@ namespace ItemDrawer
 			return true;
 		}
 
-		// A fresh item with saved state put on it is what the game has after loading a save,
-		// and there it lets the item finish itself: a wine bottle that finds itself fermented
-		// drops its ingredient window and becomes a drink. The same hook, for the same reason.
+		// A fresh item with state put on it is a loaded item: the game then calls onLoaded (a
+		// fermented wine bottle becomes a drink).
 		public static void Loaded(GameItem item)
 		{
 			if (item.onLoaded == null) return;
@@ -549,10 +518,7 @@ namespace ItemDrawer
 		// Has the game changed under this?
 		// ------------------------------------------------------------------------------
 		//
-		// The lists above are written against the game's classes as they were. A field the game
-		// adds later is one this mod does not compare: two items that differ only there would
-		// share a drawer and come out alike. That cannot be seen from outside, so at start the
-		// classes are read and anything new is written to the log.
+		// A field the game adds later is one this mod does not compare: logged at start.
 
 		const string SAVED = "_keys,_values,backupUnitValue,childItemInventoryNode,childItems,flavorText,identifier,itemModifiedShape,itemShape,itemState,itemType,itemTypes,lateUnitValue,name,shortDescription,spriteAtlasPath,spritePath,tempLink,uniqueId,unitBaseValue,unitCount,unitValue,uuid";
 		const string FEATURE = "<category>k__BackingField,<identifier>k__BackingField,<isFeatureMatch>k__BackingField,actualDisplay,customIntValue1,fakeCondition,featureType,initiallyShown,isDisabled,isExposable,isExposing,isFeatureDiscovered,isFeatureExposed,isPublicHidden,parentItemUniqueId,preExposeValueModifier,publicDisplay,realCondition,removedByTool,useCondition,usePreExposeValue,valueModifier,valueStage";

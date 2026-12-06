@@ -13,11 +13,8 @@ namespace ItemDrawer
 		// The stack limit's choices: 8 to 1024, or none.
 		public const string MAX = "MAX";
 
-		// A drawer's frame and its background (see Backdrop). These are the values as they are
-		// stored. The game would also show them as they are, and a section by the name it was
-		// defined under: SettingsPatch puts the player's language in their place on the screen
-		// (Shown, Section). VANILLA is a value older versions stored, for no frame and for no
-		// copies behind the item.
+		// Frame and background values as stored (English); shown translated (Shown, Section).
+		// VANILLA: a value older versions stored.
 		public const string BOX = "3D frame", FLAT = "Flat frame", CORNERS = "Corners", NONE = "None";
 		public const string LIGHT = "Light", DARK = "Dark", INVERTED = "Inverted";
 		const string VANILLA = "Vanilla";
@@ -42,10 +39,7 @@ namespace ItemDrawer
 			egg.OnChanged += _ => Drawer.Redraw();
 		}
 
-		// Up to 0.8.2 the copies behind the item were a choice named "Item", of "Ghost" or
-		// VANILLA, where they are now a tick box. A player who had chosen VANILLA keeps it:
-		// read once from what the settings file still holds under the old name, as long as the
-		// file has nothing under the new one.
+		// Up to 0.8.2 the copies were a choice named "Item": a saved VANILLA becomes an unticked box.
 		static void Carry(ModConfig config)
 		{
 			try
@@ -124,17 +118,8 @@ namespace ItemDrawer
 		public static bool Whole { get { return whole != null && whole.Value; } }
 	}
 
-	// The two automatic settings, both off unless the player turns them on.
-	//
-	// Join works wherever items arrive, and for drawers too: a drawer that arrives where there
-	// is a drawer of the same item empties into it. Make only where a drawer is safe to appear on its own:
-	// inside storage (the game's STORAGE items) and in the store's main area. Not in a
-	// machine, whose input a drawer is not something the machine can read, and not on the
-	// counter or in the display case, where a drawer sells as one item.
-	//
-	// Either costs a look through the container for arriving items, which have already been
-	// set down in the grid by then: the slow part of a delivery. For a steady stream, link the
-	// hopper to the drawer instead.
+	// The two automatic settings. Join works wherever items arrive, drawers included. Make only
+	// in storage and the store's main area: not in a machine, on the counter or in the display case.
 	internal static class Auto
 	{
 		static readonly List<GameItem> arrived = new List<GameItem>();
@@ -191,12 +176,9 @@ namespace ItemDrawer
 			}
 		}
 
-		// Finding the drawer (or the loose twin) for an arrival without comparing it with everything
-		// in the container: each grid that gets arrivals in a frame is gone through once, and its
-		// drawers and loose items are filed under a number worked out from everything that makes
-		// two items the same (Identity.Fingerprint). An arrival then looks up its own number; what
-		// it finds there is still compared for real. So a frame costs one pass over the container
-		// plus one look-up per arrival, however many of each there are.
+		// Each grid that gets arrivals in a frame is gone through once, its drawers and loose
+		// items filed under Identity.Fingerprint; an arrival looks up its own number, and what it
+		// finds is still compared for real.
 		static readonly Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> drawers = new Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>>();
 		static readonly Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>> loose = new Dictionary<GameGridInventory, Dictionary<int, List<GameItem>>>();
 		static readonly List<GameItem> nothing = new List<GameItem>();
@@ -281,9 +263,8 @@ namespace ItemDrawer
 			}
 		}
 
-		// A drawer has arrived: if a drawer of the same item lies there, it empties into that one
-		// (and, empty, goes in the tidying). A linked drawer is left as it is: emptied it would
-		// stay behind for its links.
+		// A drawer has arrived: it empties into a drawer of the same item lying there. Not a
+		// linked one: emptied, it would stay behind for its links.
 		static void Merge(GameItem arriving, GameGridInventory grid)
 		{
 			Box box = Drawer.Of(arriving);
@@ -315,11 +296,8 @@ namespace ItemDrawer
 		// Items that share a number and still differ are rare; this only bounds the odd case.
 		const int PER_ITEM = 24;
 
-		// Join, at the moment something is delivered to a container: the game's search for a
-		// slot in a grid first asks the items lying in it whether the delivery may pass through
-		// into them (a bag takes what fits it). A drawer says yes to its own kind. So a
-		// hopper's delivery goes straight into the drawer, also when the grid itself has no
-		// free cell left, and never lands in the grid first.
+		// Join at delivery: the game's slot search asks the items in a grid whether the delivery
+		// may pass through into them, and a drawer says yes to its own kind.
 		public static bool Takes(Box box, GameItem incoming)
 		{
 			try
@@ -335,17 +313,8 @@ namespace ItemDrawer
 		}
 	}
 
-	// The drawer blacklist: items that "Make drawers automatically" passes by. Batteries, say,
-	// laid out side by side in a box around a charger that charges its neighbours: made into a
-	// drawer, the layout would be gone. Nothing else looks at the list: a listed item still
-	// goes into a drawer that is there, by hand, by a hopper or by the other automatic setting.
-	//
-	// The list belongs to the save: item ids with ; between them, in the game's store of mod
-	// data for the run.
-	//
-	// An item is switched with Toggle in the right-click menu of a drawer of it, the game's own
-	// entry for an item that has something to switch, there only while the setting is on. A
-	// line in the tooltip of the drawer, and of a loose item, says when it is listed.
+	// The drawer blacklist: item ids that "Make drawers automatically" passes by, kept with the
+	// save (the game's mod data, ids joined by ;). Switched with Toggle in a drawer's menu.
 	internal static class Loose
 	{
 		const string LIST = "blacklist";

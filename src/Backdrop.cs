@@ -5,57 +5,26 @@ using UnityEngine.UI;
 
 namespace ItemDrawer
 {
-	// A drawer looks like the item it holds, with a count. What else tells it from a single
-	// item is the player's choice, in three settings.
-	//
-	// Options.Ground, the background: a face behind the picture in each cell, in a colour
-	// taken from the picture (brown where the picture cannot be read). Light, Dark, Inverted
-	// (the opposite hue) or None.
-	//
-	// Options.Frame, what is drawn around the item, in the background's colours:
-	//   Corners (the default): a thin mark in each corner of the outline, in front of the
-	//     picture. Many pictures fill their cells (a bottle, a roll of fabric) and hide
-	//     whatever is behind them; the marks are what always shows, and in the corners nothing
-	//     crosses a small, busy picture (a seed packet).
-	//   Flat frame: a thin frame along the whole outline, in front of the picture.
-	//   3D frame: the item stands in a glass box seen head-on, a cube inside a cube: a thin
-	//     frame on the outline in front of the picture, a smaller one behind it, and a line of
-	//     pixels joining the two at each corner.
-	//   None.
-	//
-	// How the item itself lies in the drawer, with its copies behind it, is Pile's business.
-	//
-	// Drawn the way the game draws its pinned-item mask: plain nodes, children of the item's
-	// own node. Faces and walls are at the very back, the box's back frame just under the
-	// picture, marks and frames just over it, under the count and whatever the game adds last
-	// (pin mask, marks). The copies are children of the node that turns the picture: they turn
-	// and mirror with it.
+	// What tells a drawer from a single item: Options.Ground (a face behind the picture in each
+	// cell, coloured from the picture) and Options.Frame (corner marks, a flat frame, or a glass
+	// box seen head-on). Plain nodes, children of the item's own node: faces at the very back,
+	// the box's back frame just under the picture, marks and frames just over it.
 	internal static class Backdrop
 	{
 		// How many pixels a drawer keeps clear along its outline. None: frame and background go
 		// to the edge of the cells, and the frames of two drawers side by side meet.
 		const int EDGE = 0;
 
-		// The colours for a picture under the chosen background: [0] the frame, [1] the face
-		// (clear for no background). Each keeps a hue and part of the picture's saturation at
-		// a fixed brightness, so that every drawer is as light as the next and none is loud.
-		//
-		// The brightnesses were set against the surfaces a drawer lies on, sampled from a
-		// recording of the game: nearly every grid is close to black (storage bays, machine and
-		// container windows about 35,32,38; the store's main area and the display case about
-		// 40,33,51) and only the counter is light (about 120,130,123). So the frame is nearly
-		// white under every background, the dark one too: a dark frame is lost on a dark grid.
-		// And the dark face is a step lighter than those grids, or it would be lost on them as
-		// well; on the counter it still reads as dark.
+		// [0] the frame, [1] the face (clear for no background): the picture's hue at a fixed
+		// brightness. Nearly every grid is close to black, so the frame is nearly white under every
+		// background and the dark face a step lighter than the grids.
 		static Color[] Colours(Sprite sprite, Sprite otherwise, string ground)
 		{
 			Look look = Look.Of(sprite);
 			// A picture from elsewhere that cannot be read (see PicturePatch): the drawer's own.
 			if (!look.read && otherwise != null && otherwise != sprite) look = Look.Of(otherwise);
 			float hue = look.hue, s = look.saturation;
-			// A pale picture (a roll of white fabric) next to a nearly white frame on a pale face
-			// glares: the paler the picture, the more frame and face are toned down. Nothing
-			// changes for a picture of middling or dark brightness.
+			// The paler the picture, the more frame and face are toned down.
 			float pale = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.40f, 0.55f, look.light));
 			float edge = Mathf.Lerp(0.97f, 0.66f, pale);
 			if (ground == Options.LIGHT) return new[] { Shade(hue, Mathf.Min(0.20f, s * 0.30f), edge, 0.92f), Shade(hue, Mathf.Min(0.30f, s * 0.45f), Mathf.Lerp(0.86f, 0.60f, pale), 0.60f) };
@@ -75,11 +44,7 @@ namespace ItemDrawer
 			return colour;
 		}
 
-		// The count. The game writes it in the item's top left corner, where a drawer has its
-		// frame: on a drawer it stands two pixels further in and one further down. And the game
-		// draws the number a second time, dark, half a pixel right and a whole one down, as its
-		// shadow: on a drawer, whose count is what the eye goes to, that reads as too far, so
-		// half a pixel each way.
+		// The count stands clear of the frame, and its shadow closer than the game draws it.
 		const float IN = 2f, DOWN = 1f;
 		static readonly Vector2 shadow = new Vector2(0.5f, -0.5f);
 
@@ -126,11 +91,8 @@ namespace ItemDrawer
 			Pile.Draw(box, drawer, px, visible);
 		}
 
-		// The game gives a picture the size of its sprite, and an item's sprite is as large as
-		// its cells. A picture that came from the item held (see PicturePatch) need not be: a
-		// mod that shows berries by quality uses the game's large inspection pictures and sizes
-		// them itself, on the items it knows by their tags. On a drawer such a picture gets the
-		// room the drawer's own picture would have had, and keeps its proportions.
+		// A picture from the item held (PicturePatch) need not be as large as the cells: it gets
+		// the room the drawer's own picture would have had, and keeps its proportions.
 		static void Fit(Box box, GameItemElement drawer)
 		{
 			Touch(drawer.background);
@@ -139,11 +101,8 @@ namespace ItemDrawer
 			box.pictureFitted = fitted;
 		}
 
-		// The game takes the mouse to be on an item where its picture is not transparent, which
-		// it reads from the picture's pixels. A picture from elsewhere may be one whose pixels
-		// cannot be read (the game's inspection pictures are): Unity then answers yes anyway
-		// and writes an error to the log for every look, so for such a picture the question is
-		// not asked and the whole picture counts.
+		// The game hit-tests a picture by its pixels. For one whose pixels cannot be read Unity
+		// logs an error per test: the test is switched off and the whole picture counts.
 		const float SOLID = 1E-05f;   // the game's own setting
 
 		static void Touch(TreeNodeRender node)
@@ -216,11 +175,8 @@ namespace ItemDrawer
 			Hide(box.frame, marks);
 		}
 
-		// The 3D frame: a box seen head-on, drawn as a cube inside a cube. The front frame runs
-		// along the outline, over the picture; the back frame is the same shape, smaller and
-		// centred, behind the picture; and a line of pixels joins each corner of the one to the
-		// same corner of the other, the box's edges running away from the eye. Head-on, because
-		// the game's own art never shows side faces.
+		// The 3D frame: a front frame on the outline over the picture, a smaller back frame behind
+		// it, and a line of pixels joining each corner of the two.
 		static void Glass(Box box, TreeNodeRender middle, GridShape shape, int size, int px, Color[] tint, Transform picture, bool visible)
 		{
 			// The back frame is the same colour as the front one, fainter.
@@ -331,20 +287,13 @@ namespace ItemDrawer
 			return x >= shape.minX && x <= shape.maxX && y >= shape.minY && y <= shape.maxY && shape.Get(x, y) != 0;
 		}
 
-		// The face of a cell under "no background": there all the same, and not to be seen. It
-		// is the faces that make a drawer answer the mouse anywhere in its cells (see Node), and
-		// a node with no colour at all may be left out of what Unity draws and asks.
+		// The face under "no background": nearly clear, since a node with no colour at all may be
+		// left out of what Unity asks.
 		static readonly Color unseen = new Color(0f, 0f, 0f, 1f / 255f);
 
-		// The node at this place in the list, made at first use. layer: 0 at the very back,
-		// 1 just behind the picture, 2 just in front of it.
-		//
-		// The game finds the item under the mouse by the first of its nodes the mouse is on.
-		// An item's picture is such a node where it is not transparent, so a small item, or a
-		// heap that leaves a cell empty (Thrown), leaves most of a drawer deaf. The faces at the
-		// very back, one for every cell that is the drawer's, answer as well: the mouse is on a
-		// drawer wherever it is inside its cells. They are hidden with the picture while the
-		// drawer is dragged, so a drag still sees what lies under the mouse.
+		// The node at this place in the list, made at first use. layer: 0 at the very back, 1 just
+		// behind the picture, 2 just in front of it. Layer 0 answers the mouse, so a drawer is hit
+		// anywhere in its cells; hidden with the picture while the drawer is dragged.
 		static TreeNodeRender Node(List<TreeNodeRender> nodes, TreeNodeRender middle, int index, Color color, Transform picture, int layer)
 		{
 			if (index < nodes.Count && nodes[index] != null)

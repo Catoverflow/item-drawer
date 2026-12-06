@@ -5,21 +5,10 @@ using HarmonyLib;
 
 namespace ItemDrawer
 {
-	// Every place the mod changes the game, in one list, put on one by one.
-	//
-	// None of them is declared with [HarmonyPatch]: the game applies those all at once before
-	// the mod starts, and if a single one no longer fits (a method renamed by an update) it
-	// drops the whole mod. Then the drawer item would not exist, saved drawers would load as
-	// empty shells, and the next save would lose what was in them. Put on by hand, a patch
-	// that does not fit costs only itself:
-	//
-	//   - a "soft" one costs one convenience and a line in the log;
-	//   - a "core" one, which stacking is not safe without, freezes the drawers: they load
-	//     with what they hold, show it, and take or give nothing until the mod is updated.
-	//
-	// The patch methods take the game's arguments by position (__0, __1, ...), not by name,
-	// so that a renamed parameter changes nothing. Every body is guarded: a fault in one is
-	// logged once and the game's own answer stands.
+	// Every change to the game, in one list, applied one by one. Not [HarmonyPatch]: the game
+	// applies those all at once and drops the whole mod if one no longer fits, and saved
+	// drawers would then lose their contents. Here a "soft" patch that does not fit costs one
+	// convenience and a "core" one freezes the drawers. Arguments are taken by position.
 	internal static class Patches
 	{
 		const string ID = "item_drawer.patches";
@@ -211,10 +200,8 @@ namespace ItemDrawer
 				Box box = Drawer.Holding(__instance);
 				if (box == null)
 				{
-					// A stack that left a drawer whole (a blender takes many units as one item) and
-					// is split where it now lies. Not the game's own stacks, in the barter screen,
-					// which are items not bought yet; and not an item that has a stacking rule of
-					// its own (another mod's stackable items): whoever stacks those splits them.
+					// A stack that left a drawer whole and is split elsewhere. Not the game's own stacks
+					// (not bought yet) nor another mod's (those have a stacking rule of their own).
 					if (__instance.mayStackItemFunc == null && GeneralHelper.IsItemOwned(__instance) && !__instance.IsTag(GameCharacterItem.TAG_NOT_PURCHASED)) Identity.Copy(__instance, __result);
 					return;
 				}
@@ -267,9 +254,8 @@ namespace ItemDrawer
 		}
 	}
 
-	// GameItem.GetCurrentValue. The stored item is worth all of its units, so the drawer is
-	// worth its contents. The built-in hoppers are part of the drawer, not something it is
-	// worth more for.
+	// GameItem.GetCurrentValue. The stored item is worth all of its units; the built-in
+	// hoppers are worth nothing.
 	internal static class ValuePatch
 	{
 		static void Postfix(GameItem __instance, ref long __result)
@@ -296,10 +282,7 @@ namespace ItemDrawer
 	}
 
 	// GameItem.MayActivateSlotItem, MayToggleSlotItem, MayConfigureSlotItem, MaySelectSlotItem.
-	// What lies in a drawer is a stack. Anything done to it by a click (switching a lamp on,
-	// opening a crate that then destroys itself, equipping) would be done to all of it at once,
-	// or to something the game takes for one item. So the stored item answers no to all of
-	// that; take one out to use it.
+	// A click on the stack would act on all of it at once: the stored item answers no.
 	internal static class HandsOffPatch
 	{
 		static void Postfix(GameItem __instance, ref bool __result)
@@ -375,10 +358,7 @@ namespace ItemDrawer
 	}
 
 	// MachineDnaManipulator.GetIncompatibleDragTarget(dragged, hoveredItem, hoveredInventory, out reason).
-	// While something is dragged over a target that takes it neither as contents nor as a tool,
-	// the game asks this for a reason to show in red by the mouse (it has one case of its own,
-	// seeds over the DNA machine). Here: the same kind of item that will not go into the drawer
-	// or pair up, and what tells the two apart.
+	// The game asks this for the red text by the mouse over a target that refuses the drag.
 	internal static class WhyPatch
 	{
 		static void Postfix(GameItem __0, GameItem __1, ref string __3, ref GameItem __result)
@@ -445,10 +425,8 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("drop", e); }
 		}
 
-		// After a drop the game brings the window that was dropped on to the front. A drawer's
-		// small window usually lies over the storage window its drawer is in, so a drop from
-		// it into that storage buried it: it looked closed, and came back when the next window
-		// was opened. Put it back on top.
+		// The game brings the window dropped on to the front, which buries a drawer's small
+		// window lying over it: put it back on top.
 		static void Postfix(Box __state)
 		{
 			try
@@ -506,11 +484,8 @@ namespace ItemDrawer
 	// Looks
 	// ------------------------------------------------------------------------------
 
-	// GameItemElement.GetTooltipBasic. For anything with more than one unit the game's tooltip
-	// swaps its price line for "unit / total barter value", and tooltip mods multiply values by
-	// the count on their own, on top of this mod's doing so. So while its tooltip is being
-	// built the stack counts as a single item: every line, the game's and other mods', is about
-	// one of it. The drawer adds how many there are and what they are worth together.
+	// GameItemElement.GetTooltipBasic. While its tooltip is built the stack counts as one
+	// item, so every line (the game's, other mods') is about one; the drawer adds the total.
 	internal static class TooltipPatch
 	{
 		static void Prefix(GameItemElement __instance, out int __state)
@@ -531,11 +506,8 @@ namespace ItemDrawer
 		}
 	}
 
-	// GameItemElement.ResolveItemSprite. Here the game asks an item which picture it has, and
-	// here mods that give items other pictures answer (a berry shown by its quality), going by
-	// the item's own tags. A drawer has its item's sprite paths and none of its tags, so left
-	// alone it shows the plain picture. Instead it passes the question on to the item it holds
-	// and shows what comes back, whoever answered.
+	// GameItemElement.ResolveItemSprite. Mods that give items other pictures answer here from
+	// the item's tags, which a drawer lacks: it passes the question on to the item it holds.
 	internal static class PicturePatch
 	{
 		static Func<GameItemElement, UnityEngine.Sprite> ask;
@@ -593,8 +565,7 @@ namespace ItemDrawer
 	// ------------------------------------------------------------------------------
 
 	// StoreClient.IsClientBuyingThisItem(gameItem, ignoreContents). A customer takes a drawer
-	// exactly when they would take what is in it. Left to the game, a drawer is a container
-	// without any of the types customers look for.
+	// exactly when they would take what is in it.
 	internal static class BuyingPatch
 	{
 		static void Postfix(StoreClient __instance, GameItem __0, bool __1, ref bool __result)
@@ -626,12 +597,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// A customer who buys no item twice (the game's "Variety"). The game keeps a list of the
-	// ids such a customer has bought, and a drawer's id is the same for every drawer: left to
-	// the game, the first drawer sold would stand for all drawers and its item for nothing.
-	// So a drawer is listed, and looked up, as the item it holds. Whether such a customer takes
-	// a drawer of several at all is the player's choice (Options.Whole): off, it has to be down
-	// to one item.
+	// A customer who buys no item twice ("Variety"): the game lists the ids bought, and every
+	// drawer has the same id. So a drawer is listed and looked up as the item it holds.
+	// Options.Whole: whether such a customer takes a drawer of several.
 	internal static class Variety
 	{
 		public static bool Refuses(StoreClient client, GameItem stored)
@@ -663,20 +631,16 @@ namespace ItemDrawer
 		{
 			try
 			{
-				Box box = Drawer.Of(__0);
-				GameItem stored = box != null ? Drawer.Stored(box) : null;
+				GameItem stored = Drawer.StoredIn(__0);
 				if (stored != null) __0 = stored;
 			}
 			catch (Exception e) { Mod.Fail("variety sold", e); }
 		}
 	}
 
-	// PlayerStore.PerformOnSoldCheck(item, client). The game goes through what was sold and
-	// everything inside it, and for each item once: evidence of trafficking and of fencing by
-	// the item's price, the standing a free dose earns or costs, the tally of dangerous goods.
-	// A drawer's stack is one item to it. The same checks, the game's own, are made again for
-	// every further item of the stack, so that a hundred sold in a drawer count as a hundred.
-	// (Bad water and mislabelled ammunition boxes are checked there too; neither goes in a drawer.)
+	// PlayerStore.PerformOnSoldCheck(item, client). The game checks each sold item once
+	// (trafficking, fencing, free doses, dangerous goods); the same checks are made again here
+	// for every further unit of a drawer's stack.
 	internal static class SoldPatch
 	{
 		static void Postfix(PlayerStore __instance, GameItem __0, StoreClient __1)
@@ -700,11 +664,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// ContrabandHelper.RecursiveInspect(gameItem, contraband, concealed). An inspection lists
-	// what it finds item by item, and the list is what the fine, the lost standing and the
-	// seizure are worked out from: one entry, one item. A drawer's stack that was found is
-	// entered once for every item in it. The seizure destroys each entry, and destroying the
-	// stored item uses up one of them (DestroyPatch): so all of them go, as loose ones would.
+	// ContrabandHelper.RecursiveInspect(gameItem, contraband, concealed). The list it fills is
+	// what fines and the seizure are worked out from, one entry per item: a found stack is
+	// entered once per unit, and each entry's Destroy uses up one (DestroyPatch).
 	internal static class InspectedPatch
 	{
 		static void Postfix(GameItem __0, List<GameItem> __1)
@@ -719,24 +681,15 @@ namespace ItemDrawer
 		}
 	}
 
-	// The cartel's weekly collection (the choice in StoreClientListCartel.CreateCartelHandlerWeekly
-	// that hands the dust over). It takes the items lying on the two counters, and for each one
-	// that is dream dust: counts it, reads its purity, and later destroys it. No dust at all
-	// ends the game. Dust in a drawer on the counter is none to it: it sees the drawer.
-	//
-	// So for that one reading of the counters, what a drawer there holds is entered once for
-	// every item in it (CountersPatch). The game's own code does the rest: the count and the
-	// average purity come out per item, and each entry's Destroy uses up one of the stack
-	// (DestroyPatch), so all of it is collected, as loose dust would be.
-	//
-	// Only for that reading: other mods read the counters too and count a stack by its amount.
-	// The mark is put up when the choice is made and taken down by the first reading.
+	// The cartel's weekly collection: the choice in StoreClientListCartel.CreateCartelHandlerWeekly
+	// counts the dream dust lying on the counters (none ends the game) and later destroys it.
+	// For that one reading of the counters a drawer's stack is entered once per unit
+	// (CountersPatch). One-shot: other mods read the counters too and count a stack by its amount.
 	internal static class HandoverPatch
 	{
 		internal static bool reading;
 
-		// The choice is a nameless method of the game; it is found as the one, among those
-		// CreateCartelHandlerWeekly refers to, that reads the counters.
+		// The choice is a nameless method: the one CreateCartelHandlerWeekly refers to that reads the counters.
 		internal static MethodBase Target()
 		{
 			MethodInfo counters = AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems));
@@ -778,8 +731,7 @@ namespace ItemDrawer
 				int lying = __result.Count;
 				for (int at = 0; at < lying; at++)
 				{
-					Box box = Drawer.Of(__result[at]);
-					GameItem stored = box != null ? Drawer.Stored(box) : null;
+					GameItem stored = Drawer.StoredIn(__result[at]);
 					if (stored == null) continue;
 					for (int unit = stored.unitCount; unit > 0; unit--) __result.Add(stored);
 				}
@@ -840,12 +792,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// ExchangeBarter.GetRequiredItems. A black market trade asks for a number of items and
-	// looks through what was handed over for one item per item asked. A stack in a drawer is
-	// one item to it, however many it holds. With a drawer handed over, the same search is
-	// done here with a stack standing for as many items as it has units: it is listed once
-	// for each one used, and the game, which then destroys every listed item, uses up one
-	// unit each time (see DestroyPatch). Without a drawer the game's own search runs.
+	// ExchangeBarter.GetRequiredItems. A trade looks for one item per item asked. With a
+	// drawer handed over the search is done here, a stack standing for as many items as it
+	// has units: listed once per unit used, and the game's Destroy of each uses up one.
 	internal static class ExchangePatch
 	{
 		static bool Prefix(ExchangeBarter __instance, ref List<GameItem> __result)
@@ -902,9 +851,8 @@ namespace ItemDrawer
 		static bool again;
 		static int passing;
 
-		// First: a delivery to a drawer's grid (what a hopper or a farm's overflow does; the
-		// player's drops address the drawer item instead) is offered to where the drawer sends
-		// on to. See Hoppers.Onward.
+		// First: a delivery to a drawer's grid (a hopper, a farm's overflow) is offered to where
+		// the drawer sends on to (Hoppers.Onward).
 		static bool Prefix(GraphNodeStorage __0, GameItem __1, ref int __2, ref int __result, out int __state)
 		{
 			__state = 0;
@@ -967,9 +915,8 @@ namespace ItemDrawer
 		}
 	}
 
-	// HopperHelper.Link(intake, outlet) and HopperHelper.Unlink(intake). The mod keeps what each
-	// drawer is linked to (see Hoppers); a link made or removed anywhere makes those answers
-	// stale, and a drawer that lost its last link may have no reason to stay.
+	// HopperHelper.Link(intake, outlet) and HopperHelper.Unlink(intake). Links are cached per
+	// drawer (Hoppers); a drawer that lost its last link may have no reason to stay.
 	internal static class LinkPatch
 	{
 		// __state: the outlet this intake was linked to before, which may be a drawer's.
@@ -996,11 +943,8 @@ namespace ItemDrawer
 	// The settings window
 	// ------------------------------------------------------------------------------
 	//
-	// The game shows a setting's label through a function, so that follows the language. A
-	// section's name and a setting's choices it shows as the text they were defined with, and
-	// a choice is also stored as that text. So both are defined in English, stay that way in
-	// the settings file, and are swapped for the player's language at the moment the game
-	// puts them on the screen, while it builds this mod's window.
+	// Section names and choices are defined and stored in English, and swapped for the
+	// player's language while the game builds this mod's window.
 
 	// ModConfigWindow.Open(mod).
 	internal static class SettingsPatch
