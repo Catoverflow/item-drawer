@@ -145,6 +145,7 @@ namespace ItemDrawer
 		public static void Run()
 		{
 			active = Options.Join;
+			Routes.Forget();
 			if (released.Count > 0) released.Clear();
 			if (arrived.Count == 0) return;
 			GameItem[] items = arrived.ToArray();
@@ -208,6 +209,7 @@ namespace ItemDrawer
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
 			if (grid == null || Drawer.Of(grid) != null) return;
+			if (Routes.Taken(grid, item)) return;
 			if (Drawer.IsDrawer(item))
 			{
 				Merge(item, grid);
@@ -298,7 +300,7 @@ namespace ItemDrawer
 				// Taken in here it has no parent, and MaterialCompactorHelper.TakeOneOut and Pen's chem
 				// batch then count it as not placed and duplicate it. Harvests check the result.
 				if (incoming.parentInventory == null && !PlantHarvest.isHarvesting) return false;
-				return Drawer.Fits(box, incoming);
+				return Drawer.Fits(box, incoming) && !Routes.Taken(box.drawer.parentInventory, incoming);
 			}
 			catch (Exception e)
 			{

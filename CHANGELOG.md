@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The automatic settings now leave items to intake hoppers: in a container with a connected intake hopper, an item that the hopper's filter would send on is neither added to a drawer nor made into one, and the hopper moves it as usual.
 - **Test feature**: new setting **beta: extend stacking range** (off). 3D prints that differ only in the materials their print used share a drawer, and each comes out with its own record.
 - **Fix**: an Alt or Shift drag of a drawer dropped on a loose item of the same kind now makes a drawer of both there; before, nothing happened.
 - **Fix**: taking one item out of a packed material (and a few mod recipes) no longer duplicates it when a drawer is next to it. Such new items land next to the drawer and join it a moment later.
