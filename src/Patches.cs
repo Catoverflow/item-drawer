@@ -307,9 +307,10 @@ namespace ItemDrawer
 	// One item dropped on another (see Gestures)
 	// ------------------------------------------------------------------------------
 
-	// GameItem.MayTarget(targetItem).
+	// GameItem.MayTarget(targetItem). Last, so a use another mod offers for the drop wins.
 	internal static class MayTargetPatch
 	{
+		[HarmonyPriority(Priority.Last)]
 		static void Postfix(GameItem __instance, GameItem __0, ref bool __result)
 		{
 			try
@@ -328,9 +329,10 @@ namespace ItemDrawer
 		}
 	}
 
-	// GameItem.CanTarget(targetItem).
+	// GameItem.CanTarget(targetItem). Last, as MayTargetPatch.
 	internal static class CanTargetPatch
 	{
+		[HarmonyPriority(Priority.Last)]
 		static void Postfix(GameItem __instance, GameItem __0, ref bool __result)
 		{
 			try
