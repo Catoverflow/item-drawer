@@ -84,7 +84,7 @@ Subscribe on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedet
 
 ## Build
 
-Needs Mono's C# compiler (`csc` or `mcs`) and the game installed.
+Needs Mono's `csc` (not `mcs`, which stops at C# 7.2) and the game installed.
 
 ```sh
 ./build.sh            # builds into dist/ItemDrawer

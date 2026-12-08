@@ -33,11 +33,7 @@ namespace ItemDrawer
 				ContainerHelper.CreateContainerTooltip(builder, box.drawer);
 				return builder;
 			}
-			catch (Exception e)
-			{
-				Mod.Fail("tooltip", e);
-				return null;
-			}
+			catch (Exception e) { Mod.Fail("tooltip", e); return null; }
 		}
 
 		// The hook every tooltip passes through: the drawer's own tooltip gets the lines when it
@@ -57,10 +53,7 @@ namespace ItemDrawer
 				if (basic != null && Drawer.Stored(box) != null) return;
 				Lines(builder, box);
 			}
-			catch (Exception e)
-			{
-				Mod.Fail("tooltip lines", e);
-			}
+			catch (Exception e) { Mod.Fail("tooltip lines", e); }
 		}
 
 		// The count is on the drawer's picture. Here: what all of it is worth (the item's own
@@ -68,7 +61,7 @@ namespace ItemDrawer
 		static void Lines(RichTextBuilder builder, Box box)
 		{
 			List<string> lines = new List<string>();
-			if (Drawer.frozen) lines.Add(Mod.Text("drawer_frozen"));
+			if (!Drawer.enabled) lines.Add(Mod.Text("drawer_frozen"));
 			if (box.count > 1 && Drawer.enabled) lines.Add(Mod.Text("drawer_total", box.drawer.GetCurrentValue(false, true, true, false, 0L)));
 			GameItem outlet = Hoppers.Target(box);
 			if (outlet != null) lines.Add(Link(box.intake, outlet.GetDisplayName(true)));

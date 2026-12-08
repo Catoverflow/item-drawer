@@ -7,13 +7,10 @@ namespace ItemDrawer
 	// dragged out, Unload from the menu.
 	internal static class Gestures
 	{
-		// ------------------------------------------------------------------------------
-		// One item dropped on another
-		// ------------------------------------------------------------------------------
-		//
+		// ---- One item dropped on another ----
 		// The game asks whether the dragged item may be used on the one under it (MayTarget,
 		// then CanTarget) and, at the drop, uses it (Target). Where the game says no, the mod
-		// may say yes for one of five things: Pairs, Merges, Absorbs, Feeds, Hoppers.Links.
+		// may say yes for one of five things: Pairs, Merges, Absorbs, Fed, Hoppers.Links.
 
 		// Two loose identical items: they become a drawer.
 		public static bool Pairs(GameItem source, GameItem target)
@@ -55,15 +52,8 @@ namespace ItemDrawer
 			return box != null && target.unitCount == 1 && Drawer.Fits(box, target);
 		}
 
-		// A drawer dropped on something that takes what is in it but not the drawer: a stack of
-		// seeds on a hydroponics bay, of fillerweed on a blender. As much as fits goes in.
-		public static bool Feeds(GameItem source, GameItem target)
-		{
-			return Fed(source, target) != null;
-		}
-
-		// Where such a drop unloads into: the item dropped on or, when the drop landed on
-		// something that already lies in a machine's or container's open grid, that grid.
+		// A drawer dropped on something that takes what is in it but not the drawer (seeds on a
+		// hydroponics bay): what it unloads into, the item or the machine's open grid it lies in.
 		static GraphNodeStorage Fed(GameItem source, GameItem target)
 		{
 			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return null;
@@ -100,7 +90,7 @@ namespace ItemDrawer
 		{
 			// Feed first: a drawer dropped on an item of its kind that lies in a machine fills
 			// the machine and does not take the item out of it.
-			if (Feeds(source, target)) return Deed.Feed;
+			if (Fed(source, target) != null) return Deed.Feed;
 			if (Absorbs(source, target)) return Deed.Absorb;
 			if (Hoppers.Links(source, target)) return Deed.Link;
 			if (Merges(source, target)) return Deed.Merge;
@@ -220,10 +210,7 @@ namespace ItemDrawer
 			return box;
 		}
 
-		// ------------------------------------------------------------------------------
-		// Part of a stack
-		// ------------------------------------------------------------------------------
-		//
+		// ---- Part of a stack ----
 		// The game's keys choose how much of a stack is dragged: Alt one, Shift half. Dropped on
 		// a grid the game would set down one unit whatever was dragged, so the drop is the mod's
 		// (Drop). With "Alt and Shift on the drawer" the keys also work on a drawer itself:
@@ -261,16 +248,11 @@ namespace ItemDrawer
 			if (count < 1) return;
 			if (onItem != null && onItem != dragged)
 			{
-				// Whatever takes the item: a machine, a container, another drawer of the kind.
-				if (GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored)) GraphUtils.TryAcceptAll(onItem, stored, count);
-				else
-				{
-					// On something that lies in a machine's open grid: into that grid.
-					GameInventory around = GridOf(dragged, stored, onItem);
-					if (around != null) GraphUtils.TryAcceptAll(around, stored, count);
-					// On a loose item of the kind: a drawer of both at its place, as two loose items make.
-					else PairPart(stored, count, onItem);
-				}
+				// Whatever takes the item (a machine, a container, a drawer of the kind), or the machine's open grid it lies in.
+				GraphNodeStorage into = GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored) ? onItem : (GraphNodeStorage)GridOf(dragged, stored, onItem);
+				if (into != null) GraphUtils.TryAcceptAll(into, stored, count);
+				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
+				else PairPart(stored, count, onItem);
 				return;
 			}
 			GameGridInventory grid = onInventory as GameGridInventory;
@@ -280,8 +262,9 @@ namespace ItemDrawer
 				Drop(stored as GameItemElement, count, grid, dragged);
 				return;
 			}
-			SlotMarker slot = grid.TryInventorySlot(stored, 1, dragged.GetFakeRotatorCenteredPosition(), dragged.tempShape, stored.modifiedState);
-			if (slot != null && slot.IsValid()) slot.TryAcceptOnce(1);
+			// One unit, or into a drawer's window as many as were dragged.
+			SlotMarker slot = grid.TryInventorySlot(stored, count, dragged.GetFakeRotatorCenteredPosition(), dragged.tempShape, stored.modifiedState);
+			if (slot != null && slot.IsValid()) slot.TryAcceptOnce(count);
 		}
 
 		// Several units of a stored stack dropped on a grid. True if the drop was dealt with
@@ -328,10 +311,7 @@ namespace ItemDrawer
 			return true;
 		}
 
-		// ------------------------------------------------------------------------------
-		// Unload
-		// ------------------------------------------------------------------------------
-
+		// ---- Unload ----
 		// The game's Unload, called for each item in the drawer's window. The contents go out
 		// into the place the drawer lies in, and a drawer the player has emptied this way goes
 		// too, links and all (one that a hopper drains stays). An empty one has only its

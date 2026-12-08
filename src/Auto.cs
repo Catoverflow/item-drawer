@@ -31,7 +31,7 @@ namespace ItemDrawer
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
-			// Not explained anywhere, and named the same in every language (see Pile.Throw).
+			// Not explained anywhere, and named the same in every language (see Thrown).
 			egg = config.Define("Egg", false, "Appearance", () => "I am ERROR");
 			Carry(config);
 			frame.OnChanged += _ => Drawer.Redraw();
@@ -62,20 +62,13 @@ namespace ItemDrawer
 		}
 
 		// A stored choice in the player's language.
+		static readonly Dictionary<string, string> shown = new Dictionary<string, string> { { BOX, "opt_box" }, { FLAT, "opt_flat" }, { CORNERS, "opt_corners" },
+			{ NONE, "opt_none" }, { LIGHT, "opt_light" }, { DARK, "opt_dark" }, { INVERTED, "opt_inverted" }, { MAX, "opt_max" } };
+
 		public static string Shown(string choice)
 		{
-			switch (choice)
-			{
-				case BOX: return Mod.Text("opt_box");
-				case FLAT: return Mod.Text("opt_flat");
-				case CORNERS: return Mod.Text("opt_corners");
-				case NONE: return Mod.Text("opt_none");
-				case LIGHT: return Mod.Text("opt_light");
-				case DARK: return Mod.Text("opt_dark");
-				case INVERTED: return Mod.Text("opt_inverted");
-				case MAX: return Mod.Text("opt_max");
-				default: return choice;
-			}
+			string key;
+			return choice != null && shown.TryGetValue(choice, out key) ? Mod.Text(key) : choice;
 		}
 
 		// A section's name in the player's language.
@@ -109,7 +102,7 @@ namespace ItemDrawer
 		// Copies of the item show behind it.
 		public static bool Ghost { get { return ghost == null || ghost.Value; } }
 
-		// The item and its copies lie as if thrown in (see Pile.Throw).
+		// The item and its copies lie as if thrown in (see Thrown).
 		public static bool Egg { get { return egg != null && egg.Value; } }
 
 		// Alt and Shift work on a drawer itself, without opening it.
@@ -144,8 +137,7 @@ namespace ItemDrawer
 		public static void Arrived(GameGridInventory grid, GameItem item)
 		{
 			if (!active || running || !Drawer.enabled || item == null || item.unitCount != 1) return;
-			if (Drawer.Of(grid) != null || HopperHelper.IsHopper(item)) return;
-			if (released.Contains(item)) return;
+			if (Drawer.Of(grid) != null || HopperHelper.IsHopper(item) || released.Contains(item)) return;
 			arrived.Add(item);
 		}
 
@@ -153,16 +145,10 @@ namespace ItemDrawer
 		public static void Run()
 		{
 			active = Options.Join;
-			if (arrived.Count == 0)
-			{
-				if (released.Count > 0) released.Clear();
-				return;
-			}
+			if (released.Count > 0) released.Clear();
+			if (arrived.Count == 0) return;
 			GameItem[] items = arrived.ToArray();
 			arrived.Clear();
-			released.Clear();
-			loose.Clear();
-			drawers.Clear();
 			running = true;
 			try
 			{

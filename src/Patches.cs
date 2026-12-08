@@ -82,7 +82,7 @@ namespace ItemDrawer
 			Soft("counters", "the cartel counting what is in a drawer on the counter", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems)), typeof(CountersPatch), "Postfix");
 
 			// The settings window in the player's language.
-			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Postfix");
+			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Finalizer");
 			Soft("settings header", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddHeader)), typeof(SettingsHeaderPatch), "Prefix");
 			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
 		}
@@ -117,10 +117,7 @@ namespace ItemDrawer
 					with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
 					applied.Add(entry.key);
 				}
-				catch (Exception e)
-				{
-					entry.error = e.GetBaseException().Message;
-				}
+				catch (Exception e) { entry.error = e.GetBaseException().Message; }
 			}
 			return entries;
 		}
@@ -151,23 +148,14 @@ namespace ItemDrawer
 
 		public static void Off()
 		{
-			try
-			{
-				if (harmony != null) harmony.UnpatchAll(ID);
-			}
-			catch (Exception e)
-			{
-				Mod.log.Error("unpatch: " + e);
-			}
+			try { if (harmony != null) harmony.UnpatchAll(ID); }
+			catch (Exception e) { Mod.log.Error("unpatch: " + e); }
 			harmony = null;
 			applied.Clear();
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// Stacking
-	// ------------------------------------------------------------------------------
-
+	// ---- Stacking ----
 	// GameItem.MayStack(otherItem). An item fits on the stack in a drawer when it is identical to it.
 	internal static class StackPatch
 	{
@@ -175,14 +163,11 @@ namespace ItemDrawer
 		{
 			try
 			{
-				GameItem otherItem = __0;
-				if (__result || otherItem == null || __instance == otherItem) return;
-				if (__instance.identifier != otherItem.identifier) return;
-				GameItem stored = Drawer.Holding(__instance) != null ? __instance : (Drawer.Holding(otherItem) != null ? otherItem : null);
-				if (stored == null) return;
-				GameItem other = stored == __instance ? otherItem : __instance;
-				if (Drawer.Holding(other) == null && !Identity.Storable(other)) return;
-				__result = Identity.Same(stored, other);
+				if (__result || __0 == null || __instance == __0 || __instance.identifier != __0.identifier) return;
+				bool mine = Drawer.Holding(__instance) != null, theirs = Drawer.Holding(__0) != null;
+				// The stored one comes first; one that is not in a drawer yet must be storable.
+				if ((!mine && !theirs) || (!(mine && theirs) && !Identity.Storable(mine ? __0 : __instance))) return;
+				__result = mine ? Identity.Same(__instance, __0) : Identity.Same(__0, __instance);
 			}
 			catch (Exception e) { Mod.Fail("stack", e); }
 		}
@@ -241,8 +226,7 @@ namespace ItemDrawer
 			try
 			{
 				if (__0 == null) return;
-				Box from = Drawer.Holding(__0);
-				__state = new Move { from = from, paid = (long)Bought.Of(__0) * (__2 == -1 ? __0.unitCount : __2), units = Units.Stacking(__0, __1, __2) };
+				__state = new Move { from = Drawer.Holding(__0), paid = (long)Bought.Of(__0) * (__2 == -1 ? __0.unitCount : __2), units = Units.Stacking(__0, __1, __2) };
 			}
 			catch (Exception e) { Mod.Fail("spent", e); }
 		}
@@ -316,10 +300,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// One item dropped on another (see Gestures)
-	// ------------------------------------------------------------------------------
-
+	// ---- One item dropped on another (see Gestures) ----
 	// GameItem.MayTarget(targetItem). Last, so a use another mod offers for the drop wins.
 	internal static class MayTargetPatch
 	{
@@ -328,15 +309,10 @@ namespace ItemDrawer
 		{
 			try
 			{
-				if (Drawer.Inert(__instance) || Drawer.Inert(__0))
-				{
-					Gestures.Ask(null, null, false);
-					__result = false;
-					return;
-				}
-				bool yes = !__result && Gestures.Wants(__instance, __0);
+				bool inert = Drawer.Inert(__instance) || Drawer.Inert(__0);
+				bool yes = !inert && !__result && Gestures.Wants(__instance, __0);
 				Gestures.Ask(__instance, __0, yes);
-				if (yes) __result = true;
+				if (inert || yes) __result = yes;
 			}
 			catch (Exception e) { Mod.Fail("may target", e); }
 		}
@@ -390,10 +366,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// Part of a stack on the mouse (see Gestures)
-	// ------------------------------------------------------------------------------
-
+	// ---- Part of a stack on the mouse (see Gestures) ----
 	// ItemMouseDragHandler.EndDrag(cancelled). Setting the dragged amount to nothing leaves the
 	// game's own drop with nothing to place.
 	internal static class DropPatch
@@ -407,35 +380,19 @@ namespace ItemDrawer
 				bool cancelled = __0;
 				__state = Drawer.Inert(___currentItem) ? Drawer.Holding(___currentItem) : null;
 				// An Alt or Shift drag of a drawer: part of its contents goes, the drawer does not.
-				if (Gestures.partialOf != null)
+				bool partial = Gestures.partialOf != null && Gestures.partialOf == ___currentItem;
+				Gestures.partialOf = null;
+				if (partial)
 				{
-					bool mine = Gestures.partialOf == ___currentItem;
-					try
-					{
-						if (mine) Gestures.Dropped(___currentItem, ___lastItem, ___lastInventory, cancelled);
-					}
-					finally
-					{
-						Gestures.partialOf = null;
-					}
-					if (mine)
-					{
-						___currentRemove = 0;
-						___lastItem = null;
-						___lastInventory = null;
-						return;
-					}
-				}
-				if (cancelled || ___lastItem != null || ___lastInventory == null) return;
-				if (!GeneralHelper.MayPlayerInsertInto(___lastInventory)) return;
-				// A drawer dropped on a grid that takes its contents but not the drawer.
-				if (Drawer.IsDrawer(___currentItem))
-				{
-					if (Gestures.Feed(___currentItem, ___lastInventory)) ___currentRemove = 0;
+					Gestures.Dropped(___currentItem, ___lastItem, ___lastInventory, cancelled);
+					___currentRemove = 0;
+					___lastItem = null;
+					___lastInventory = null;
 					return;
 				}
-				if (___currentRemove < 2) return;
-				if (Gestures.Drop(___currentItem, ___currentRemove, ___lastInventory)) ___currentRemove = 0;
+				if (cancelled || ___lastItem != null || ___lastInventory == null || !GeneralHelper.MayPlayerInsertInto(___lastInventory)) return;
+				// A drawer on a grid that takes its contents but not the drawer; or several stored units.
+				if (Drawer.IsDrawer(___currentItem) ? Gestures.Feed(___currentItem, ___lastInventory) : Gestures.Drop(___currentItem, ___currentRemove, ___lastInventory)) ___currentRemove = 0;
 			}
 			catch (Exception e) { Mod.Fail("drop", e); }
 		}
@@ -495,10 +452,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// Looks
-	// ------------------------------------------------------------------------------
-
+	// ---- Looks ----
 	// GameItemElement.GetTooltipBasic. While its tooltip is built the stack counts as one
 	// item, so every line (the game's, other mods') is about one; the drawer adds the total.
 	internal static class TooltipPatch
@@ -539,17 +493,14 @@ namespace ItemDrawer
 				UnityEngine.Sprite own = __result;
 				box.pictureOwn = own;
 				box.pictureOf = shown;
-				GameItemElement held = shown as GameItemElement;
-				if (held != null)
+				if (!sought)
 				{
-					if (!sought)
-					{
-						sought = true;
-						ask = (Func<GameItemElement, UnityEngine.Sprite>)Delegate.CreateDelegate(typeof(Func<GameItemElement, UnityEngine.Sprite>), AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"));
-					}
-					UnityEngine.Sprite theirs = ask != null ? ask(held) : null;
-					if (theirs != null) __result = theirs;
+					sought = true;
+					ask = (Func<GameItemElement, UnityEngine.Sprite>)Delegate.CreateDelegate(typeof(Func<GameItemElement, UnityEngine.Sprite>), AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"));
 				}
+				GameItemElement held = shown as GameItemElement;
+				UnityEngine.Sprite theirs = held != null && ask != null ? ask(held) : null;
+				if (theirs != null) __result = theirs;
 				// "I am ERROR": that picture, thrown in a heap (see Thrown).
 				UnityEngine.Sprite heap = Thrown.Of(box, __instance, __result, own);
 				if (heap != null) __result = heap;
@@ -575,10 +526,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// Selling and showing
-	// ------------------------------------------------------------------------------
-
+	// ---- Selling and showing ----
 	// StoreClient.IsClientBuyingThisItem(gameItem, ignoreContents). A customer takes a drawer
 	// exactly when they would take what is in it.
 	internal static class BuyingPatch
@@ -828,8 +776,7 @@ namespace ItemDrawer
 					{
 						// A drawer's own hoppers are not on offer.
 						if (HopperHelper.IsHopper(item) && Drawer.Holding(item) != null) continue;
-						int taken;
-						used.TryGetValue(item, out taken);
+						used.TryGetValue(item, out int taken);
 						if (taken >= (Drawer.Inert(item) ? item.unitCount : 1) || !condition.IsItemValid(item)) continue;
 						found.Add(item);
 						used[item] = taken + 1;
@@ -843,10 +790,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// Moving items
-	// ------------------------------------------------------------------------------
-
+	// ---- Moving items ----
 	// GameGridInventory.UncheckedAccept(item). Every item set down in a grid, for the two
 	// automatic settings.
 	internal static class ArrivedPatch
@@ -875,33 +819,23 @@ namespace ItemDrawer
 			{
 				GameItem item = __1;
 				if (item == null) return true;
-				if (Drawer.enabled && passing < 4 && __0 is GameInventory)
+				Box box = Drawer.enabled && passing < 4 ? Drawer.Of(__0 as GameInventory) : null;
+				GameInventory onward = box != null && Drawer.Holding(item) != box ? Hoppers.Onward(box, item) : null;
+				if (onward != null)
 				{
-					Box box = Drawer.Of((GameInventory)__0);
-					GameInventory onward = (box != null && Drawer.Holding(item) != box) ? Hoppers.Onward(box, item) : null;
-					if (onward != null)
+					int wanted = __2 < 0 ? item.unitCount : __2;
+					passing++;
+					try
 					{
-						int wanted = __2 < 0 ? item.unitCount : __2;
-						passing++;
-						try
+						Hoppers.Flush(onward);
+						if (wanted > 0 && GraphUtils.CanAccept(onward, item))
 						{
-							Hoppers.Flush(onward);
-							if (wanted > 0 && GraphUtils.CanAccept(onward, item))
-							{
-								int left = GraphUtils.TryAcceptAll(onward, item, wanted);
-								if (left <= 0)
-								{
-									__result = 0;
-									return false;
-								}
-								__2 = left;
-							}
-						}
-						finally
-						{
-							passing--;
+							int left = GraphUtils.TryAcceptAll(onward, item, wanted);
+							if (left <= 0) { __result = 0; return false; }
+							__2 = left;
 						}
 					}
+					finally { passing--; }
 				}
 				__state = __2 < 0 ? item.unitCount : __2;
 			}
@@ -954,10 +888,7 @@ namespace ItemDrawer
 		}
 	}
 
-	// ------------------------------------------------------------------------------
-	// The settings window
-	// ------------------------------------------------------------------------------
-	//
+	// ---- The settings window ----
 	// Section names and choices are defined and stored in English, and swapped for the
 	// player's language while the game builds this mod's window.
 
@@ -972,7 +903,8 @@ namespace ItemDrawer
 			catch (Exception e) { ours = false; Mod.Fail("settings", e); }
 		}
 
-		static void Postfix()
+		// A finalizer: runs also when the window fails to open, which a postfix would not.
+		static void Finalizer()
 		{
 			ours = false;
 		}

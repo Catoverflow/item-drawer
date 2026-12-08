@@ -34,15 +34,11 @@ namespace ItemDrawer
 		// none. own: the drawer's own sprite, which is as large as its cells.
 		public static Sprite Of(Box box, GameItem drawer, Sprite picture, Sprite own)
 		{
-			int things = Options.Egg && picture != null && own != null ? Things(box) : 0;
 			box.heapOf = Options.Egg ? Things(box) : 0;
-			if (things == 0)
-			{
-				Drop(box);
-				return null;
-			}
-			if (box.heap != null && box.heapFrom == picture && box.heapThings == things) return box.heap;
+			int things = picture != null && own != null ? box.heapOf : 0;
+			if (things > 0 && box.heap != null && box.heapFrom == picture && box.heapThings == things) return box.heap;
 			Drop(box);
+			if (things == 0) return null;
 			try
 			{
 				Rect part = picture.rect, cells = own.rect;

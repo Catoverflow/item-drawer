@@ -31,30 +31,24 @@ namespace ItemDrawer
 			return intake.GetTagReadonly(HopperHelper.LINK_INT).GetInt();
 		}
 
-		// ------------------------------------------------------------------------------
-		// The two items
-		// ------------------------------------------------------------------------------
-
+		// ---- The two items ----
 		// The built-in hopper that pairs with this one: an outlet for an intake, an intake for
-		// an outlet. Made now if the drawer has none yet and make is set.
-		static GameItem End(Box box, GameItem other, bool make)
+		// an outlet. Made now if the drawer has none yet.
+		static GameItem End(Box box, GameItem other)
 		{
 			Refresh(box);
 			if (HopperHelper.IsIntake(other))
 			{
-				if (box.outlet == null && make) box.outlet = BuiltIn(box, HopperHelper.OUTLET_ID, 1);
+				if (box.outlet == null) box.outlet = BuiltIn(box, HopperHelper.OUTLET_ID, 1);
 				return box.outlet;
 			}
-			if (HopperHelper.IsOutlet(other))
+			if (!HopperHelper.IsOutlet(other)) return null;
+			if (box.intake == null)
 			{
-				if (box.intake == null && make)
-				{
-					box.intake = BuiltIn(box, HopperHelper.INTAKE_ID, 0);
-					Settings(box.intake);
-				}
-				return box.intake;
+				box.intake = BuiltIn(box, HopperHelper.INTAKE_ID, 0);
+				Settings(box.intake);
 			}
-			return null;
+			return box.intake;
 		}
 
 		static GameItem BuiltIn(Box box, string identifier, int row)
@@ -111,10 +105,7 @@ namespace ItemDrawer
 			if (box.outlet != null && GeneralHelper.GetCustomName(box.outlet) != name) GeneralHelper.SetCustomName(box.outlet, name);
 		}
 
-		// ------------------------------------------------------------------------------
-		// Linking by drop
-		// ------------------------------------------------------------------------------
-
+		// ---- Linking by drop ----
 		// A drawer dropped on a hopper the player placed, or such a hopper dropped on a drawer.
 		public static bool Links(GameItem source, GameItem target)
 		{
@@ -131,7 +122,7 @@ namespace ItemDrawer
 			GameItem drawer = Drawer.IsDrawer(source) ? source : target;
 			GameItem hopper = drawer == source ? target : source;
 			Box box = Drawer.Of(drawer);
-			GameItem own = End(box, hopper, true);
+			GameItem own = End(box, hopper);
 			if (own == null) return;
 			GameItem intake = HopperHelper.IsIntake(hopper) ? hopper : own;
 			GameItem outlet = intake == hopper ? own : hopper;
@@ -150,10 +141,7 @@ namespace ItemDrawer
 			if (hopper != null && HopperHelper.IsHopper(hopper)) Drawer.Recheck(Drawer.Holding(hopper));
 		}
 
-		// ------------------------------------------------------------------------------
-		// What a drawer is linked to
-		// ------------------------------------------------------------------------------
-		//
+		// ---- What a drawer is linked to ----
 		// The game finds the other end of a link by walking every item in the store. The answer
 		// is kept until a link changes, and for two seconds at most.
 
@@ -187,14 +175,10 @@ namespace ItemDrawer
 		// Part of a chain: it sends somewhere, or something sends to it.
 		public static bool Linked(Box box)
 		{
-			if (box.intake != null && !Drawer.Gone(box.intake) && LinkOf(box.intake) != 0) return true;
-			return Feeders(box).Count > 0;
+			return (box.intake != null && !Drawer.Gone(box.intake) && LinkOf(box.intake) != 0) || Feeders(box).Count > 0;
 		}
 
-		// ------------------------------------------------------------------------------
-		// Sending on
-		// ------------------------------------------------------------------------------
-
+		// ---- Sending on ----
 		// Where something arriving at this drawer may go straight on to, or null: the place the
 		// drawer's intake is linked to is offered it first, so that it is not stacked in and
 		// split off again.
@@ -244,16 +228,10 @@ namespace ItemDrawer
 			if (flushBlender != null) flushBlender(to);
 		}
 
+		// Null where the build lacks the method, or it does not bind (CreateDelegate's false).
 		static Func<GameInventory, bool> Flusher(MethodInfo found)
 		{
-			try
-			{
-				return found != null ? (Func<GameInventory, bool>)Delegate.CreateDelegate(typeof(Func<GameInventory, bool>), found) : null;
-			}
-			catch (Exception)
-			{
-				return null;
-			}
+			return found != null ? Delegate.CreateDelegate(typeof(Func<GameInventory, bool>), found, false) as Func<GameInventory, bool> : null;
 		}
 
 		// The drawer got more this frame: its intake runs.

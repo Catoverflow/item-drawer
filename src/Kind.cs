@@ -94,12 +94,12 @@ namespace ItemDrawer
 			StringBuilder to = new StringBuilder();
 			Put(to, "2");
 			Put(to, item.identifier);
-			List<string> names = new List<string>(Identity.Names());
-			Put(to, names.Count.ToString(Identity.plain));
-			foreach (string name in names)
+			List<KeyValuePair<string, string>> values = new List<KeyValuePair<string, string>>(Identity.Values(item));
+			Put(to, values.Count.ToString(Identity.plain));
+			foreach (KeyValuePair<string, string> value in values)
 			{
-				Put(to, name);
-				Put(to, Identity.Read(item, name));
+				Put(to, value.Key);
+				Put(to, value.Value);
 			}
 			int types = item.itemTypes != null ? item.itemTypes.Count : 0;
 			Put(to, types.ToString(Identity.plain));
@@ -135,18 +135,12 @@ namespace ItemDrawer
 			GameItem item = DirectoryMaster.Item(Take(data, ref at));
 			try
 			{
-				if (version == "1")
+				// Version 1 has no field names: the fields of V1, in that order.
+				int fields = version == "1" ? V1.Length : Number(data, ref at);
+				for (int i = 0; i < fields; i++)
 				{
-					foreach (string name in V1) Identity.Write(item, name, Take(data, ref at));
-				}
-				else
-				{
-					int fields = Number(data, ref at);
-					for (int i = 0; i < fields; i++)
-					{
-						string name = Take(data, ref at);
-						Identity.Write(item, name, Take(data, ref at));
-					}
+					string name = version == "1" ? V1[i] : Take(data, ref at);
+					Identity.Write(item, name, Take(data, ref at));
 				}
 				int types = Number(data, ref at);
 				item.itemTypes = new List<string>();

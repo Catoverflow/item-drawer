@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the mod into dist/ItemDrawer against the game's own assemblies.
 # "./build.sh install" also copies it into the game's Mods folder.
-# Needs Mono's C# compiler (csc or mcs). Set GAME_DIR if the game is installed elsewhere.
+# Needs Mono's csc (mcs cannot: it stops at C# 7.2, and the game's generic Enum constraints
+# need 7.3). Set GAME_DIR if the game is installed elsewhere.
 set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -14,7 +15,7 @@ if [ ! -f "$managed/Assembly-CSharp.dll" ]; then
 	exit 1
 fi
 
-if command -v csc >/dev/null 2>&1; then compiler=csc; else compiler=mcs; fi
+if command -v csc >/dev/null 2>&1; then compiler=csc; else echo "Needs csc (Mono's Roslyn compiler); mcs cannot build this mod." >&2; exit 1; fi
 
 rm -rf "$out"
 mkdir -p "$out/Localization"

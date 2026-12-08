@@ -304,9 +304,7 @@ namespace ItemDrawer
 			}
 			TreeNodeRender node = TreeNodeRender.Instantiate().SetParent(middle);
 			node.gameObject.name = "DrawerBackdrop";
-			node.rectTransform.anchorMin = new Vector2(0f, 1f);
-			node.rectTransform.anchorMax = new Vector2(0f, 1f);
-			node.rectTransform.pivot = new Vector2(0f, 1f);
+			node.rectTransform.anchorMin = node.rectTransform.anchorMax = node.rectTransform.pivot = new Vector2(0f, 1f);
 			node.image.sprite = null;
 			node.image.color = color;
 			node.image.raycastTarget = layer == 0;

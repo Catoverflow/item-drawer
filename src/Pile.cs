@@ -32,10 +32,7 @@ namespace ItemDrawer
 			public float noise;     // and out of line across it
 		}
 
-		// ------------------------------------------------------------------------------
-		// The plan
-		// ------------------------------------------------------------------------------
-
+		// ---- The plan ----
 		// room: the picture's rectangle. solid, off: the size of the item in it and where the
 		// item's middle is from the rectangle's middle. px: an art pixel in the rectangle's
 		// units. Without ghost the item is where it is, as large as it is.
@@ -105,10 +102,7 @@ namespace ItemDrawer
 			return hash;
 		}
 
-		// ------------------------------------------------------------------------------
-		// On the game's nodes
-		// ------------------------------------------------------------------------------
-
+		// ---- On the game's nodes ----
 		// What the copies were last laid out for: laid out again only when one of these has
 		// changed. A drawer is redrawn every time it moves.
 		public struct Laid

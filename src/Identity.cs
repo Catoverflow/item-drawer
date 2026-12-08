@@ -32,10 +32,7 @@ namespace ItemDrawer
 	{
 		public static readonly CultureInfo plain = CultureInfo.InvariantCulture;
 
-		// ------------------------------------------------------------------------------
-		// What can be stored
-		// ------------------------------------------------------------------------------
-
+		// ---- What can be stored ----
 		public static bool Storable(GameItem item)
 		{
 			return Refusal(item) == null;
@@ -57,36 +54,23 @@ namespace ItemDrawer
 			return null;
 		}
 
-		// ------------------------------------------------------------------------------
-		// The scalar fields
-		// ------------------------------------------------------------------------------
-
+		// ---- The scalar fields ----
 		sealed class Field
 		{
 			public readonly string name, kind;
 			readonly Func<GameItem, long> number;
-			readonly Action<GameItem, long> setNumber;
 			readonly Func<GameItem, string> text;
-			readonly Action<GameItem, string> setText;
+			// Puts back what Read gave; null for the sprite paths, which go on through SetSprite.
+			public readonly Action<GameItem, string> write;
 
-			public Field(string name, string kind, Func<GameItem, long> get, Action<GameItem, long> set)
+			public Field(string name, string kind, Func<GameItem, long> number, Func<GameItem, string> text, Action<GameItem, string> write)
 			{
 				this.name = name;
 				this.kind = kind;
-				number = get;
-				setNumber = set;
+				this.number = number;
+				this.text = text;
+				this.write = write;
 			}
-
-			public Field(string name, string kind, Func<GameItem, string> get, Action<GameItem, string> set)
-			{
-				this.name = name;
-				this.kind = kind;
-				text = get;
-				setText = set;
-			}
-
-			// Without a setter: part of the item's look, which is put on through SetSprite.
-			public bool Settable { get { return setNumber != null || setText != null; } }
 
 			public bool Equal(GameItem a, GameItem b)
 			{
@@ -102,49 +86,29 @@ namespace ItemDrawer
 			{
 				return number != null ? number(item).ToString(plain) : text(item);
 			}
-
-			public void Write(GameItem item, string value)
-			{
-				if (setNumber != null) setNumber(item, long.Parse(value, plain));
-				else if (setText != null) setText(item, value);
-			}
-
-			public void Copy(GameItem from, GameItem to)
-			{
-				if (setNumber != null) setNumber(to, number(from));
-				else if (setText != null) setText(to, text(from));
-			}
 		}
 
 		static readonly Field[] fields =
 		{
-			new Field("unitValue", "why_value", i => i.unitValue, (i, v) => i.unitValue = v),
-			new Field("unitBaseValue", "why_value", i => i.unitBaseValue, (i, v) => i.unitBaseValue = v),
-			new Field("lateUnitValue", "why_value", i => i.lateUnitValue, (i, v) => i.lateUnitValue = v),
-			new Field("backupUnitValue", "why_value", i => i.backupUnitValue, (i, v) => i.backupUnitValue = v),
-			new Field("name", "why_name", i => i.name, (i, v) => i.name = v),
-			new Field("shortDescription", "why_description", i => i.shortDescription, (i, v) => i.shortDescription = v),
-			new Field("flavorText", "why_description", i => i.flavorText, (i, v) => i.flavorText = v),
-			new Field("spritePath", "why_name", i => i.spritePath, null),
-			new Field("spriteAtlasPath", "why_name", i => i.spriteAtlasPath, null),
+			new Field("unitValue", "why_value", i => i.unitValue, null, (i, v) => i.unitValue = long.Parse(v, plain)),
+			new Field("unitBaseValue", "why_value", i => i.unitBaseValue, null, (i, v) => i.unitBaseValue = long.Parse(v, plain)),
+			new Field("lateUnitValue", "why_value", i => i.lateUnitValue, null, (i, v) => i.lateUnitValue = long.Parse(v, plain)),
+			new Field("backupUnitValue", "why_value", i => i.backupUnitValue, null, (i, v) => i.backupUnitValue = long.Parse(v, plain)),
+			new Field("name", "why_name", null, i => i.name, (i, v) => i.name = v),
+			new Field("shortDescription", "why_description", null, i => i.shortDescription, (i, v) => i.shortDescription = v),
+			new Field("flavorText", "why_description", null, i => i.flavorText, (i, v) => i.flavorText = v),
+			new Field("spritePath", "why_name", null, i => i.spritePath, null),
+			new Field("spriteAtlasPath", "why_name", null, i => i.spriteAtlasPath, null),
 		};
 
-		// For writing an item down and reading it back (see Kind): the fields by name.
-		public static IEnumerable<string> Names()
+		// For writing an item down and reading it back (see Kind): name and value of each field
+		// that can be put back.
+		public static IEnumerable<KeyValuePair<string, string>> Values(GameItem item)
 		{
 			foreach (Field field in fields)
 			{
-				if (field.Settable) yield return field.name;
+				if (field.write != null) yield return new KeyValuePair<string, string>(field.name, field.Read(item));
 			}
-		}
-
-		public static string Read(GameItem item, string name)
-		{
-			foreach (Field field in fields)
-			{
-				if (field.name == name) return field.Read(item);
-			}
-			return null;
 		}
 
 		// A name this version does not know (written by a later one) is skipped.
@@ -152,14 +116,11 @@ namespace ItemDrawer
 		{
 			foreach (Field field in fields)
 			{
-				if (field.name == name) field.Write(item, value);
+				if (field.name == name && field.write != null) field.write(item, value);
 			}
 		}
 
-		// ------------------------------------------------------------------------------
-		// The same, or not
-		// ------------------------------------------------------------------------------
-
+		// ---- The same, or not ----
 		// Shape aside: version 0.1.0 took items out of a drawer with the wrong shape, and such an
 		// item is put right by going back into a drawer of its kind.
 		public static bool Same(GameItem a, GameItem b)
@@ -184,13 +145,11 @@ namespace ItemDrawer
 				string mine = Features(a), other = Features(b);
 				if (mine != other) return new Diff("why_features", "features [" + mine + "] against [" + other + "]", Modifiers(a), Modifiers(b));
 			}
-			if (Count(a.itemTypes) != Count(b.itemTypes)) return new Diff("why_types", "types");
-			if (a.itemTypes != null)
+			int types = Count(a.itemTypes);
+			if (types != Count(b.itemTypes)) return new Diff("why_types", "types");
+			for (int i = 0; i < types; i++)
 			{
-				foreach (string type in a.itemTypes)
-				{
-					if (!b.itemTypes.Contains(type)) return new Diff("why_types", "types");
-				}
+				if (!b.itemTypes.Contains(a.itemTypes[i])) return new Diff("why_types", "types");
 			}
 			return Uncovered(a.state, b.state, false) ?? Uncovered(b.state, a.state, true);
 		}
@@ -208,12 +167,9 @@ namespace ItemDrawer
 			{
 				int number = item.identifier.GetHashCode();
 				foreach (Field field in fields) number = number * 31 + field.Hash(item);
-				int types = Count(item.itemTypes);
-				if (item.itemTypes != null)
-				{
-					foreach (string type in item.itemTypes) types += type.GetHashCode();
-				}
-				number = number * 31 + types;
+				int types = Count(item.itemTypes), hash = types;
+				for (int i = 0; i < types; i++) hash += item.itemTypes[i].GetHashCode();
+				number = number * 31 + hash;
 				int tags = 0;
 				foreach (KeyValuePair<string, TagState> pair in item.state.dict)
 				{
@@ -236,10 +192,7 @@ namespace ItemDrawer
 			}
 		}
 
-		// ------------------------------------------------------------------------------
-		// Tags
-		// ------------------------------------------------------------------------------
-
+		// ---- Tags ----
 		// The first tag of one that says something the other does not, or null.
 		static Diff Uncovered(TagSystem one, TagSystem other, bool swapped)
 		{
@@ -249,11 +202,8 @@ namespace ItemDrawer
 				bool value;
 				if (!Counts(pair.Key, tag, out value)) continue;
 				TagState match;
-				if (!other.dict.TryGetValue(pair.Key, out match) || match == null)
-				{
-					return new Diff("why_tag", "tag " + pair.Key + " (" + Dump(tag) + " against none)", swapped ? null : Short(tag), swapped ? Short(tag) : null, pair.Key);
-				}
-				if ((!value && tag.valueEnabled != match.valueEnabled) || tag.valueInt != match.valueInt || tag.valueLong != match.valueLong
+				other.dict.TryGetValue(pair.Key, out match);
+				if (match == null || (!value && tag.valueEnabled != match.valueEnabled) || tag.valueInt != match.valueInt || tag.valueLong != match.valueLong
 					|| !Close(tag.valueFloat, match.valueFloat) || !Close(tag.valueDouble, match.valueDouble) || tag.valueBool != match.valueBool
 					|| (tag.GetString() ?? "") != (match.GetString() ?? ""))
 				{
@@ -306,6 +256,7 @@ namespace ItemDrawer
 		// A tag in full, for the log.
 		static string Dump(TagState tag)
 		{
+			if (tag == null) return "none";
 			return (tag.valueEnabled ? "on" : "off") + " " + tag.valueInt + " " + tag.valueLong + " " + tag.valueFloat + " " + tag.valueDouble + " " + (tag.valueBool ? "true" : "false") + " '" + tag.GetString() + "'";
 		}
 
@@ -313,6 +264,7 @@ namespace ItemDrawer
 		// is only switched on.
 		static string Short(TagState tag)
 		{
+			if (tag == null) return null;
 			List<string> parts = new List<string>();
 			if (tag.valueInt != 0) parts.Add(tag.valueInt.ToString());
 			if (tag.valueLong != 0L) parts.Add(tag.valueLong.ToString());
@@ -324,10 +276,7 @@ namespace ItemDrawer
 			return string.Join(" ", parts.ToArray());
 		}
 
-		// ------------------------------------------------------------------------------
-		// Price modifiers
-		// ------------------------------------------------------------------------------
-
+		// ---- Price modifiers ----
 		// Which price modifiers are part of what the item is: type Normale or Special (the game
 		// takes the others off again) and stage Innate (Market and Final are the deal's).
 		static bool Lasting(ItemFeature feature)
@@ -408,10 +357,7 @@ namespace ItemDrawer
 			return string.IsNullOrEmpty(shown) ? feature.identifier : shown;
 		}
 
-		// ------------------------------------------------------------------------------
-		// Telling the player and the log
-		// ------------------------------------------------------------------------------
-
+		// ---- Telling the player and the log ----
 		// One line per kind of item and reason, for when a pair that looks identical is refused.
 		static readonly HashSet<string> told = new HashSet<string>();
 
@@ -448,10 +394,7 @@ namespace ItemDrawer
 			return Mod.Text(diff.kind, diff.a ?? none, diff.b ?? none);
 		}
 
-		// ------------------------------------------------------------------------------
-		// Copying
-		// ------------------------------------------------------------------------------
-
+		// ---- Copying ----
 		// A field-for-field copy of an object: the game's modifier class keeps half of itself private.
 		static readonly Func<object, object> shallow = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>), AccessTools.Method(typeof(object), "MemberwiseClone"));
 
@@ -467,7 +410,10 @@ namespace ItemDrawer
 			to.state = state;
 			// An item's own two lists do share their tags, as in the game.
 			to.modifiedState = state.Clone();
-			foreach (Field field in fields) field.Copy(from, to);
+			foreach (Field field in fields)
+			{
+				if (field.write != null) field.write(to, field.Read(from));
+			}
 			to.itemTypes = from.itemTypes != null ? new List<string>(from.itemTypes) : new List<string>();
 			// The modifiers too, each a copy of its own.
 			if (to.itemFeatures == null) to.itemFeatures = new List<ItemFeature>();
@@ -514,10 +460,7 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.log.Error("loaded " + item.identifier + ": " + e); }
 		}
 
-		// ------------------------------------------------------------------------------
-		// Has the game changed under this?
-		// ------------------------------------------------------------------------------
-		//
+		// ---- Has the game changed under this? ----
 		// A field the game adds later is one this mod does not compare: logged at start.
 
 		const string SAVED = "_keys,_values,backupUnitValue,childItemInventoryNode,childItems,flavorText,identifier,itemModifiedShape,itemShape,itemState,itemType,itemTypes,lateUnitValue,name,shortDescription,spriteAtlasPath,spritePath,tempLink,uniqueId,unitBaseValue,unitCount,unitValue,uuid";

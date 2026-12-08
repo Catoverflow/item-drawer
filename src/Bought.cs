@@ -46,12 +46,7 @@ namespace ItemDrawer
 		static void Note(GameItem item, string name, long value, bool wide)
 		{
 			if (value == 0L && !item.state.dict.ContainsKey(name)) return;
-			Identity.SetTag(item, name, tag =>
-			{
-				tag.Enable();
-				if (wide) tag.SetLong(value);
-				else tag.SetInt((int)value);
-			});
+			Identity.SetTag(item, name, tag => { if (wide) tag.Enable().SetLong(value); else tag.Enable().SetInt((int)value); });
 		}
 	}
 }

@@ -54,10 +54,6 @@ namespace ItemDrawer
 		// The mod is on and every patch that stacking depends on is in place.
 		public static bool enabled;
 
-		// The mod is loaded but stacking is not safe (a game update moved something a core
-		// patch needs): drawers keep what they hold and neither take nor give anything.
-		public static bool frozen;
-
 		static readonly ConditionalWeakTable<GameInventory, Box> byGrid = new ConditionalWeakTable<GameInventory, Box>();
 		static readonly ConditionalWeakTable<GameItem, Box> byItem = new ConditionalWeakTable<GameItem, Box>();
 
@@ -125,10 +121,7 @@ namespace ItemDrawer
 			return item == null || (item is GameItemElement && ((GameItemElement)item).IsDestroyed());
 		}
 
-		// ------------------------------------------------------------------------------
-		// The item
-		// ------------------------------------------------------------------------------
-
+		// ---- The item ----
 		public static GameItem Create()
 		{
 			Box box = new Box();
@@ -168,7 +161,7 @@ namespace ItemDrawer
 
 			GameGridInventory grid = box.grid;
 			grid.mayInventoryAddItemFunc += (item, _) => Accepts(box, item);
-			grid.mayInventoryRemoveItemFunc += (item, _) => !frozen;
+			grid.mayInventoryRemoveItemFunc += (item, _) => enabled;
 			// The stack limit lives here: whatever adds to a drawer (a drop, a merge, a hopper, the
 			// automatic settings) moves what there is room for and leaves the rest where it was.
 			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : Options.Cap;
@@ -247,7 +240,8 @@ namespace ItemDrawer
 			if (HopperHelper.IsHopper(item)) Hoppers.Adopt(box, item);
 			else
 			{
-				Fit(box, item);
+				// The grid is exactly the stored item's size.
+				Size(box, item.modifiedShape.globalWidth, item.modifiedShape.globalHeight);
 				if (enabled && !SaveManager.IsDecoding)
 				{
 					Bought.Add(box, (long)Bought.Of(item) * item.unitCount);
@@ -318,12 +312,6 @@ namespace ItemDrawer
 			if (amount < stored.unitCount) return stored.GetSplitItem(amount);
 			stored.parentInventory.Expel(stored);
 			return stored.parentInventory == null ? stored : null;
-		}
-
-		// The grid is exactly the stored item's size.
-		static void Fit(Box box, GameItem item)
-		{
-			Size(box, item.modifiedShape.globalWidth, item.modifiedShape.globalHeight);
 		}
 
 		public static void Size(Box box, int width, int height)
@@ -424,10 +412,7 @@ namespace ItemDrawer
 			}
 		}
 
-		// ------------------------------------------------------------------------------
-		// After the move
-		// ------------------------------------------------------------------------------
-
+		// ---- After the move ----
 		// The game drops what is left of a stacked-away item without destroying it.
 		public static void Spent(GameItem item)
 		{
@@ -439,29 +424,22 @@ namespace ItemDrawer
 		{
 			if (SaveManager.IsDecoding) return;
 			if (enabled) Auto.Run();
-			if (dirty.Count == 0 && spent.Count == 0 && grown.Count == 0) return;
+			// In this order: what settling adds to grown or spent is dealt with in the same frame.
+			Drain(dirty, "settle", box => Settle(box));
+			Drain(grown, "send", box => { if (enabled) Hoppers.Send(box); });
+			Drain(spent, "spent", item => { if (item.unitCount < 1 && item.parentInventory == null && !Gone(item)) item.Destroy(); });
+		}
 
-			Box[] boxes = dirty.ToArray();
-			dirty.Clear();
-			foreach (Box box in boxes)
+		// Works through what is in the list now; what the work adds waits for the next round.
+		static void Drain<T>(List<T> list, string where, Action<T> work)
+		{
+			if (list.Count == 0) return;
+			T[] items = list.ToArray();
+			list.Clear();
+			foreach (T item in items)
 			{
-				try { Settle(box); }
-				catch (Exception e) { Mod.Fail("settle", e); }
-			}
-
-			Box[] fed = grown.ToArray();
-			grown.Clear();
-			foreach (Box box in fed)
-			{
-				try { if (enabled) Hoppers.Send(box); }
-				catch (Exception e) { Mod.Fail("send", e); }
-			}
-
-			GameItem[] leftovers = spent.ToArray();
-			spent.Clear();
-			foreach (GameItem item in leftovers)
-			{
-				if (item.unitCount < 1 && item.parentInventory == null && !Gone(item)) item.Destroy();
+				try { work(item); }
+				catch (Exception e) { Mod.Fail(where, e); }
 			}
 		}
 
