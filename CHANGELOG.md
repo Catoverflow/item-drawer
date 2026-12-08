@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A drawer can be used as its item: drag it onto something the item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
+
 ## 0.9.0
 
 - The automatic settings now leave items to intake hoppers: in a container with a connected intake hopper, an item that the hopper's filter would send on is neither added to a drawer nor made into one, and the hopper moves it as usual.

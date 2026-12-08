@@ -50,6 +50,8 @@ namespace ItemDrawer
 			Core("toggle", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayToggleSlotItem)), typeof(HandsOffPatch), "Postfix");
 			Core("configure", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayConfigureSlotItem)), typeof(HandsOffPatch), "Postfix");
 			Core("select", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(HandsOffPatch), "Postfix");
+			Soft("use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(UsePatch), "Postfix");
+			Soft("can use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanSelectSlotItem)), typeof(CanUsePatch), "Postfix");
 			// One item dropped on another.
 			Core("may target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayTarget)), typeof(MayTargetPatch), "Postfix");
 			Core("can target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanTarget)), typeof(CanTargetPatch), "Postfix");
@@ -284,8 +286,28 @@ namespace ItemDrawer
 	{
 		static void Postfix(GameItem __instance, ref bool __result)
 		{
-			try { if (__result && Drawer.Inert(__instance)) __result = false; }
+			try { if (__result && !Gestures.Loose && Drawer.Inert(__instance)) __result = false; }
 			catch (Exception e) { Mod.Fail("hands off", e); }
+		}
+	}
+
+	// GameItem.MaySelectSlotItem and CanSelectSlotItem: the menu's Use and Equip. A drawer
+	// answers for its item; used on something, it uses one of them (Gestures.Applies).
+	internal static class UsePatch
+	{
+		static void Postfix(GameItem __instance, ref bool __result)
+		{
+			try { if (!__result && !Gestures.Loose && Drawer.IsDrawer(__instance)) __result = Gestures.Usable(__instance, false); }
+			catch (Exception e) { Mod.Fail("use", e); }
+		}
+	}
+
+	internal static class CanUsePatch
+	{
+		static void Postfix(GameItem __instance, ref bool __result)
+		{
+			try { if (!__result && !Gestures.Loose && Drawer.IsDrawer(__instance)) __result = Gestures.Usable(__instance, true); }
+			catch (Exception e) { Mod.Fail("can use", e); }
 		}
 	}
 
@@ -309,6 +331,7 @@ namespace ItemDrawer
 		{
 			try
 			{
+				if (Gestures.Loose) return;
 				bool inert = Drawer.Inert(__instance) || Drawer.Inert(__0);
 				bool yes = !inert && !__result && Gestures.Wants(__instance, __0);
 				Gestures.Ask(__instance, __0, yes);
@@ -326,6 +349,7 @@ namespace ItemDrawer
 		{
 			try
 			{
+				if (Gestures.Loose) return;
 				if (Drawer.Inert(__instance) || Drawer.Inert(__0)) __result = false;
 				else if (!__result && Gestures.Asked(__instance, __0)) __result = true;
 			}

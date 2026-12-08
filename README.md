@@ -20,6 +20,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 - **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and choose Unload to take everything out and remove the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
 - **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
 - **Use**: drag a drawer onto a machine or container that takes its item, or into its open window, and items go in until it is full. This works with other mods' machines too.
+- **Use as the item**: drag a drawer onto something its item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
 Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.

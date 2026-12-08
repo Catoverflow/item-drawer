@@ -10,7 +10,7 @@ namespace ItemDrawer
 		// ---- One item dropped on another ----
 		// The game asks whether the dragged item may be used on the one under it (MayTarget,
 		// then CanTarget) and, at the drop, uses it (Target). Where the game says no, the mod
-		// may say yes for one of five things: Pairs, Merges, Absorbs, Fed, Hoppers.Links.
+		// may say yes for one of six things: Pairs, Merges, Absorbs, Fed, Hoppers.Links, Applies.
 
 		// Two loose identical items: they become a drawer.
 		public static bool Pairs(GameItem source, GameItem target)
@@ -88,10 +88,63 @@ namespace ItemDrawer
 			return Drawer.Gone(stored) || stored.parentInventory != box.grid || stored.unitCount < before;
 		}
 
-		enum Deed { None, Absorb, Feed, Link, Merge, Pair }
+		// A drawer used on something its item can be used on (scrap metal on a toolbox), by a
+		// drop or with the drawer equipped: one item comes out and is used on it, as if dragged
+		// out of the drawer and dropped there.
+		static bool Applies(GameItem source, GameItem target)
+		{
+			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || Drawer.Holding(target) != null) return false;
+			GameItem stored = Drawer.StoredIn(source);
+			if (stored == null) return false;
+			loose++;
+			try { return stored.MayTarget(target) && stored.CanTarget(target); }
+			finally { loose--; }
+		}
+
+		// Whether the drawer may be equipped or used (the menu's Equip and Use): if its item may.
+		public static bool Usable(GameItem drawer, bool can)
+		{
+			GameItem stored = Drawer.enabled ? Drawer.StoredIn(drawer) : null;
+			if (stored == null) return false;
+			loose++;
+			try { return can ? stored.CanSelectSlotItem() : stored.MaySelectSlotItem(); }
+			finally { loose--; }
+		}
+
+		// Above zero while the stored item is asked as if it lay loose: the patches that keep it
+		// out of clicks and uses stay out of the answer.
+		static int loose;
+		public static bool Loose { get { return loose > 0; } }
+
+		// What is left of the item after the use goes back into the drawer, or next to it.
+		static void Apply(GameItem drawer, GameItem target)
+		{
+			GameItem one = Drawer.Take(drawer, 1);
+			if (one == null) return;
+			GameInventory home = drawer.parentInventory;
+			Box box = Drawer.Of(drawer);
+			// What the game does at a drop and at a click with an item equipped.
+			ItemBehaviourManager.current?.Target(one, target);
+			if (!Drawer.Gone(one) && one.MayTarget(target) && one.CanTarget(target)) one.Target(target);
+			if (Left(one) && box != null && !Drawer.Gone(drawer)) GraphUtils.TryAcceptAll(box.grid, one);
+			if (Left(one) && home != null) GraphUtils.TryAcceptAll(home, one);
+			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
+			// Used up by count rather than destroyed: nothing holds it any more.
+			if (!Drawer.Gone(one) && one.parentInventory == null && one.unitCount < 1) one.Destroy();
+		}
+
+		static bool Left(GameItem item)
+		{
+			return !Drawer.Gone(item) && item.parentInventory == null && item.unitCount > 0;
+		}
+
+		enum Deed { None, Absorb, Feed, Link, Merge, Pair, Apply }
 
 		static Deed Which(GameItem source, GameItem target)
 		{
+			// A click with the drawer equipped (or picked to Use) only uses its item: the game's
+			// click calls Target alone, where a drop first puts the item into what it lands on.
+			if (Drawer.IsDrawer(source) && !Dragging()) return Applies(source, target) ? Deed.Apply : Deed.None;
 			// Feed first: a drawer dropped on an item of its kind that lies in a machine fills
 			// the machine and does not take the item out of it.
 			if (Fed(source, target) != null) return Deed.Feed;
@@ -99,7 +152,20 @@ namespace ItemDrawer
 			if (Hoppers.Links(source, target)) return Deed.Link;
 			if (Merges(source, target)) return Deed.Merge;
 			if (Pairs(source, target)) return Deed.Pair;
+			// Last, as the game's drop uses an item only after trying to put it in; a target that
+			// takes the drawer itself gets the drawer.
+			if (!Takes(target, source) && Applies(source, target)) return Deed.Apply;
 			return Deed.None;
+		}
+
+		static bool Dragging()
+		{
+			return ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem;
+		}
+
+		static bool Takes(GameItem target, GameItem item)
+		{
+			return GeneralHelper.MayPlayerInsertInto(target) && target.MayHaveValidInventorySlot(item);
 		}
 
 		public static bool Wants(GameItem source, GameItem target)
@@ -142,6 +208,9 @@ namespace ItemDrawer
 					break;
 				case Deed.Pair:
 					Make(source, target);
+					break;
+				case Deed.Apply:
+					Apply(source, target);
 					break;
 			}
 		}
