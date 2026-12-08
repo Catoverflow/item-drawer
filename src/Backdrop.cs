@@ -11,10 +11,6 @@ namespace ItemDrawer
 	// the box's back frame just under the picture, marks and frames just over it.
 	internal static class Backdrop
 	{
-		// How many pixels a drawer keeps clear along its outline. None: frame and background go
-		// to the edge of the cells, and the frames of two drawers side by side meet.
-		const int EDGE = 0;
-
 		// [0] the frame, [1] the face (clear for no background): the picture's hue at a fixed
 		// brightness. Nearly every grid is close to black, so the frame is nearly white under every
 		// background and the dark face a step lighter than the grids.
@@ -72,13 +68,7 @@ namespace ItemDrawer
 			// A heap is coloured as the picture it was made from.
 			Color[] tint = Colours(Thrown.Shown(box, shown) ? box.heapFrom : shown, box.pictureOwn, Options.Ground);
 			Transform picture = drawer.rotator != null ? drawer.rotator.rectTransform : null;
-			string frame = Options.Frame;
-			if (frame == Options.BOX) Glass(box, middle, shape, size, px, tint, picture, visible);
-			else
-			{
-				Flat(box, middle, shape, size, px, tint, picture, visible, frame == Options.FLAT ? 2 : frame == Options.CORNERS ? 1 : 0);
-				Hide(box.behind, 0);
-			}
+			Frames(box, middle, shape, size, px, tint, picture, visible, Options.Frame);
 			// What the mouse does on a face is passed on as on the picture; the game does the same
 			// for the extra pictures it lays over an item.
 			if (drawer.background != null)
@@ -138,131 +128,81 @@ namespace ItemDrawer
 			return true;
 		}
 
-		// The face in every cell, and over the picture the whole outline (2), its corners (1) or nothing (0).
-		static void Flat(Box box, TreeNodeRender middle, GridShape shape, int size, int px, Color[] tint, Transform picture, bool visible, int frame)
+		// The face in every cell, and over the picture the whole outline (FLAT), its corners (CORNERS), the glass box (BOX) or nothing.
+		static void Frames(Box box, TreeNodeRender middle, GridShape shape, int size, int px, Color[] tint, Transform picture, bool visible, string frame)
 		{
-			int faces = 0, marks = 0, gap = EDGE * px;
-			Color face = tint[1].a > 0f ? tint[1] : unseen;
+			// The glass box's back frame: the front one's colour, fainter, deeper in the larger the drawer.
+			Color front = tint[0], back = new Color(front.r, front.g, front.b, front.a * 0.6f), face = tint[1].a > 0f ? tint[1] : unseen;
+			int depth = Mathf.Min(4, Mathf.Min(shape.maxX - shape.minX, shape.maxY - shape.minY) + 2) * px;
+			int faces = 0, backs = 0, fronts = 0;
 			for (int y = shape.minY; y <= shape.maxY; y++)
 			{
 				for (int x = shape.minX; x <= shape.maxX; x++)
 				{
 					if (!Covers(shape, x, y)) continue;
-					// On the sides where the drawer ends, stay EDGE pixels inside the cell; where
-					// its next cell follows, run through.
 					bool left = !Covers(shape, x - 1, y), right = !Covers(shape, x + 1, y), top = !Covers(shape, x, y - 1), bottom = !Covers(shape, x, y + 1);
 					float cellX = (x - shape.minX) * size, cellY = (y - shape.minY) * size;
-					float insetX = left ? gap : 0, insetY = top ? gap : 0;
-					float width = size - insetX - (right ? gap : 0), height = size - insetY - (bottom ? gap : 0);
-					Place(Node(box.backdrop, middle, faces++, face, picture, 0), cellX + insetX, cellY + insetY, width, height, visible);
-					if (frame == 0) continue;
-					if (frame == 2)
+					Place(Node(box.backdrop, middle, faces++, face, picture, 0), cellX, cellY, size, size, visible);
+					if (frame == Options.FLAT)
 					{
 						// A line a pixel thick along each side where the drawer ends.
-						if (left) Place(Node(box.frame, middle, marks++, tint[0], picture, 2), cellX + gap, cellY + insetY, px, height, visible);
-						if (right) Place(Node(box.frame, middle, marks++, tint[0], picture, 2), cellX + size - gap - px, cellY + insetY, px, height, visible);
-						if (top) Place(Node(box.frame, middle, marks++, tint[0], picture, 2), cellX + insetX, cellY + gap, width, px, visible);
-						if (bottom) Place(Node(box.frame, middle, marks++, tint[0], picture, 2), cellX + insetX, cellY + size - gap - px, width, px, visible);
-						continue;
+						if (left) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX, cellY, px, size, visible);
+						if (right) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - px, cellY, px, size, visible);
+						if (top) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX, cellY, size, px, visible);
+						if (bottom) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX, cellY + size - px, size, px, visible);
 					}
-					if (left && top) Corner(box, middle, ref marks, tint[0], picture, cellX, cellY, size, px, false, false, Run(shape, x, y, 1, 0, 0, -1), Run(shape, x, y, 0, 1, -1, 0), visible);
-					if (right && top) Corner(box, middle, ref marks, tint[0], picture, cellX, cellY, size, px, true, false, Run(shape, x, y, -1, 0, 0, -1), Run(shape, x, y, 0, 1, 1, 0), visible);
-					if (left && bottom) Corner(box, middle, ref marks, tint[0], picture, cellX, cellY, size, px, false, true, Run(shape, x, y, 1, 0, 0, 1), Run(shape, x, y, 0, -1, -1, 0), visible);
-					if (right && bottom) Corner(box, middle, ref marks, tint[0], picture, cellX, cellY, size, px, true, true, Run(shape, x, y, -1, 0, 0, 1), Run(shape, x, y, 0, -1, 1, 0), visible);
+					else if (frame == Options.CORNERS)
+					{
+						if (left && top) Corner(box, middle, ref fronts, front, picture, cellX, cellY, size, px, false, false, Run(shape, x, y, 1, 0, 0, -1), Run(shape, x, y, 0, 1, -1, 0), visible);
+						if (right && top) Corner(box, middle, ref fronts, front, picture, cellX, cellY, size, px, true, false, Run(shape, x, y, -1, 0, 0, -1), Run(shape, x, y, 0, 1, 1, 0), visible);
+						if (left && bottom) Corner(box, middle, ref fronts, front, picture, cellX, cellY, size, px, false, true, Run(shape, x, y, 1, 0, 0, 1), Run(shape, x, y, 0, -1, -1, 0), visible);
+						if (right && bottom) Corner(box, middle, ref fronts, front, picture, cellX, cellY, size, px, true, true, Run(shape, x, y, -1, 0, 0, 1), Run(shape, x, y, 0, -1, 1, 0), visible);
+					}
+					else if (frame == Options.BOX)
+					{
+						// One node per straight stretch of the outline (top, bottom, left, right), from the cell where it starts.
+						for (int side = 0; side < 4; side++)
+						{
+							int dx = side < 2 ? 1 : 0, dy = 1 - dx, ox = side == 2 ? -1 : side == 3 ? 1 : 0, oy = side == 0 ? -1 : side == 1 ? 1 : 0;
+							if (Covers(shape, x + ox, y + oy) || (Covers(shape, x - dx, y - dy) && !Covers(shape, x - dx + ox, y - dy + oy))) continue;
+							int cells = Run(shape, x, y, dx, dy, ox, oy);
+							bool starts = !Covers(shape, x - dx, y - dy), ends = !Covers(shape, x + dx * cells, y + dy * cells);
+							Line(Node(box.behind, middle, backs++, back, picture, 1), cellX, cellY, size, px, dx == 1, ox + oy > 0, cells * size, starts, ends, depth, visible);
+							Line(Node(box.frame, middle, fronts++, front, picture, 2), cellX, cellY, size, px, dx == 1, ox + oy > 0, cells * size, starts, ends, 0, visible);
+						}
+						// The edges running away from the eye: the diagonal between the two frames' corners.
+						for (int step = px; step < depth; step += px)
+						{
+							if (left && top) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + step, cellY + step, px, px, visible);
+							if (right && top) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - px - step, cellY + step, px, px, visible);
+							if (left && bottom) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + step, cellY + size - px - step, px, px, visible);
+							if (right && bottom) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - px - step, cellY + size - px - step, px, px, visible);
+						}
+					}
 				}
 			}
 			Hide(box.backdrop, faces);
-			Hide(box.frame, marks);
-		}
-
-		// The 3D frame: a front frame on the outline over the picture, a smaller back frame behind
-		// it, and a line of pixels joining each corner of the two.
-		static void Glass(Box box, TreeNodeRender middle, GridShape shape, int size, int px, Color[] tint, Transform picture, bool visible)
-		{
-			// The back frame is the same colour as the front one, fainter.
-			Color front = tint[0], back = new Color(tint[0].r, tint[0].g, tint[0].b, tint[0].a * 0.6f);
-			Color face = tint[1].a > 0f ? tint[1] : unseen;
-			// How far in the back frame lies: deeper the larger the drawer.
-			int least = Mathf.Min(shape.maxX - shape.minX, shape.maxY - shape.minY) + 1;
-			int depth = (least <= 1 ? 2 : least == 2 ? 3 : 4) * px;
-			// On a side where the drawer ends, the front frame stays EDGE pixels inside the cell;
-			// the back frame lies depth further in.
-			int near = EDGE * px, far = near + depth;
-			int walls = 0, backs = 0, fronts = 0;
-			for (int y = shape.minY; y <= shape.maxY; y++)
-			{
-				for (int x = shape.minX; x <= shape.maxX; x++)
-				{
-					if (!Covers(shape, x, y)) continue;
-					bool left = !Covers(shape, x - 1, y), right = !Covers(shape, x + 1, y), top = !Covers(shape, x, y - 1), bottom = !Covers(shape, x, y + 1);
-					float cellX = (x - shape.minX) * size, cellY = (y - shape.minY) * size;
-
-					// The background fills the front frame.
-					float insetX = left ? near : 0, insetY = top ? near : 0;
-					Place(Node(box.backdrop, middle, walls++, face, picture, 0), cellX + insetX, cellY + insetY,
-						size - insetX - (right ? near : 0), size - insetY - (bottom ? near : 0), visible);
-
-					// The frames, one node for each straight stretch of the outline: drawn from
-					// the cell where the stretch starts, over as many cells as it runs on.
-					if (top && !(Covers(shape, x - 1, y) && !Covers(shape, x - 1, y - 1)))
-					{
-						int cells = Run(shape, x, y, 1, 0, 0, -1);
-						bool ends = !Covers(shape, x + cells, y);
-						float length = cells * size;
-						Place(Node(box.behind, middle, backs++, back, picture, 1), cellX + (left ? far : 0), cellY + far, length - (left ? far : 0) - (ends ? far : 0), px, visible);
-						Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + (left ? near : 0), cellY + near, length - (left ? near : 0) - (ends ? near : 0), px, visible);
-					}
-					if (bottom && !(Covers(shape, x - 1, y) && !Covers(shape, x - 1, y + 1)))
-					{
-						int cells = Run(shape, x, y, 1, 0, 0, 1);
-						bool ends = !Covers(shape, x + cells, y);
-						float length = cells * size;
-						Place(Node(box.behind, middle, backs++, back, picture, 1), cellX + (left ? far : 0), cellY + size - far - px, length - (left ? far : 0) - (ends ? far : 0), px, visible);
-						Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + (left ? near : 0), cellY + size - near - px, length - (left ? near : 0) - (ends ? near : 0), px, visible);
-					}
-					if (left && !(Covers(shape, x, y - 1) && !Covers(shape, x - 1, y - 1)))
-					{
-						int cells = Run(shape, x, y, 0, 1, -1, 0);
-						bool ends = !Covers(shape, x, y + cells);
-						float length = cells * size;
-						Place(Node(box.behind, middle, backs++, back, picture, 1), cellX + far, cellY + (top ? far : 0), px, length - (top ? far : 0) - (ends ? far : 0), visible);
-						Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + near, cellY + (top ? near : 0), px, length - (top ? near : 0) - (ends ? near : 0), visible);
-					}
-					if (right && !(Covers(shape, x, y - 1) && !Covers(shape, x + 1, y - 1)))
-					{
-						int cells = Run(shape, x, y, 0, 1, 1, 0);
-						bool ends = !Covers(shape, x, y + cells);
-						float length = cells * size;
-						Place(Node(box.behind, middle, backs++, back, picture, 1), cellX + size - far - px, cellY + (top ? far : 0), px, length - (top ? far : 0) - (ends ? far : 0), visible);
-						Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - near - px, cellY + (top ? near : 0), px, length - (top ? near : 0) - (ends ? near : 0), visible);
-					}
-
-					// The edges running away from the eye: the pixels on the diagonal between a
-					// corner of the front frame and the same corner of the back frame.
-					for (int step = px; step < depth; step += px)
-					{
-						if (left && top) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + near + step, cellY + near + step, px, px, visible);
-						if (right && top) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - near - px - step, cellY + near + step, px, px, visible);
-						if (left && bottom) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + near + step, cellY + size - near - px - step, px, px, visible);
-						if (right && bottom) Place(Node(box.frame, middle, fronts++, front, picture, 2), cellX + size - near - px - step, cellY + size - near - px - step, px, px, visible);
-					}
-				}
-			}
-			Hide(box.backdrop, walls);
 			Hide(box.behind, backs);
 			Hide(box.frame, fronts);
 		}
 
+		// A line a pixel thick along a stretch of outline (level: left to right), inset from the outline and from its open ends.
+		static void Line(TreeNodeRender node, float cellX, float cellY, int size, int px, bool level, bool far, float length, bool starts, bool ends, int inset, bool visible)
+		{
+			float from = starts ? inset : 0, run = length - from - (ends ? inset : 0), across = far ? size - inset - px : inset;
+			if (level) Place(node, cellX + from, cellY + across, run, px, visible);
+			else Place(node, cellX + across, cellY + from, px, run, visible);
+		}
+
 		// One corner mark: a line a pixel thick along the top or bottom side and one along the
-		// left or right side, EDGE pixels inside the cell. 3 pixels long on a side of one cell, 5
-		// on two, 7 on three, 9 from there.
+		// left or right side. 3 pixels long on a side of one cell, 5 on two, 7 on three, 9 from there.
 		static void Corner(Box box, TreeNodeRender middle, ref int marks, Color color, Transform picture, float cellX, float cellY, int size, int px,
 			bool right, bool bottom, int across, int along, bool visible)
 		{
-			int wide = Mathf.Min(9, 1 + 2 * across) * px, high = Mathf.Min(9, 1 + 2 * along) * px, gap = EDGE * px;
-			Place(Node(box.frame, middle, marks++, color, picture, 2), right ? cellX + size - gap - wide : cellX + gap, bottom ? cellY + size - gap - px : cellY + gap, wide, px, visible);
+			int wide = Mathf.Min(9, 1 + 2 * across) * px, high = Mathf.Min(9, 1 + 2 * along) * px;
+			Place(Node(box.frame, middle, marks++, color, picture, 2), right ? cellX + size - wide : cellX, bottom ? cellY + size - px : cellY, wide, px, visible);
 			// The upright line starts where the other ends, so that the corner is not drawn twice.
-			Place(Node(box.frame, middle, marks++, color, picture, 2), right ? cellX + size - gap - px : cellX + gap, bottom ? cellY + size - gap - high : cellY + gap + px, px, high - px, visible);
+			Place(Node(box.frame, middle, marks++, color, picture, 2), right ? cellX + size - px : cellX, bottom ? cellY + size - high : cellY + px, px, high - px, visible);
 		}
 
 		// How many cells in a row, from this one in the direction (dx, dy), have their side
