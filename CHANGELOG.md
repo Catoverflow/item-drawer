@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - The automatic settings now leave items to intake hoppers: in a container with a connected intake hopper, an item that the hopper's filter would send on is neither added to a drawer nor made into one, and the hopper moves it as usual.
 - **Test feature**: new setting **beta: extend stacking range** (off). 3D prints that differ only in the materials their print used share a drawer, and each comes out with its own record.
