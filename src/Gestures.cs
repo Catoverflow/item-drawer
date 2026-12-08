@@ -168,26 +168,56 @@ namespace ItemDrawer
 		public static void Make(GameItem source, GameItem target, bool quiet = false)
 		{
 			if (!Pairs(source, target)) return;
+			Box box = Wrap(target, quiet);
+			if (box == null) return;
+			GraphUtils.TryAcceptAll(box.drawer, source);
+			if (!quiet) Sound(target);
+		}
+
+		// Part of a drawer dropped on a loose item of its kind: Make, with that part as the source.
+		static void PairPart(GameItem stored, int count, GameItem target)
+		{
+			if (!Drawer.enabled || target == null || target.unitCount != 1 || stored.identifier != target.identifier) return;
+			if (Drawer.IsDrawer(target) || HopperHelper.IsHopper(target) || Drawer.Holding(target) != null) return;
+			if (!(target.parentInventory is GameGridInventory) || !GeneralHelper.MayPlayerInsertInto(target.parentInventory)) return;
+			string reason = Identity.Refusal(target);
+			if (reason == null)
+			{
+				Diff diff = Identity.Difference(stored, target, true);
+				if (diff == null)
+				{
+					Box box = Wrap(target, false);
+					if (box == null) return;
+					GraphUtils.TryAcceptAll(box.drawer, stored, count);
+					Sound(target);
+					return;
+				}
+				reason = diff.log;
+			}
+			Identity.Tell(target, reason);
+		}
+
+		// A new drawer in the target's place, holding the target; null (target back in place) if not.
+		static Box Wrap(GameItem target, bool quiet)
+		{
 			GameGridInventory home = (GameGridInventory)target.parentInventory;
 			GridShape place = target.modifiedShape.Clone();
 			Box box = Drawer.Around(target, home);
 			if (box == null)
 			{
-				// Put it back where it was.
 				if (target.parentInventory == null)
 				{
 					target.modifiedShape = place;
 					home.UncheckedAccept(target);
 				}
-				return;
+				return null;
 			}
 			box.drawer.modifiedShape = place;
 			// Made by hand: this drawer is where the player wants these items, not something for
 			// the automatic setting to empty into another drawer of the kind a moment later.
 			if (!quiet) Auto.Released(box.drawer);
 			home.UncheckedAccept(box.drawer);
-			GraphUtils.TryAcceptAll(box.drawer, source);
-			if (!quiet) Sound(target);
+			return box;
 		}
 
 		// ------------------------------------------------------------------------------
@@ -238,6 +268,8 @@ namespace ItemDrawer
 					// On something that lies in a machine's open grid: into that grid.
 					GameInventory around = GridOf(dragged, stored, onItem);
 					if (around != null) GraphUtils.TryAcceptAll(around, stored, count);
+					// On a loose item of the kind: a drawer of both at its place, as two loose items make.
+					else PairPart(stored, count, onItem);
 				}
 				return;
 			}
