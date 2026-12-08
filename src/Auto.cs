@@ -303,6 +303,11 @@ namespace ItemDrawer
 			try
 			{
 				if (!active || releasing || incoming == null || !Drawer.enabled || Drawer.Holding(incoming) == box) return false;
+				// TEMPORARY (2026-12-08), to be removed once callers judge a placement by the units
+				// placed: an item just made by code (no parent yet) lands loose and joins next frame.
+				// Taken in here it has no parent, and MaterialCompactorHelper.TakeOneOut and Pen's chem
+				// batch then count it as not placed and duplicate it. Harvests check the result.
+				if (incoming.parentInventory == null && !PlantHarvest.isHarvesting) return false;
 				return Drawer.Fits(box, incoming);
 			}
 			catch (Exception e)
