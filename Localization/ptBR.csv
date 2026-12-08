@@ -41,7 +41,6 @@ drawer_frozen,Congelado: esta versão do jogo requer uma atualização do mod. O
 cfg_variety,Clientes de “Variedade” compram gavetas inteiras
 cfg_variety_tip,Desativado: só compram gavetas com um único item.
 cfg_units,Beta: ampliar o que se guarda junto
-cfg_units_tip,Recurso de teste. Impressões 3D que diferem só no material usado dividem uma gaveta e saem com o próprio registro.
 loose_tip,Criar gavetas automaticamente: Não
 loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada

@@ -41,7 +41,6 @@ drawer_frozen,Eingefroren: Diese Spielversion erfordert ein Mod-Update. Der Inha
 cfg_variety,Kunden mit „Abwechslung“ kaufen ganze Schubladen
 cfg_variety_tip,Aus: Sie kaufen nur Schubladen mit einem einzigen Gegenstand.
 cfg_units,Beta: Aufnahmebereich erweitern
-cfg_units_tip,Testfunktion. 3D-Drucke, die sich nur im verbrauchten Material unterscheiden, teilen sich eine Schublade und kommen mit ihrem eigenen Eintrag wieder heraus.
 loose_tip,Schubladen automatisch anlegen: Aus
 loose_on,{0}: automatisches Anlegen aus
 loose_off,{0}: automatisches Anlegen ein

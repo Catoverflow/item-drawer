@@ -27,7 +27,7 @@ namespace ItemDrawer
 			direct = config.Define("DirectSplit", true, "Drawer", () => Mod.Text("cfg_direct"), () => Mod.Text("cfg_direct_tip"), false);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
-			units = config.Define("Units", false, "Drawer", () => Mod.Text("cfg_units"), () => Mod.Text("cfg_units_tip"), false);
+			units = config.Define("Units", false, "Drawer", () => Mod.Text("cfg_units"));
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));

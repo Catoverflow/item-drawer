@@ -41,7 +41,6 @@ drawer_frozen,동결됨: 이 게임 버전에서는 모드 업데이트가 필�
 cfg_variety,'다양성' 손님이 서랍째로 구매
 cfg_variety_tip,끄면 아이템이 1개인 서랍만 구매합니다.
 cfg_units,베타: 수납 범위 확장
-cfg_units_tip,테스트 기능. 사용한 재료만 다른 3D 프린트 물품을 한 서랍에 넣을 수 있고, 꺼내면 각자의 기록으로 돌아옵니다.
 loose_tip,서랍을 자동 생성하지 않음
 loose_on,{0}: 서랍 자동 생성 끔
 loose_off,{0}: 서랍 자동 생성 켬

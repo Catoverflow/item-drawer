@@ -41,7 +41,6 @@ drawer_frozen,Congelado: esta versión del juego requiere actualizar el mod. El 
 cfg_variety,Los clientes de «Variedad» compran cajones enteros
 cfg_variety_tip,Desactivado: solo compran cajones con un único objeto.
 cfg_units,Beta: ampliar lo que se guarda junto
-cfg_units_tip,Función de prueba. Las impresiones 3D que solo difieren en el material usado comparten cajón y salen con su propio registro.
 loose_tip,Crear cajones automáticamente: No
 loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada

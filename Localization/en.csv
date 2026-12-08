@@ -41,7 +41,6 @@ drawer_frozen,Frozen: this game version needs a mod update. Contents are kept.
 cfg_variety,Variety customers buy whole drawers
 cfg_variety_tip,Off: they only buy drawers with a single item.
 cfg_units,beta: extend stacking range
-cfg_units_tip,Test feature. 3D prints that differ only in the materials used share a drawer, and each comes out with its own record.
 loose_tip,Make drawers automatically: Off
 loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on
