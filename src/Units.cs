@@ -1,14 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace ItemDrawer
 {
-	// TEST FEATURE, setting "Units" (off by default). Items that differ only in TAGS share a
-	// drawer: the stack keeps each unit's values of those tags in a tag of its own (TAG), and a
-	// unit that leaves gets its own values back. The stack's own tags hold the first unit's.
-	// The list travels with the stack, out of the drawer too. Only a stack whose units differ
-	// carries it.
+	// TEST FEATURE, setting "Units" (off by default). Items that differ only in TAGS share a drawer;
+	// a stack whose units differ keeps each unit's values in TAG, which travels with the stack, and
+	// a unit that leaves gets its own values back. The stack's own tags hold the first unit's.
 	internal static class Units
 	{
 		// May differ within a stack: each matters only once the unit is out of the drawer.
@@ -51,13 +48,13 @@ namespace ItemDrawer
 			int moving = amount < 0 ? src.unitCount : Math.Min(amount, src.unitCount);
 			if (moving <= 0) return null;
 			List<string> from = Of(src), into = Of(dst);
-			if (from == null && into == null && Entry(src) == Entry(dst)) return null;
+			// Every stack in the game passes here: nothing is built unless units differ.
+			if (from == null && into == null && (!Options.Units || Alike(src, dst))) return null;
 			if (from == null) from = Alike(src);
 			if (into == null) into = Alike(dst);
 			int keep = from.Count - moving;
-			Plan plan = new Plan { src = src, dst = dst, srcEntries = from.GetRange(0, keep), dstEntries = new List<string>(into) };
-			plan.dstEntries.AddRange(from.GetRange(keep, moving));
-			return plan;
+			into.AddRange(from.GetRange(keep, moving));
+			return new Plan { src = src, dst = dst, srcEntries = from.GetRange(0, keep), dstEntries = into };
 		}
 
 		public static void Stacked(Plan plan)
@@ -67,21 +64,24 @@ namespace ItemDrawer
 			if (plan.src.unitCount > 0 && plan.src.unitCount == plan.srcEntries.Count) Set(plan.src, plan.srcEntries);
 		}
 
-		// After count units came off stack as part (GetSplitItem); entries: the stack's before.
+		// After count units came off stack as part (GetSplitItem), or were used up (part null);
+		// entries: the stack's before.
 		public static void Split(GameItem stack, GameItem part, int count, List<string> entries)
 		{
-			if (entries == null || part == null || part == stack) return;
+			if (entries == null || part == stack) return;
 			int moving = Math.Min(count, entries.Count);
 			int keep = entries.Count - moving;
-			Set(part, entries.GetRange(keep, moving));
+			if (part != null) Set(part, entries.GetRange(keep, moving));
 			Set(stack, entries.GetRange(0, keep));
 		}
 
-		// count units used up: the last ones.
-		public static void Used(GameItem stack, List<string> entries, int count)
+		static bool Alike(GameItem a, GameItem b)
 		{
-			if (entries == null) return;
-			Set(stack, entries.GetRange(0, Math.Max(0, entries.Count - count)));
+			foreach (string name in TAGS)
+			{
+				if (Read(a, name) != Read(b, name)) return false;
+			}
+			return true;
 		}
 
 		static List<string> Alike(GameItem item)
@@ -115,13 +115,12 @@ namespace ItemDrawer
 			for (int i = 0; i < TAGS.Length; i++) Write(item, TAGS[i], i < values.Length ? Uri.UnescapeDataString(values[i]) : "");
 		}
 
-		// Values as the game saves them (the item's own list; the other is refreshed only on a
-		// redraw). Empty for a tag that is missing, off, or zero.
+		// A string tag's value as the game saves it (the item's own list; the other is refreshed only on
+		// a redraw), "" if it has none. TAGS holds string tags only.
 		static string Read(GameItem item, string name)
 		{
 			TagState tag;
 			if (item.state == null || !item.state.dict.TryGetValue(name, out tag) || tag == null) return "";
-			if (name.EndsWith("_INT")) return tag.valueInt == 0 ? "" : tag.valueInt.ToString(Identity.plain);
 			return tag.GetString() ?? "";
 		}
 
@@ -134,13 +133,7 @@ namespace ItemDrawer
 				if (item.modifiedState != null && item.modifiedState != item.state) item.modifiedState.dict.Remove(name);
 				return;
 			}
-			if (name.EndsWith("_INT"))
-			{
-				int number;
-				int.TryParse(value, NumberStyles.Integer, Identity.plain, out number);
-				Identity.SetTag(item, name, tag => tag.Enable().SetInt(number));
-			}
-			else Identity.SetTag(item, name, tag => tag.Enable().SetString(value));
+			Identity.SetTag(item, name, tag => tag.Enable().SetString(value));
 		}
 	}
 }

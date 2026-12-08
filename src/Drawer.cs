@@ -300,7 +300,7 @@ namespace ItemDrawer
 			if (box == null || Gone(box.drawer)) return false;
 			List<string> units = Units.Of(item);
 			item.SetAmount(item.unitCount - 1);
-			Units.Used(item, units, 1);
+			Units.Split(item, null, 1, units);
 			Bought.Add(box, -Bought.Of(item));
 			Changed(box);
 			return true;
