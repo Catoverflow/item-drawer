@@ -298,7 +298,9 @@ namespace ItemDrawer
 			if (item.unitCount < 2 || SaveManager.IsDecoding || HopperHelper.IsHopper(item)) return false;
 			Box box = Holding(item);
 			if (box == null || Gone(box.drawer)) return false;
+			List<string> units = Units.Of(item);
 			item.SetAmount(item.unitCount - 1);
+			Units.Used(item, units, 1);
 			Bought.Add(box, -Bought.Of(item));
 			Changed(box);
 			return true;

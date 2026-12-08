@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Test feature**: new setting **beta: extend stacking range** (off). 3D prints that differ only in the materials their print used share a drawer, and each comes out with its own record.
+- **Fix**: an Alt or Shift drag of a drawer dropped on a loose item of the same kind now makes a drawer of both there; before, nothing happened.
+- **Fix**: taking one item out of a packed material (and a few mod recipes) no longer duplicates it when a drawer is next to it. Such new items land next to the drawer and join it a moment later.
+
 ## 0.8.9
 
 - **Fix**: dropping an item on an identical one now does what another mod offers for that drop (for example Module Stack Upgrade merging two modules) instead of always making a drawer.

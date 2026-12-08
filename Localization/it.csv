@@ -40,6 +40,8 @@ drawer_count,{0} ×{1}
 drawer_frozen,Congelato: questa versione del gioco richiede un aggiornamento della mod. Il contenuto è conservato.
 cfg_variety,I clienti «Varietà» comprano cassetti interi
 cfg_variety_tip,Disattivato: comprano solo cassetti con un unico oggetto.
+cfg_units,Beta: ampliare ciò che si ripone insieme
+cfg_units_tip,Funzione di prova. Le stampe 3D che differiscono solo nel materiale usato condividono un cassetto ed escono con il proprio registro.
 loose_tip,Crea cassetti automaticamente: No
 loose_on,{0}: creazione automatica disattivata
 loose_off,{0}: creazione automatica attivata

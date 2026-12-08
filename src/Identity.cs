@@ -264,11 +264,11 @@ namespace ItemDrawer
 		}
 
 		// Whether a tag takes part in telling items apart, and whether it is one read for its
-		// value. What an item was bought for is no difference (see Bought).
+		// value. What an item was bought for is no difference (see Bought), nor what Units keeps per unit.
 		public static bool Counts(string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG) return false;
+			if (tag == null || name == Bought.TAG || ItemDrawer.Units.Ignored(name)) return false;
 			value = IsValueTag(name);
 			return HasContent(tag, value);
 		}

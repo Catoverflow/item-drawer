@@ -40,6 +40,8 @@ drawer_count,{0} ×{1}
 drawer_frozen,Gelé : cette version du jeu nécessite une mise à jour du mod. Le contenu est conservé.
 cfg_variety,Les clients « Variété » achètent des tiroirs entiers
 cfg_variety_tip,Désactivé : ils n'achètent que les tiroirs contenant un seul objet.
+cfg_units,Bêta : élargir ce qui se range ensemble
+cfg_units_tip,Fonction de test. Les impressions 3D qui ne diffèrent que par le matériau utilisé partagent un tiroir et en ressortent avec leur propre relevé.
 loose_tip,Créer des tiroirs automatiquement : non
 loose_on,{0} : création automatique désactivée
 loose_off,{0} : création automatique activée

@@ -40,6 +40,8 @@ drawer_count,{0} ×{1}
 drawer_frozen,Zamrożono: ta wersja gry wymaga aktualizacji moda. Zawartość jest zachowana.
 cfg_variety,Klienci „Różne” kupują całe szuflady
 cfg_variety_tip,Wyłączone: kupują tylko szuflady z jednym przedmiotem.
+cfg_units,Beta: szerszy zakres przechowywania
+cfg_units_tip,Funkcja testowa. Wydruki 3D różniące się tylko użytym materiałem trafiają do jednej szuflady i wychodzą z własnym zapisem.
 loose_tip,Automatycznie twórz szuflady: wył.
 loose_on,{0}: automatyczne tworzenie wyłączone
 loose_off,{0}: automatyczne tworzenie włączone

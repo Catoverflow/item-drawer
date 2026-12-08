@@ -34,6 +34,7 @@ A drawer has no stack limit unless you set one (see Settings): the mod is built 
 - **Make drawers automatically** (off): an item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Can be disabled for a specific item by right-clicking its drawer.
 - **Alt and Shift on the drawer** (on): off, the two keys only work on the items in the drawer's window, which a double-click opens.
 - **Variety customers buy whole drawers** (off): when off, Variety customers only buy drawers holding a single item.
+- **beta: extend stacking range** (off, test feature): 3D prints that differ only in the materials their print used share a drawer, and each comes out with its own record (the recycler reads it).
 - **Stack limit** (no limit): 8 to 1024 items, or none. A full drawer takes no more; merging moves what fits and the rest stays in its own drawer. Drawers already over the limit are left as they are.
 - **Frame** (Corners): what is drawn around a drawer's item. 3D frame is a glass box seen head-on, Flat frame a thin frame, Corners a mark in each corner, None nothing. Its colours follow the background.
 - **Background** (Light): a backdrop behind the item in a colour taken from the item: Light, Dark, Inverted (the opposite hue) or None.

@@ -41,7 +41,7 @@ namespace ItemDrawer
 		{
 			// Stacking itself.
 			Core("stack", "stacking onto a drawer's item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayStack)), typeof(StackPatch), "Postfix");
-			Core("split", "taking items off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), typeof(SplitPatch), "Postfix");
+			Core("split", "taking items off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), typeof(SplitPatch), "Prefix", "Postfix");
 			Core("spent", "clearing away what was stacked", () => AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), typeof(SpentPatch), "Prefix", "Postfix");
 			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Postfix");
 			Core("destroy", "using up one item of a stack", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.Destroy)), typeof(DestroyPatch), "Prefix");
@@ -192,7 +192,15 @@ namespace ItemDrawer
 	// item, not a fresh one built from its id.
 	internal static class SplitPatch
 	{
-		static void Postfix(GameItem __instance, GameItem __result, int __0)
+		// Each unit's values (see Units), read while the stack still has them all.
+		static void Prefix(GameItem __instance, out List<string> __state)
+		{
+			__state = null;
+			try { __state = Units.Of(__instance); }
+			catch (Exception e) { Mod.Fail("split", e); }
+		}
+
+		static void Postfix(GameItem __instance, GameItem __result, int __0, List<string> __state)
 		{
 			try
 			{
@@ -203,11 +211,14 @@ namespace ItemDrawer
 					// A stack that left a drawer whole and is split elsewhere. Not the game's own stacks
 					// (not bought yet) nor another mod's (those have a stacking rule of their own).
 					if (__instance.mayStackItemFunc == null && GeneralHelper.IsItemOwned(__instance) && !__instance.IsTag(GameCharacterItem.TAG_NOT_PURCHASED)) Identity.Copy(__instance, __result);
-					return;
 				}
-				Identity.Copy(__instance, __result);
-				Bought.Add(box, -(long)Bought.Of(__instance) * __0);
-				Auto.Released(__result);
+				else
+				{
+					Identity.Copy(__instance, __result);
+					Bought.Add(box, -(long)Bought.Of(__instance) * __0);
+					Auto.Released(__result);
+				}
+				Units.Split(__instance, __result, __0, __state);
 			}
 			catch (Exception e) { Mod.Fail("split", e); }
 		}
@@ -221,16 +232,17 @@ namespace ItemDrawer
 		{
 			public Box from;
 			public long paid;
+			public Units.Plan units;
 		}
 
-		static void Prefix(GameItem __0, int __2, out Move __state)
+		static void Prefix(GameItem __0, GameItem __1, int __2, out Move __state)
 		{
 			__state = null;
 			try
 			{
 				if (__0 == null) return;
 				Box from = Drawer.Holding(__0);
-				__state = new Move { from = from, paid = (long)Bought.Of(__0) * (__2 == -1 ? __0.unitCount : __2) };
+				__state = new Move { from = from, paid = (long)Bought.Of(__0) * (__2 == -1 ? __0.unitCount : __2), units = Units.Stacking(__0, __1, __2) };
 			}
 			catch (Exception e) { Mod.Fail("spent", e); }
 		}
@@ -239,6 +251,7 @@ namespace ItemDrawer
 		{
 			try
 			{
+				if (__state != null) Units.Stacked(__state.units);
 				Box into = Drawer.Holding(__1);
 				if (__state != null && !SaveManager.IsDecoding)
 				{
