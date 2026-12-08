@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.9
+
+- **Fix**: dropping an item on an identical one now does what another mod offers for that drop (for example Module Stack Upgrade merging two modules) instead of always making a drawer.
+- A drawer's built-in outlet now lets an auto blending blender finish its queue before it delivers, as the game's own hoppers do from 1.0.1.
+- Supports game version 1.0.1.
+
 ## 0.8.8
 
 - **For mod authors**: other mods can now ask a drawer what it holds and take items out of it, through `ModHelper.Lookup` (`stored` and `take` under `item_drawer`). See the README.
