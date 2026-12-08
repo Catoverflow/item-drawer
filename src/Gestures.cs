@@ -15,13 +15,17 @@ namespace ItemDrawer
 		// Two loose identical items: they become a drawer.
 		public static bool Pairs(GameItem source, GameItem target)
 		{
-			if (!Drawer.enabled || source == null || target == null || source == target) return false;
-			if (source.identifier != target.identifier) return false;
-			if (source.unitCount != 1 || target.unitCount != 1) return false;
-			if (source.parentInventory == null || !(target.parentInventory is GameGridInventory)) return false;
-			if (Drawer.Holding(source) != null || Drawer.Holding(target) != null) return false;
-			if (Drawer.IsDrawer(source) || HopperHelper.IsHopper(source)) return false;
-			string reason = Identity.Refusal(source) ?? Identity.Refusal(target);
+			if (source == null || source == target || source.unitCount != 1 || source.parentInventory == null) return false;
+			return Drawer.Holding(source) == null && !Drawer.IsDrawer(source) && !HopperHelper.IsHopper(source) && Twins(source, target, true);
+		}
+
+		// The target, a loose single item, and the source (or part of it) are alike; why not is
+		// logged once. loose: the source lies loose too and is refused for itself.
+		static bool Twins(GameItem source, GameItem target, bool loose)
+		{
+			if (!Drawer.enabled || target == null || target.unitCount != 1 || source.identifier != target.identifier) return false;
+			if (!(target.parentInventory is GameGridInventory) || Drawer.Holding(target) != null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return false;
+			string reason = (loose ? Identity.Refusal(source) : null) ?? Identity.Refusal(target);
 			if (reason == null)
 			{
 				Diff diff = Identity.Difference(source, target, true);
@@ -157,38 +161,12 @@ namespace ItemDrawer
 		// The drawer takes the target's place and holds both.
 		public static void Make(GameItem source, GameItem target, bool quiet = false)
 		{
-			if (!Pairs(source, target)) return;
-			Box box = Wrap(target, quiet);
-			if (box == null) return;
-			GraphUtils.TryAcceptAll(box.drawer, source);
-			if (!quiet) Sound(target);
+			if (Pairs(source, target)) Wrap(target, source, -1, quiet);
 		}
 
-		// Part of a drawer dropped on a loose item of its kind: Make, with that part as the source.
-		static void PairPart(GameItem stored, int count, GameItem target)
-		{
-			if (!Drawer.enabled || target == null || target.unitCount != 1 || stored.identifier != target.identifier) return;
-			if (Drawer.IsDrawer(target) || HopperHelper.IsHopper(target) || Drawer.Holding(target) != null) return;
-			if (!(target.parentInventory is GameGridInventory) || !GeneralHelper.MayPlayerInsertInto(target.parentInventory)) return;
-			string reason = Identity.Refusal(target);
-			if (reason == null)
-			{
-				Diff diff = Identity.Difference(stored, target, true);
-				if (diff == null)
-				{
-					Box box = Wrap(target, false);
-					if (box == null) return;
-					GraphUtils.TryAcceptAll(box.drawer, stored, count);
-					Sound(target);
-					return;
-				}
-				reason = diff.log;
-			}
-			Identity.Tell(target, reason);
-		}
-
-		// A new drawer in the target's place, holding the target; null (target back in place) if not.
-		static Box Wrap(GameItem target, bool quiet)
+		// A new drawer in the target's place, holding the target and count of the source (-1: all);
+		// if there is no room, the target back in place.
+		static void Wrap(GameItem target, GameItem source, int count, bool quiet)
 		{
 			GameGridInventory home = (GameGridInventory)target.parentInventory;
 			GridShape place = target.modifiedShape.Clone();
@@ -200,14 +178,15 @@ namespace ItemDrawer
 					target.modifiedShape = place;
 					home.UncheckedAccept(target);
 				}
-				return null;
+				return;
 			}
 			box.drawer.modifiedShape = place;
 			// Made by hand: this drawer is where the player wants these items, not something for
 			// the automatic setting to empty into another drawer of the kind a moment later.
 			if (!quiet) Auto.Released(box.drawer);
 			home.UncheckedAccept(box.drawer);
-			return box;
+			GraphUtils.TryAcceptAll(box.drawer, source, count);
+			if (!quiet) Sound(target);
 		}
 
 		// ---- Part of a stack ----
@@ -252,7 +231,7 @@ namespace ItemDrawer
 				GraphNodeStorage into = GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored) ? onItem : (GraphNodeStorage)GridOf(dragged, stored, onItem);
 				if (into != null) GraphUtils.TryAcceptAll(into, stored, count);
 				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
-				else PairPart(stored, count, onItem);
+				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
 				return;
 			}
 			GameGridInventory grid = onInventory as GameGridInventory;
