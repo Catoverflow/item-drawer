@@ -213,12 +213,16 @@ namespace ItemDrawer
 			return null;
 		}
 
+		// A pin: no difference either. Pinned items merged by hand lose it (Drawer.Around); the
+		// automatic settings leave pinned items alone (Auto).
+		public const string PIN = "PINNED_TAG";
+
 		// Whether a tag takes part in telling items apart, and whether it is one read for its
 		// value. What an item was bought for is no difference (see Bought), nor what Units keeps per unit.
 		public static bool Counts(string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG || ItemDrawer.Units.Ignored(name)) return false;
+			if (tag == null || name == Bought.TAG || name == PIN || ItemDrawer.Units.Ignored(name)) return false;
 			value = IsValueTag(name);
 			return HasContent(tag, value);
 		}

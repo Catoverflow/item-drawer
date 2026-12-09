@@ -23,7 +23,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 - **Use as the item**: drag a drawer onto something its item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
-Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). A pin is such a tag, so a pinned item is not merged with arriving ones. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.
+Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). Pins aside: the automatic settings leave pinned items alone, and pinned items merged by hand lose the pin. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.
 
 A drawer has no stack limit unless you set one (see Settings): the mod is built first of all for performance. Development is focused on performance and on compatibility with other mods.
 

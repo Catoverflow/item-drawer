@@ -229,7 +229,13 @@ namespace ItemDrawer
 				drawer.shape = first.shape.Clone();
 				Size(box, first.shape.width, first.shape.height);
 				GraphUtils.TryAcceptAll(box.grid, first);
-				if (first.parentInventory == box.grid) return box;
+				if (first.parentInventory == box.grid)
+				{
+					// The game's Unload leaves pinned items where they are. What joins later
+					// stacks onto this item and keeps its state, so its pin is the drawer's.
+					if (ItemPinHelper.IsPinned(first)) ItemPinHelper.SetPinned(first, false);
+					return box;
+				}
 			}
 			drawer.Destroy();
 			return null;

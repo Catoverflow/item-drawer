@@ -208,7 +208,7 @@ namespace ItemDrawer
 		{
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
-			if (grid == null || Drawer.Of(grid) != null) return;
+			if (grid == null || Drawer.Of(grid) != null || ItemPinHelper.IsPinned(item)) return;
 			if (Routes.Taken(grid, item)) return;
 			if (Drawer.IsDrawer(item))
 			{
@@ -237,7 +237,7 @@ namespace ItemDrawer
 			for (int i = twins.Count - 1; i >= 0; i--)
 			{
 				GameItem twin = twins[i];
-				if (twin == item) continue;
+				if (twin == item || ItemPinHelper.IsPinned(twin)) continue;
 				if (Drawer.Gone(twin) || twin.parentInventory != grid || twin.unitCount != 1)
 				{
 					twins.RemoveAt(i);
@@ -294,7 +294,7 @@ namespace ItemDrawer
 		{
 			try
 			{
-				if (!active || releasing || incoming == null || !Drawer.enabled || Drawer.Holding(incoming) == box) return false;
+				if (!active || releasing || incoming == null || !Drawer.enabled || Drawer.Holding(incoming) == box || ItemPinHelper.IsPinned(incoming)) return false;
 				// TEMPORARY (2026-12-08), to be removed once callers judge a placement by the units
 				// placed: an item just made by code (no parent yet) lands loose and joins next frame.
 				// Taken in here it has no parent, and MaterialCompactorHelper.TakeOneOut and Pen's chem
