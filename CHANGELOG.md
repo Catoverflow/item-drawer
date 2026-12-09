@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.1
 
 - **Fix**: a drawer made by hand from pinned items could not be unloaded. A new drawer's items are no longer pinned, and pinned items can be merged by hand (they lose the pin). The automatic settings still leave pinned items alone.
 - A drawer can be used as its item: drag it onto something the item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
