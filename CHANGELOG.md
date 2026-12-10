@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix**: customers who comment on what is set on the counter (addicts, weapon and drug buyers by tier, and others) no longer call a drawer of what they want the wrong item before buying it.
+
 ## 0.9.1
 
 - **Fix**: a drawer made by hand from pinned items could not be unloaded. A new drawer's items are no longer pinned, and pinned items can be merged by hand (they lose the pin). The automatic settings still leave pinned items alone.

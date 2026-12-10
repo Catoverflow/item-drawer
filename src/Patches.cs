@@ -62,6 +62,7 @@ namespace ItemDrawer
 			Soft("arrive", "adding to and making drawers automatically", () => AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), typeof(ArrivedPatch), "Postfix");
 			Soft("buying", "customers buying drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), typeof(BuyingPatch), "Postfix");
 			Soft("refusing", "customers refusing drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), typeof(RefusingPatch), "Postfix");
+			Soft("will accept", "what a customer says about a drawer set on the counter", () => AccessTools.PropertyGetter(typeof(StoreClient), nameof(StoreClient.willAcceptItem)), typeof(WillAcceptPatch), "Postfix");
 			Soft("contraband", "contraband in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousContraband)), typeof(ContrabandPatch), "Postfix");
 			Soft("stolen", "stolen goods in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousStolen)), typeof(StolenPatch), "Postfix");
 			Soft("pin", "keeping pins off a stack", () => AccessTools.Method(typeof(ItemPinHelper), nameof(ItemPinHelper.MayPin)), typeof(NoPinPatch), "Postfix");
@@ -581,6 +582,26 @@ namespace ItemDrawer
 				__result = stored == null || __instance.IsClientRefusingItem(stored, __1) || Variety.Refuses(__instance, stored);
 			}
 			catch (Exception e) { Mod.Fail("refusing", e); }
+		}
+	}
+
+	// StoreClient.willAcceptItem. Many customers say "right" or "wrong item" when something is
+	// set on the counter by this test rather than IsClientBuyingThisItem: it answers for the
+	// drawer as its item too, or they call a drawer wrong and then buy it.
+	internal static class WillAcceptPatch
+	{
+		static void Postfix(StoreClient __instance, ref Func<GameItem, bool> __result)
+		{
+			Func<GameItem, bool> test = __result;
+			if (test == null) return;
+			StoreClient client = __instance;
+			__result = item =>
+			{
+				Box box = Drawer.enabled ? Drawer.Of(item) : null;
+				if (box == null) return test(item);
+				GameItem stored = Drawer.Stored(box);
+				return stored != null && test(stored) && !Variety.Refuses(client, stored);
+			};
 		}
 	}
 
