@@ -52,6 +52,8 @@ namespace ItemDrawer
 			Core("select", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(HandsOffPatch), "Postfix");
 			Soft("use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(UsePatch), "Postfix");
 			Soft("can use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanSelectSlotItem)), typeof(CanUsePatch), "Postfix");
+			Soft("in hand", "the name of a drawer in use", () => AccessTools.Method(typeof(ItemSelectHandler), "OnEventUpdate"), typeof(InHandPatch), "Prefix", "Finalizer");
+			Soft("in hand name", "the name of a drawer in use", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetDisplayName), new Type[] { typeof(bool) }), typeof(InHandNamePatch), "Postfix");
 			// One item dropped on another.
 			Core("may target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayTarget)), typeof(MayTargetPatch), "Postfix");
 			Core("can target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanTarget)), typeof(CanTargetPatch), "Postfix");
@@ -301,6 +303,38 @@ namespace ItemDrawer
 		{
 			try { if (!__result && !Gestures.Loose && Drawer.IsDrawer(__instance)) __result = Gestures.Usable(__instance, false); }
 			catch (Exception e) { Mod.Fail("use", e); }
+		}
+	}
+
+	// ItemSelectHandler.OnEventUpdate writes "use X on Y" by the mouse for the item in use. A
+	// drawer in use uses one item at a time, so meanwhile its name is its item's, without the count.
+	internal static class InHandPatch
+	{
+		public static GameItem drawer;
+
+		static void Prefix(GameItem ___currentItem)
+		{
+			drawer = Drawer.IsDrawer(___currentItem) ? ___currentItem : null;
+		}
+
+		static void Finalizer()
+		{
+			drawer = null;
+		}
+	}
+
+	// GameItem.GetDisplayName(preferCustomName).
+	internal static class InHandNamePatch
+	{
+		static void Postfix(GameItem __instance, bool __0, ref string __result)
+		{
+			try
+			{
+				if (InHandPatch.drawer == null || __instance != InHandPatch.drawer) return;
+				GameItem stored = Drawer.StoredIn(__instance);
+				if (stored != null) __result = stored.GetDisplayName(__0);
+			}
+			catch (Exception e) { Mod.Fail("in hand name", e); }
 		}
 	}
 

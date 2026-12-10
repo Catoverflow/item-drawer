@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fix**: with a drawer equipped or picked to Use, the text by the mouse names its item without the count ("use Water Tablet on …", not "Water Tablet ×10"): each use takes one.
 - **Fix**: with **Item ghost** on, the copies behind a drawer's item now move with it when the drawer is dragged, instead of staying behind in its cell with the frame and background.
 
 ## 0.9.2
