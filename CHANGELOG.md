@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix**: a black market trade offered a drawer in the trashcan (for example Oxymore for an Immunivax injector, traded at once with Instant Promo Refresh) passed its check and then took nothing and gave nothing. With a drawer in the trashcan the mod now carries out the trade itself, one item per unit asked.
+
 ## 0.9.3
 
 - **Fix**: with a drawer equipped or picked to Use, the text by the mouse names its item without the count ("use Water Tablet on …", not "Water Tablet ×10"): each use takes one.
