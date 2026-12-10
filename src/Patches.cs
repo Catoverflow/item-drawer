@@ -80,10 +80,7 @@ namespace ItemDrawer
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
-			Soft("exchange present", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.IsRequiredItemPresent)), typeof(ExchangePresentPatch), "Prefix");
-			Soft("exchange can", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.CanAccept)), typeof(ExchangeCanPatch), "Prefix");
 			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.Accept)), typeof(ExchangeAcceptPatch), "Prefix");
-			Soft("exchange night", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(ExchangeNightPatch), "Prefix");
 			Soft("sold", "what selling a drawer's items counts for", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.PerformOnSoldCheck)), typeof(SoldPatch), "Postfix");
 			Soft("inspected", "an inspection finding all of a drawer's items", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.RecursiveInspect)), typeof(InspectedPatch), "Postfix");
 			Soft("variety", "a drawer for a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsItemInVarietyList)), typeof(VarietyPatch), "Postfix");
@@ -916,76 +913,9 @@ namespace ItemDrawer
 		}
 	}
 
-	// ExchangeManager.HandleExchange: the night's trades. The game asks each trade CanAccept,
-	// small enough to be compiled into this method, so a patch on it is not reached from here.
-	// With a drawer in the trashcan the night's trades are made here, as the game makes them.
-	internal static class ExchangeNightPatch
-	{
-		static bool Prefix(ExchangeManager __instance)
-		{
-			try
-			{
-				if (ExchangePatch.Offered() == null) return true;
-				List<ExchangeBarter> trades = new List<ExchangeBarter>();
-				if (__instance.activeBarter != null) trades.AddRange(__instance.activeBarter);
-				if (__instance.promotionalBarter != null && __instance.activePromotionalBarterIds != null)
-				{
-					foreach (ExchangeBarter offer in __instance.promotionalBarter)
-					{
-						if (offer != null && __instance.activePromotionalBarterIds.Contains(offer.identifier)) trades.Add(offer);
-					}
-				}
-				trades.Sort((x, y) => y.priority.CompareTo(x.priority));
-				int made = 0;
-				foreach (ExchangeBarter trade in trades)
-				{
-					if (trade == null || trade.currentBarterCounter <= 0) continue;
-					List<GameItem> found = ExchangePatch.Search(trade);
-					if (found == null || !ExchangePatch.Complete(trade, found)) continue;
-					ExchangePatch.Trade(trade, found);
-					made++;
-					StoreReputation.GetBMFaction()?.ModProgressReputation(75);
-				}
-				Mod.log.Log("black market: " + made + " trade(s) made with a drawer in the trashcan");
-				return false;
-			}
-			catch (Exception e) { Mod.Fail("exchange night", e); return true; }
-		}
-	}
-
-	// ExchangeBarter.IsRequiredItemPresent, CanAccept and Accept. With a drawer in the trashcan the
-	// mod answers and trades itself, as the game does, rather than trust that the game's calls
-	// inside reach the search above: a trade offered a drawer passed the check and then did nothing.
-	internal static class ExchangePresentPatch
-	{
-		static bool Prefix(ExchangeBarter __instance, ref bool __result)
-		{
-			try
-			{
-				List<GameItem> found = ExchangePatch.Search(__instance);
-				if (found == null) return true;
-				__result = ExchangePatch.Complete(__instance, found);
-				return false;
-			}
-			catch (Exception e) { Mod.Fail("exchange present", e); return true; }
-		}
-	}
-
-	internal static class ExchangeCanPatch
-	{
-		static bool Prefix(ExchangeBarter __instance, ref bool __result)
-		{
-			try
-			{
-				List<GameItem> found = ExchangePatch.Search(__instance);
-				if (found == null) return true;
-				__result = ExchangePatch.Complete(__instance, found) && __instance.currentBarterCounter > 0;
-				return false;
-			}
-			catch (Exception e) { Mod.Fail("exchange can", e); return true; }
-		}
-	}
-
+	// ExchangeBarter.Accept. With a drawer in the trashcan the trade is made here, as the game
+	// makes it (the way 可叠钥匙卡 handles its stacks): the game's own Accept did not reach the
+	// search above from inside and took nothing.
 	internal static class ExchangeAcceptPatch
 	{
 		static bool Prefix(ExchangeBarter __instance)
