@@ -163,7 +163,10 @@ namespace ItemDrawer
 				if (held.localScale != plain) held.localScale = plain;
 			}
 
-			int wanted = ghost && visible ? Mathf.Clamp(box.count - 1, 0, 2) : 0;
+			// Part of the stack may be on the mouse (an Alt or Shift drag): the cell shows the rest.
+			int dragged = Gestures.partialOf == drawer ? Gestures.partialCount : 0;
+			int wanted = ghost && visible ? Mathf.Clamp(box.count - dragged - 1, 0, 2) : 0;
+			Carry(box, drawer, ghost, dragged > 0 ? dragged : box.count, centre, lay);
 			if (wanted == 0)
 			{
 				if (box.laid.copies != 0) Backdrop.Hide(box.copies, 0);
@@ -175,25 +178,45 @@ namespace ItemDrawer
 			box.laid = now;
 			for (int i = 0; i < wanted; i++)
 			{
-				RectTransform from = picture.rectTransform;
-				TreeNodeRender copy = Copy(box, rotator, i);
-				RectTransform to = copy.rectTransform;
-				to.anchorMin = from.anchorMin;
-				to.anchorMax = from.anchorMax;
-				to.pivot = new Vector2(0.5f, 0.5f);
-				to.sizeDelta = from.sizeDelta;
 				// In the units of the node the copies hang in, which is drawn at lay.scale.
 				Vector2 middle = centre + Offset(lay, drawer.uniqueId, i) / lay.scale;
-				to.localPosition = new Vector3(middle.x, middle.y, from.localPosition.z);
-				Image image = copy.image;
-				image.sprite = sprite;
-				image.type = Image.Type.Simple;
-				image.preserveAspect = picture.image.preserveAspect;
 				float shade = 1f - DARKER * (i + 1);
-				image.color = new Color(shade, shade, shade, 1f);
-				image.enabled = true;
+				Place(Copy(box.copies, rotator, i), picture, middle, new Color(shade, shade, shade, 1f));
 			}
 			Backdrop.Hide(box.copies, wanted);
+		}
+
+		// The copies behind the picture on the mouse, while the drawer or part of it is dragged
+		// (the game shows that picture only then). It is drawn at full size, not shrunk into
+		// cells: the copies lie at the same distances, unscaled, tinted as the game tints it.
+		static void Carry(Box box, GameItemElement drawer, bool ghost, int count, Vector2 centre, Lay lay)
+		{
+			TreeNodeRender held = drawer.fakeBackground;
+			bool shown = ghost && held != null && held.image != null && held.image.enabled && held.image.sprite != null && drawer.fakeRotator != null;
+			int wanted = shown ? Mathf.Clamp(count - 1, 0, 2) : 0;
+			for (int i = 0; i < wanted; i++)
+			{
+				Color tint = held.image.color;
+				float shade = 1f - DARKER * (i + 1);
+				Place(Copy(box.carried, drawer.fakeRotator, i), held, centre + Offset(lay, drawer.uniqueId, i), new Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a));
+			}
+			Backdrop.Hide(box.carried, wanted);
+		}
+
+		static void Place(TreeNodeRender copy, TreeNodeRender picture, Vector2 middle, Color colour)
+		{
+			RectTransform from = picture.rectTransform, to = copy.rectTransform;
+			to.anchorMin = from.anchorMin;
+			to.anchorMax = from.anchorMax;
+			to.pivot = new Vector2(0.5f, 0.5f);
+			to.sizeDelta = from.sizeDelta;
+			to.localPosition = new Vector3(middle.x, middle.y, from.localPosition.z);
+			Image image = copy.image;
+			image.sprite = picture.image.sprite;
+			image.type = Image.Type.Simple;
+			image.preserveAspect = picture.image.preserveAspect;
+			image.color = colour;
+			image.enabled = true;
 		}
 
 		// How much of its rectangle a picture covers: the size of the part that is not
@@ -211,16 +234,16 @@ namespace ItemDrawer
 			off = Vector2.Scale(part.center - new Vector2(0.5f, 0.5f), drawn);
 		}
 
-		static TreeNodeRender Copy(Box box, TreeNodeRender rotator, int index)
+		static TreeNodeRender Copy(List<TreeNodeRender> copies, TreeNodeRender parent, int index)
 		{
-			if (index < box.copies.Count && box.copies[index] != null) return box.copies[index];
-			TreeNodeRender node = TreeNodeRender.Instantiate().SetParent(rotator);
+			if (index < copies.Count && copies[index] != null) return copies[index];
+			TreeNodeRender node = TreeNodeRender.Instantiate().SetParent(parent);
 			node.gameObject.name = "DrawerStack";
 			node.image.raycastTarget = false;
 			// Behind the picture and behind the copies made before it.
 			node.rectTransform.SetSiblingIndex(0);
-			if (index < box.copies.Count) box.copies[index] = node;
-			else box.copies.Add(node);
+			if (index < copies.Count) copies[index] = node;
+			else copies.Add(node);
 			return node;
 		}
 	}

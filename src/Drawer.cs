@@ -36,6 +36,7 @@ namespace ItemDrawer
 		public readonly List<TreeNodeRender> backdrop = new List<TreeNodeRender>();   // the face behind the picture
 		public readonly List<TreeNodeRender> behind = new List<TreeNodeRender>();     // the glass box's back frame, just behind the picture
 		public readonly List<TreeNodeRender> copies = new List<TreeNodeRender>();     // the stack: copies of the picture behind it
+		public readonly List<TreeNodeRender> carried = new List<TreeNodeRender>();    // the same behind the picture on the mouse while dragged
 		public Pile.Laid laid;                     // what the copies were last laid out for (see Pile.Draw)
 		public UnityEngine.Vector2? pictureHome;   // where the game put the picture's node, before the stack moved it
 		public UnityEngine.Sprite heap;            // the drawer's picture as a heap of its item (see Thrown), made by the mod
