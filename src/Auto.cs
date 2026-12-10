@@ -209,7 +209,6 @@ namespace ItemDrawer
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
 			if (grid == null || Drawer.Of(grid) != null || ItemPinHelper.IsPinned(item)) return;
-			if (Routes.Taken(grid, item)) return;
 			if (Drawer.IsDrawer(item))
 			{
 				Merge(item, grid);
@@ -229,6 +228,9 @@ namespace ItemDrawer
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
+			// A drawer of its kind comes first; with none, an item a hopper there sends on is left
+			// to it rather than made into a drawer.
+			if (Routes.Taken(grid, item)) return;
 			if (!Options.Make || !MakesIn(grid) || Loose.Is(item)) return;
 
 			// Make: with a loose twin.
@@ -300,7 +302,7 @@ namespace ItemDrawer
 				// Taken in here it has no parent, and MaterialCompactorHelper.TakeOneOut and Pen's chem
 				// batch then count it as not placed and duplicate it. Harvests check the result.
 				if (incoming.parentInventory == null && !PlantHarvest.isHarvesting) return false;
-				return Drawer.Fits(box, incoming) && !Routes.Taken(box.drawer.parentInventory, incoming);
+				return Drawer.Fits(box, incoming);
 			}
 			catch (Exception e)
 			{

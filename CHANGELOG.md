@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Intake hoppers now come after drawers: an item joins a drawer of its kind even where an intake hopper would send it on (before, it stayed loose, and a drop on a full container went nowhere). The hopper still keeps such items from being made into new drawers.
 - **Fix**: a black market trade offered a drawer in the trashcan (for example Oxymore for an Immunivax injector, traded at once with Instant Promo Refresh) passed its check and then took nothing and gave nothing. With a drawer in the trashcan the mod now carries out the trade itself, one item per unit asked.
 
 ## 0.9.3

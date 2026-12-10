@@ -243,8 +243,8 @@ namespace ItemDrawer
 		}
 	}
 
-	// Items a linked intake hopper in the same grid would send on are left to it: the
-	// automatic settings neither take them into a drawer nor make one of them.
+	// Items a linked intake hopper in the same grid would send on are left to it: with no drawer of
+	// their kind there, "Make drawers automatically" does not make one of them (Auto.Place).
 	internal static class Routes
 	{
 		sealed class Rule
