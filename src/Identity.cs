@@ -213,16 +213,22 @@ namespace ItemDrawer
 			return null;
 		}
 
-		// A pin: no difference either. Pinned items merged by hand lose it (Drawer.Around); the
-		// automatic settings leave pinned items alone (Auto).
-		public const string PIN = "PINNED_TAG";
+		// Tags that are no difference, the one list of them. A pin: pinned items merged by hand lose
+		// it (Drawer.Around); the automatic settings leave pinned items alone (Auto). Other mods' tags
+		// that only repeat what is compared anyway, written on some items and not others.
+		static readonly HashSet<string> ignored = new HashSet<string>
+		{
+			"PINNED_TAG",
+			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
+			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",
+		};
 
 		// Whether a tag takes part in telling items apart, and whether it is one read for its
 		// value. What an item was bought for is no difference (see Bought), nor what Units keeps per unit.
 		public static bool Counts(string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG || name == PIN || ItemDrawer.Units.Ignored(name)) return false;
+			if (tag == null || name == Bought.TAG || ignored.Contains(name) || ItemDrawer.Units.Ignored(name)) return false;
 			value = IsValueTag(name);
 			return HasContent(tag, value);
 		}
