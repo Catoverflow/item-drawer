@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2
 
 - **Fix**: customers who comment on what is set on the counter (addicts, weapon and drug buyers by tier, and others) no longer call a drawer of what they want the wrong item before buying it.
 
