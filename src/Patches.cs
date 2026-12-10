@@ -83,6 +83,7 @@ namespace ItemDrawer
 			Soft("exchange present", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.IsRequiredItemPresent)), typeof(ExchangePresentPatch), "Prefix");
 			Soft("exchange can", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.CanAccept)), typeof(ExchangeCanPatch), "Prefix");
 			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.Accept)), typeof(ExchangeAcceptPatch), "Prefix");
+			Soft("exchange night", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(ExchangeNightPatch), "Prefix");
 			Soft("sold", "what selling a drawer's items counts for", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.PerformOnSoldCheck)), typeof(SoldPatch), "Postfix");
 			Soft("inspected", "an inspection finding all of a drawer's items", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.RecursiveInspect)), typeof(InspectedPatch), "Postfix");
 			Soft("variety", "a drawer for a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsItemInVarietyList)), typeof(VarietyPatch), "Postfix");
@@ -871,10 +872,8 @@ namespace ItemDrawer
 		// search then). A drawer's stack stands for as many items as it has units.
 		public static List<GameItem> Search(ExchangeBarter barter)
 		{
-			EmporiumEntry store = EmporiumEntry.Instance;
-			if (!Drawer.enabled || store == null || store.trashcan == null || barter.conditions == null) return null;
-			List<GameItem> offered = GraphUtils.FindAllChildrenType<GameItem>(store.trashcan);
-			if (offered == null || !offered.Exists(Drawer.IsDrawer)) return null;
+			List<GameItem> offered = Offered();
+			if (offered == null || barter.conditions == null) return null;
 			Dictionary<GameItem, int> used = new Dictionary<GameItem, int>();
 			List<GameItem> found = new List<GameItem>();
 			foreach (BarterCondition condition in barter.conditions)
@@ -893,9 +892,64 @@ namespace ItemDrawer
 			return found;
 		}
 
+		// Everything in the trashcan, or null when no drawer lies there.
+		public static List<GameItem> Offered()
+		{
+			EmporiumEntry store = EmporiumEntry.Instance;
+			if (!Drawer.enabled || store == null || store.trashcan == null) return null;
+			List<GameItem> offered = GraphUtils.FindAllChildrenType<GameItem>(store.trashcan);
+			return offered != null && offered.Exists(Drawer.IsDrawer) ? offered : null;
+		}
+
 		public static bool Complete(ExchangeBarter barter, List<GameItem> found)
 		{
 			return found.Count != 0 && found.Count == barter.conditions.Count;
+		}
+
+		// The game's Accept on what was found: each Destroy of a drawer's stack uses up one unit
+		// (DestroyPatch).
+		public static void Trade(ExchangeBarter barter, List<GameItem> found)
+		{
+			barter.currentBarterCounter--;
+			barter.onAccept?.Invoke(found);
+			for (int i = found.Count - 1; i >= 0; i--) found[i].Destroy();
+		}
+	}
+
+	// ExchangeManager.HandleExchange: the night's trades. The game asks each trade CanAccept,
+	// small enough to be compiled into this method, so a patch on it is not reached from here.
+	// With a drawer in the trashcan the night's trades are made here, as the game makes them.
+	internal static class ExchangeNightPatch
+	{
+		static bool Prefix(ExchangeManager __instance)
+		{
+			try
+			{
+				if (ExchangePatch.Offered() == null) return true;
+				List<ExchangeBarter> trades = new List<ExchangeBarter>();
+				if (__instance.activeBarter != null) trades.AddRange(__instance.activeBarter);
+				if (__instance.promotionalBarter != null && __instance.activePromotionalBarterIds != null)
+				{
+					foreach (ExchangeBarter offer in __instance.promotionalBarter)
+					{
+						if (offer != null && __instance.activePromotionalBarterIds.Contains(offer.identifier)) trades.Add(offer);
+					}
+				}
+				trades.Sort((x, y) => y.priority.CompareTo(x.priority));
+				int made = 0;
+				foreach (ExchangeBarter trade in trades)
+				{
+					if (trade == null || trade.currentBarterCounter <= 0) continue;
+					List<GameItem> found = ExchangePatch.Search(trade);
+					if (found == null || !ExchangePatch.Complete(trade, found)) continue;
+					ExchangePatch.Trade(trade, found);
+					made++;
+					StoreReputation.GetBMFaction()?.ModProgressReputation(75);
+				}
+				Mod.log.Log("black market: " + made + " trade(s) made with a drawer in the trashcan");
+				return false;
+			}
+			catch (Exception e) { Mod.Fail("exchange night", e); return true; }
 		}
 	}
 
@@ -940,11 +994,7 @@ namespace ItemDrawer
 			{
 				List<GameItem> found = ExchangePatch.Search(__instance);
 				if (found == null) return true;
-				if (!ExchangePatch.Complete(__instance, found)) return false;
-				__instance.currentBarterCounter--;
-				__instance.onAccept?.Invoke(found);
-				// Each Destroy of a drawer's stack uses up one unit (DestroyPatch).
-				for (int i = found.Count - 1; i >= 0; i--) found[i].Destroy();
+				if (ExchangePatch.Complete(__instance, found)) ExchangePatch.Trade(__instance, found);
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("exchange accept", e); return true; }

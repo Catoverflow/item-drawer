@@ -33,7 +33,7 @@ A drawer has no stack limit unless you set one (see Settings): the mod is built 
 
 - **Add to drawers automatically** (off): an item that arrives in a container goes into a drawer of its kind there.
 - **Make drawers automatically** (off): an item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Can be disabled for a specific item by right-clicking its drawer.
-- Intake hoppers come after drawers: an item joins a drawer of its kind if there is one; otherwise, in a container with a connected intake hopper that would send it on, it is not made into a drawer and stays loose until the hopper moves it.
+- Intake hoppers come after drawers: an item joins a drawer of its kind if there is one; otherwise, in a container with a connected intake hopper that would send it on, it is not made into a drawer and stays loose until the hopper moves it. A drawer of that item made there by hand takes them in, and the hopper then no longer sends them on.
 - **Alt and Shift on the drawer** (on): off, the two keys only work on the items in the drawer's window, which a double-click opens.
 - **Variety customers buy whole drawers** (off): when off, Variety customers only buy drawers holding a single item.
 - **beta: extend stacking range** (off, test feature): 3D prints that differ only in the materials their print used share a drawer, and each comes out with its own record (the recycler reads it).
