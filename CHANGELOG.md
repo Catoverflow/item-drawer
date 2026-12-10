@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.4
 
 - Intake hoppers now come after drawers: an item joins a drawer of its kind even where an intake hopper would send it on (before, it stayed loose, and a drop on a full container went nowhere). The hopper still keeps such items from being made into new drawers.
 - **Fix**: a black market trade made at once with Instant Promo Refresh, with a drawer in the trashcan (for example Oxymore for an Immunivax injector), passed its check and then took nothing and gave nothing. It now takes one item from the drawer per item asked. The night's own trades are not covered.
