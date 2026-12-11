@@ -8,9 +8,12 @@ namespace ItemDrawer
 	// a unit that leaves gets its own values back. The stack's own tags hold the first unit's.
 	internal static class Units
 	{
-		// May differ within a stack: each matters only once the unit is out of the drawer.
+		// May differ within a stack: each matters only once the unit is out of the drawer. New ones go
+		// last (an entry from before lacks them, which reads as no tag).
 		// PRINTED_MATERIALS_STRING (1.0.1): what a 3D print spent, read by the recycler.
-		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING" };
+		// INJECTOR_SERIAL: an injector's own number, shown on inspection; whether it is genuine is in
+		// the ISSUE_ tags and the condition modifier, which are still compared.
+		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL" };
 
 		// One entry per unit, separated by ';', the last leaves first; an entry's values by ','.
 		public const string TAG = "ITEM_DRAWER_UNITS_STRING";
@@ -28,10 +31,18 @@ namespace ItemDrawer
 			string list = stack != null ? Read(stack, TAG) : "";
 			if (list.Length == 0) return null;
 			List<string> entries = new List<string>(list.Split(';'));
+			for (int i = 0; i < entries.Count; i++) entries[i] = Full(entries[i]);
 			int count = Math.Max(1, stack.unitCount);
 			while (entries.Count < count) entries.Add(entries[0]);
 			if (entries.Count > count) entries.RemoveRange(count, entries.Count - count);
 			return entries;
+		}
+
+		// An entry with a value for every tag, as Entry writes it, so equal units compare equal.
+		static string Full(string entry)
+		{
+			int values = entry.Split(',').Length;
+			return values >= TAGS.Length ? entry : entry + new string(',', TAGS.Length - values);
 		}
 
 		// Before src gives amount units to dst (SlotMarker.StackItemUnchecked): who ends with what.

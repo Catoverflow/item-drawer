@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Test feature** **beta: extend stacking range** now also lets injectors (Immunivax) that differ only in their serial number share a drawer; each comes out with its own serial. Counterfeit, expired and recalled injectors still differ from genuine ones.
+
 ## 0.9.5
 
 - Fractions, such as a product's purity or a bottle's temperature, now count as equal within 0.005 (was 0.0001).
