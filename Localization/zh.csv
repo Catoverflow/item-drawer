@@ -40,7 +40,6 @@ drawer_count,{0} ×{1}
 drawer_frozen,已冻结：当前游戏版本需要更新模组。内容会保留。
 cfg_variety,「种类多样」顾客可买整个抽屉
 cfg_variety_tip,关闭时，这类顾客只买仅含一件物品的抽屉。
-cfg_units,实验性设置：拓宽收纳范围
 loose_tip,不自动生成抽屉
 loose_on,{0}：不再自动生成抽屉
 loose_off,{0}：恢复自动生成抽屉

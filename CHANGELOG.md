@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 3D prints that differ only in the materials their print used, and injectors (Immunivax) that differ only in their serial number, now always share a drawer, and each comes out with its own. The test setting **beta: extend stacking range** is gone.
+
 ## 0.9.6
 
 - **Test feature** **beta: extend stacking range** now also lets injectors (Immunivax) that differ only in their serial number share a drawer; each comes out with its own serial. Counterfeit, expired and recalled injectors still differ from genuine ones.

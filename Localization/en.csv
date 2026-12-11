@@ -40,7 +40,6 @@ drawer_count,{0} ×{1}
 drawer_frozen,Frozen: this game version needs a mod update. Contents are kept.
 cfg_variety,Variety customers buy whole drawers
 cfg_variety_tip,Off: they only buy drawers with a single item.
-cfg_units,beta: extend stacking range
 loose_tip,Make drawers automatically: Off
 loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on

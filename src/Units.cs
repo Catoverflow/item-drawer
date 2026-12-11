@@ -3,14 +3,14 @@ using System.Collections.Generic;
 
 namespace ItemDrawer
 {
-	// TEST FEATURE, setting "Units" (off by default). Items that differ only in TAGS share a drawer;
-	// a stack whose units differ keeps each unit's values in TAG, which travels with the stack, and
-	// a unit that leaves gets its own values back. The stack's own tags hold the first unit's.
+	// Items that differ only in TAGS share a drawer; a stack whose units differ keeps each unit's
+	// values in TAG, which travels with the stack, and a unit that leaves gets its own values back.
+	// The stack's own tags hold the first unit's.
 	internal static class Units
 	{
 		// May differ within a stack: each matters only once the unit is out of the drawer. New ones go
 		// last (an entry from before lacks them, which reads as no tag).
-		// PRINTED_MATERIALS_STRING (1.0.1): what a 3D print spent, read by the recycler.
+		// PRINTED_MATERIALS_STRING (1.0.1): what a 3D print spent, read when it is taken apart.
 		// INJECTOR_SERIAL: an injector's own number, shown on inspection; whether it is genuine is in
 		// the ISSUE_ tags and the condition modifier, which are still compared.
 		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL" };
@@ -21,7 +21,7 @@ namespace ItemDrawer
 		// Not a difference between two items (Identity.Counts).
 		public static bool Ignored(string name)
 		{
-			return name == TAG || (Options.Units && Array.IndexOf(TAGS, name) >= 0);
+			return name == TAG || Array.IndexOf(TAGS, name) >= 0;
 		}
 
 		// Each unit's entry, or null when the stack carries no list (all its units alike).
@@ -60,7 +60,7 @@ namespace ItemDrawer
 			if (moving <= 0) return null;
 			List<string> from = Of(src), into = Of(dst);
 			// Every stack in the game passes here: nothing is built unless units differ.
-			if (from == null && into == null && (!Options.Units || Alike(src, dst))) return null;
+			if (from == null && into == null && Alike(src, dst)) return null;
 			if (from == null) from = Alike(src);
 			if (into == null) into = Alike(dst);
 			int keep = from.Count - moving;

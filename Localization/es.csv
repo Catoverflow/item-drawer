@@ -40,7 +40,6 @@ drawer_count,{0} ×{1}
 drawer_frozen,Congelado: esta versión del juego requiere actualizar el mod. El contenido se conserva.
 cfg_variety,Los clientes de «Variedad» compran cajones enteros
 cfg_variety_tip,Desactivado: solo compran cajones con un único objeto.
-cfg_units,Beta: ampliar lo que se guarda junto
 loose_tip,Crear cajones automáticamente: No
 loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada

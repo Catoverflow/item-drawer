@@ -40,7 +40,6 @@ drawer_count,{0} ×{1}
 drawer_frozen,Congelado: esta versão do jogo requer uma atualização do mod. O conteúdo é mantido.
 cfg_variety,Clientes de “Variedade” compram gavetas inteiras
 cfg_variety_tip,Desativado: só compram gavetas com um único item.
-cfg_units,Beta: ampliar o que se guarda junto
 loose_tip,Criar gavetas automaticamente: Não
 loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada
