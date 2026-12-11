@@ -83,8 +83,6 @@ DESCRIPTION = (
     "Linux/Steam Deck: ~/.local/share/Steam/steamapps/compatdata/4348910/pfx/drive_c/users/steamuser/AppData/LocalLow/Questing Goose Studio/Probably Stolen/\n"
     "I need GameLog_<date>_<time>.txt, Player.log and mod-audit.log. You can upload them to https://pastebin.com/ and post the link here, open an issue on Github, or reply and upload the logs in [url=https://discord.com/channels/1315752321975845004/1577509805067739136]Probably Stolen's Discord channel[/url]\n"
     "[h2]Known issues[/h2]\n"
-    "- Immunivax injectors have unique serial numbers and are considered different. The cause of conflict is shown when merging to give you a clue on why.\n"
-    "- In very rare cases, some drawers with identical items may not be auto-merged, though you can still merge them manually.\n"
     "- It's more common for drag-splitting gesture to conflict with other mods. For compatibility, you can disable it in settings if other mods have the same gestures. Alt/Shift on the items inside drawers are still allowed.\n"
     "- On mod machines, you usually need to drag item out from drawers (with shift) to use its items, or connect drawers to them using hoppers. This is expected due to the compatibility requirements for a variety of different implementations. If they don't support hoppers, ask their authors to support it.\n"
     "[h2]Next Step[/h2]\n"
@@ -110,8 +108,8 @@ DESCRIPTION = (
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
-    "[h2]总之就是有点变态[/h2]\n"
-    "你说得对，这个模组完全移除了空间管理问题，但也能够带来自动化的乐趣，靠大家自己在设置里改堆叠上限（8-无上限）权衡啦。\n"
+    "[h2]总之就是平衡崩坏[/h2]\n"
+    "你说得对，物品抽屉完全杀死了空间管理，但也能够带来自动化的乐趣。大家自己在设置里改堆叠上限（8-无上限）权衡啦。\n"
     "\n"
     "本模组仍在测试，欢迎反馈！取消订阅前请卸载所有抽屉。\n"
     "[h2]简介[/h2]\n"
@@ -150,8 +148,6 @@ DESCRIPTION_ZH = (
     "Linux/Steam Deck: ~/.local/share/Steam/steamapps/compatdata/4348910/pfx/drive_c/users/steamuser/AppData/LocalLow/Questing Goose Studio/Probably Stolen/\n"
     "我需要 GameLog_<日期>_<时间>.txt, Player.log 和 mod-audit.log。大陆可以用 https://mclo.gs 来上传log，然后在评论区把链接贴给我，能上 Github 的话可以直接在上面给我开一个 issue，也可以在官方[url=https://discord.com/channels/1315752321975845004/1577509805067739136]Discord频道[/url]给我留言留日志。\n"
     "[h2]已知问题[/h2]\n"
-    "- 不同的免疫宁有不同的序列号，因此无法合并。本mod也会在游戏内提示你无法合并的原因。\n"
-    "- 在极少见的情况下相同抽屉不会被自动合并，此时仍然可以手动合并。\n"
     "- 抽屉拆分快捷键较容易和其他模组冲突，为了保证兼容性，可以在设置里关掉这些快捷键。此时双击打开抽屉仍可使用 Alt / Shift 操作里面的物品。\n"
     "- 手动拆分抽屉再把物品填入模组机器是预期行为，因为非原版机器的实现方式千差万别。推荐连接抽屉和机器內的料斗，或者戳其他模组的作者让他们支持料斗 :3\n"
     "[h2]开发方向[/h2]\n"
