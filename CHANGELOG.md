@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.8
 
 - Needs game version 1.0.1 or later: 0.46D and the 1.0.0 beta are no longer supported.
 
