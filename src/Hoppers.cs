@@ -211,27 +211,11 @@ namespace ItemDrawer
 			return false;
 		}
 
-		// As the game's hoppers do before a delivery. FlushPendingAutoBlend is looked up, not
-		// called by name: the dispenser's is beta-only, the blender's 1.0.1 and later.
-		static Func<GameInventory, bool> flushDispenser, flushBlender;
-		static bool flushSought;
-
+		// As the game's hoppers do before a delivery.
 		public static void Flush(GameInventory to)
 		{
-			if (!flushSought)
-			{
-				flushSought = true;
-				flushDispenser = Flusher(AccessTools.Method(typeof(MachineFeedDispenser), "FlushPendingAutoBlend", new Type[] { typeof(GameInventory) }));
-				flushBlender = Flusher(AccessTools.Method(typeof(MachineBlender), "FlushPendingAutoBlend", new Type[] { typeof(GameInventory) }));
-			}
-			if (flushDispenser != null) flushDispenser(to);
-			if (flushBlender != null) flushBlender(to);
-		}
-
-		// Null where the build lacks the method, or it does not bind (CreateDelegate's false).
-		static Func<GameInventory, bool> Flusher(MethodInfo found)
-		{
-			return found != null ? Delegate.CreateDelegate(typeof(Func<GameInventory, bool>), found, false) as Func<GameInventory, bool> : null;
+			MachineFeedDispenser.FlushPendingAutoBlend(to);
+			MachineBlender.FlushPendingAutoBlend(to);
 		}
 
 		// The drawer got more this frame: its intake runs.

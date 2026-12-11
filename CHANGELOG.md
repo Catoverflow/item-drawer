@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Needs game version 1.0.1 or later: 0.46D and the 1.0.0 beta are no longer supported.
+
 ## 0.9.7
 
 - 3D prints that differ only in the materials their print used, and injectors (Immunivax) that differ only in their serial number, now always share a drawer, and each comes out with its own. The test setting **beta: extend stacking range** is gone.
