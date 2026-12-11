@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.6
 
 - **Test feature** **beta: extend stacking range** now also lets injectors (Immunivax) that differ only in their serial number share a drawer; each comes out with its own serial. Counterfeit, expired and recalled injectors still differ from genuine ones.
 
