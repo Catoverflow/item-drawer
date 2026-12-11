@@ -287,7 +287,8 @@ namespace ItemDrawer
 			return store != null && grid == store.invElement;
 		}
 
-		// Items that share a number and still differ are rare; this only bounds the odd case.
+		// Items that share a number and still differ (fractions further apart than Identity allows) are
+		// few; this bounds the odd case.
 		const int PER_ITEM = 24;
 
 		// Join at delivery: the game's slot search asks the items in a grid whether the delivery

@@ -159,8 +159,9 @@ namespace ItemDrawer
 			return list != null ? list.Count : 0;
 		}
 
-		// One number from everything Difference compares, shape aside. Fractions go in rounded
-		// more coarsely than they are compared: a rare pair is simply not found as a twin.
+		// One number from everything Difference compares, shape and fractions aside. Fractions are
+		// equal within TOLERANCE, which no rounding can follow, so items that differ only in them
+		// share a number and Difference tells them apart.
 		public static int Fingerprint(GameItem item)
 		{
 			unchecked
@@ -175,13 +176,12 @@ namespace ItemDrawer
 				{
 					TagState tag = pair.Value;
 					bool value;
-					if (!Counts(pair.Key, tag, out value)) continue;
+					// A tag that holds only fractions may be absent from an equal item (near 0).
+					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value)) continue;
 					int one = pair.Key.GetHashCode();
 					one = one * 31 + (value ? 0 : (tag.valueEnabled ? 1 : 2));
 					one = one * 31 + tag.valueInt;
 					one = one * 31 + tag.valueLong.GetHashCode();
-					one = one * 31 + Math.Round((double)tag.valueFloat, 2).GetHashCode();
-					one = one * 31 + Math.Round(tag.valueDouble, 2).GetHashCode();
 					one = one * 31 + (tag.valueBool ? 1 : 0);
 					one = one * 31 + (tag.GetString() ?? "").GetHashCode();
 					tags += one;
@@ -250,13 +250,18 @@ namespace ItemDrawer
 
 		static bool HasContent(TagState tag, bool value)
 		{
-			return (tag.valueEnabled && !value) || tag.valueInt != 0 || tag.valueLong != 0L || !Close(tag.valueFloat, 0.0)
-				|| !Close(tag.valueDouble, 0.0) || tag.valueBool || !string.IsNullOrEmpty(tag.GetString());
+			return Whole(tag, value) || !Close(tag.valueFloat, 0.0) || !Close(tag.valueDouble, 0.0);
 		}
 
-		// Fractions drift: a bottle's temperature settles towards the room's and never quite
-		// gets there. Two that are within a ten-thousandth count as the same.
-		const double TOLERANCE = 0.0001;
+		// What a tag holds besides fractions.
+		static bool Whole(TagState tag, bool value)
+		{
+			return (tag.valueEnabled && !value) || tag.valueInt != 0 || tag.valueLong != 0L || tag.valueBool || !string.IsNullOrEmpty(tag.GetString());
+		}
+
+		// Fractions drift and lose precision: a bottle's temperature settles towards the room's
+		// and never quite gets there. Two that are within 0.005 count as the same.
+		const double TOLERANCE = 0.005;
 
 		static bool Close(double a, double b)
 		{

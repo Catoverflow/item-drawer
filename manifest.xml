@@ -3,7 +3,7 @@
   <ID>item_drawer</ID>
   <Name>Item Drawer</Name>
   <Author>catoverflow</Author>
-  <ModVersion>0.9.4</ModVersion>
+  <ModVersion>0.9.5</ModVersion>
   <Description>Drop an item on an identical one to turn them into a drawer that holds any number of that item. Drop a hopper on a drawer to link it.</Description>
 
   <!-- 0.46D is what the release build calls itself; 1.0.0 and 1.0.1 are beta branches. -->

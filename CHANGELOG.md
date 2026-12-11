@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5
+
+- Fractions, such as a product's purity or a bottle's temperature, now count as equal within 0.005 (was 0.0001).
+- **Fix**: equal items were sometimes not merged automatically, only by hand, when their fractions lay on either side of a rounding step.
+
 ## 0.9.4
 
 - Intake hoppers now come after drawers: an item joins a drawer of its kind even where an intake hopper would send it on (before, it stayed loose, and a drop on a full container went nowhere). The hopper still keeps such items from being made into new drawers.
