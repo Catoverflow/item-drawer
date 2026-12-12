@@ -23,7 +23,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 - **Use as the item**: drag a drawer onto something its item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
 - **Sell**: a drawer sells as one item for the combined value of its contents. In a display case its value counts everything inside. Black market trades count it as that many items.
 
-Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). 3D prints that differ only in the materials their print used, and injectors (Immunivax) that differ only in their serial number, share a drawer too, and each comes out with its own; counterfeit, expired and recalled injectors still differ from genuine ones. Fractions, such as a product's purity or a bottle's temperature, count as equal within 0.005. Pins aside: the automatic settings leave pinned items alone, and pinned items merged by hand lose the pin. Tags that another mod only derives from what is compared anyway are ignored too (the grade Wine Berry Quality Badges writes on an inspected berry); they are listed in one place, `Identity.ignored`. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.
+Only strictly identical items share a drawer: quality, durability, tags and everything else the game saves for an item have to match (what it was bought for aside). 3D prints that differ only in the materials their print used, injectors (Immunivax) that differ only in their serial number, and berries that differ only in their picture, share a drawer too, and each comes out with its own; counterfeit, expired and recalled injectors still differ from genuine ones. Fractions, such as a product's purity or a bottle's temperature, count as equal within 0.005. Pins aside: the automatic settings leave pinned items alone, and pinned items merged by hand lose the pin. Tags that another mod only derives from what is compared anyway are ignored too (the grade Wine Berry Quality Badges writes on an inspected berry); they are listed in one place, `Identity.ignored`. Living creatures, liquid containers (wine aside) and items with inventory slots do not go in.
 
 A drawer has no stack limit unless you set one (see Settings): the mod is built first of all for performance. Development is focused on performance and on compatibility with other mods.
 
@@ -47,7 +47,6 @@ All three appearance options can be mixed and matched freely in Settings — for
 
 ## Known issues
 
-- Immunivax injectors each have their own serial number, so they count as different and do not share a drawer.
 - In very rare cases drawers of identical items are not merged automatically. They can still be merged by hand.
 
 ## For mod authors

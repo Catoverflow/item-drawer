@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace ItemDrawer
 {
@@ -13,7 +14,8 @@ namespace ItemDrawer
 		// PRINTED_MATERIALS_STRING (1.0.1): what a 3D print spent, read when it is taken apart.
 		// INJECTOR_SERIAL: an injector's own number, shown on inspection; whether it is genuine is in
 		// the ISSUE_ tags and the condition modifier, which are still compared.
-		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL" };
+		// BERRY_VISUAL_VARIANT_INT: a berry's random picture (0-2); the quality is BERRY_CONDITION_INT.
+		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL", "BERRY_VISUAL_VARIANT_INT" };
 
 		// One entry per unit, separated by ';', the last leaves first; an entry's values by ','.
 		public const string TAG = "ITEM_DRAWER_UNITS_STRING";
@@ -126,12 +128,13 @@ namespace ItemDrawer
 			for (int i = 0; i < TAGS.Length; i++) Write(item, TAGS[i], i < values.Length ? Uri.UnescapeDataString(values[i]) : "");
 		}
 
-		// A string tag's value as the game saves it (the item's own list; the other is refreshed only on
-		// a redraw), "" if it has none. TAGS holds string tags only.
+		// A tag's value as the game saves it (the item's own list; the other is refreshed only on a
+		// redraw), "" if it has none. The game names its int tags _INT; the others here hold strings.
 		static string Read(GameItem item, string name)
 		{
 			TagState tag;
 			if (item.state == null || !item.state.dict.TryGetValue(name, out tag) || tag == null) return "";
+			if (IsInt(name)) return tag.valueEnabled ? tag.GetInt().ToString(CultureInfo.InvariantCulture) : "";
 			return tag.GetString() ?? "";
 		}
 
@@ -144,7 +147,18 @@ namespace ItemDrawer
 				if (item.modifiedState != null && item.modifiedState != item.state) item.modifiedState.dict.Remove(name);
 				return;
 			}
+			if (IsInt(name))
+			{
+				int number;
+				if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number)) Identity.SetTag(item, name, tag => tag.Enable().SetInt(number));
+				return;
+			}
 			Identity.SetTag(item, name, tag => tag.Enable().SetString(value));
+		}
+
+		static bool IsInt(string name)
+		{
+			return name.EndsWith("_INT", StringComparison.Ordinal);
 		}
 	}
 }
