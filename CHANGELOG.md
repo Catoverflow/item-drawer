@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.9
 
 - **Fix**: after loading a save, an empty drawer kept for its hopper links took nothing in (a drop on it was refused, and its items lying next to it did not join) when its item is larger than one cell, such as metal ore.
 - Berries that differ only in their picture (the game picks one of three at random) now share a drawer, and each comes out with its own. Their quality is still compared, so unripe and dried berries (both quality −1, told apart by the picture in some mods) can share one: the drawer shows the first berry's picture.
