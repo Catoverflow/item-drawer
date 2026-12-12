@@ -27,3 +27,7 @@ MONO_PATH="$lib" mono "$here/dist/tools/Check.exe" "$lib" "$here/dist/ItemDrawer
 # The pile's arithmetic (see tools/Lay.cs).
 mcs -nologo -out:"$here/dist/tools/Lay.exe" -r:"$managed/UnityEngine.CoreModule.dll" -r:"$managed/netstandard.dll" "$here/tools/Lay.cs"
 MONO_PATH="$lib" mono "$here/dist/tools/Lay.exe" "$lib" "$here/dist/ItemDrawer/ItemDrawer.dll" 2>/dev/null | grep -E "^(FAIL|pile:)" || echo "The pile check did not run."
+# Real gesture selection and postfixes with controlled game queries, including the
+# cross-mod slot/target recursion. A regression fails this script, not just its output.
+mcs -nologo -out:"$here/dist/tools/Queries.exe" -r:"$managed/Assembly-CSharp.dll" -r:"$managed/0Harmony.dll" -r:"$managed/UnityEngine.CoreModule.dll" -r:"$managed/netstandard.dll" "$here/tools/Queries.cs"
+MONO_PATH="$lib" mono "$here/dist/tools/Queries.exe" "$here/dist/ItemDrawer/ItemDrawer.dll"

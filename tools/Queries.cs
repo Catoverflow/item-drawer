@@ -1,0 +1,172 @@
+// Exercise the compiled gesture selector and target postfixes with controlled game queries.
+// Harmony stubs only the surrounding engine-dependent predicates; Which and the guard are real.
+using System;
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Threading;
+using HarmonyLib;
+
+public static class QueryCheck
+{
+    delegate void Postfix(GameItem source, GameItem target, ref bool result);
+    static Assembly mod;
+    static Func<GameItem, GameItem, bool> wants, asked, enter, contains;
+    static Action<GameItem, GameItem> leave;
+    static Postfix may, can;
+    static GameItem stored, nestedSource, nestedTarget;
+    static bool hasStored, throwInFeed, nestInFeed, pair, nestedResult;
+    static int slots, slotMode, passed;
+
+    static MethodInfo Method(string type, string name)
+    {
+        return mod.GetType("ItemDrawer." + type, true).GetMethod(name,
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+    }
+    static T Bind<T>(string type, string name) where T : class
+    {
+        return Delegate.CreateDelegate(typeof(T), Method(type, name)) as T;
+    }
+    static void Stub(Harmony h, MethodBase original, string prefix)
+    {
+        h.Patch(original, prefix: new HarmonyMethod(typeof(QueryCheck).GetMethod(prefix)));
+    }
+    static GameItem Item(string id)
+    {
+        var item = (GameItemElement)FormatterServices.GetUninitializedObject(typeof(GameItemElement));
+        item.identifier = id;
+        return item;
+    }
+    static void Check(bool yes, string name)
+    {
+        if (!yes) throw new Exception("FAIL query: " + name);
+        passed++;
+        Console.WriteLine("ok query: " + name);
+    }
+
+    public static bool No(ref bool __result) { __result = false; return false; }
+    public static bool Yes(ref bool __result) { __result = true; return false; }
+    public static bool Pair(ref bool __result) { __result = pair; return false; }
+    public static bool Stored(ref GameItem __result) { __result = hasStored ? stored : null; return false; }
+    public static bool Feed(ref GraphNodeStorage __result)
+    {
+        if (throwInFeed) throw new InvalidOperationException("query test");
+        if (nestInFeed)
+        {
+            nestInFeed = false;
+            nestedResult = wants(nestedSource, nestedTarget);
+        }
+        __result = null;
+        return false;
+    }
+    public static bool Slot(GameItem __instance, GameItem item, ref bool __result)
+    {
+        slots++;
+        if (slotMode == 0) __result = true;
+        else if (slots > 32) __result = false; // Bound the unfixed reproduction, never overflow the host.
+        else
+        {
+            bool inner = false;
+            may(item, __instance, ref inner); // Same back-edge as Artisan's inventory-slot postfix.
+            // Artisan only changes an initially successful slot check to false when
+            // MayTarget and CanTarget both allow use; this fixture allows CanTarget.
+            __result = !inner;
+        }
+        return false;
+    }
+
+    public static int Main(string[] args)
+    {
+        mod = Assembly.LoadFrom(args[0]);
+        var h = new Harmony("item-drawer-query-check");
+        wants = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Wants");
+        asked = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Asked");
+        may = Bind<Postfix>("MayTargetPatch", "Postfix");
+        can = Bind<Postfix>("CanTargetPatch", "Postfix");
+        // These fixtures avoid Unity native calls and choose which real Which branch runs.
+        Stub(h, Method("Gestures", "Fed"), "Feed");
+        Stub(h, Method("Gestures", "Absorbs"), "No");
+        Stub(h, Method("Hoppers", "Links"), "No");
+        Stub(h, Method("Gestures", "Merges"), "No");
+        Stub(h, Method("Gestures", "Pairs"), "Pair");
+        Stub(h, Method("Gestures", "Applies"), "Yes");
+        Stub(h, Method("Gestures", "Dragging"), "Yes");
+        Stub(h, Method("Drawer", "Inert"), "No");
+        Stub(h, Method("Drawer", "StoredIn"), "Stored");
+        Stub(h, typeof(GeneralHelper).GetMethod("MayPlayerInsertInto", new[] { typeof(GameItem) }), "Yes");
+        Stub(h, typeof(GameItem).GetMethod("MayHaveValidInventorySlot"), "Slot");
+        var a = Item("sealed_pack"); var b = Item("packaging_machine");
+        var c = Item("sealed_pack"); stored = Item("stored_material");
+        bool fixedVersion = mod.GetType("ItemDrawer.TargetQueries") != null;
+
+        slotMode = 1; slots = 0;
+        bool result = false;
+        may(a, b, ref result);
+        if (!fixedVersion)
+            Check(slots == 33, "baseline reproduces recursive slot/target queries (bounded at 33)");
+        else
+        {
+            Check(slots == 0 && !result, "ordinary pack skips the slot query entirely");
+            enter = Bind<Func<GameItem, GameItem, bool>>("TargetQueries", "Enter");
+            contains = Bind<Func<GameItem, GameItem, bool>>("TargetQueries", "Contains");
+            leave = Bind<Action<GameItem, GameItem>>("TargetQueries", "Leave");
+            a.identifier = c.identifier = "item_drawer";
+            hasStored = true; slots = 0; result = false;
+            may(a, b, ref result);
+            Check(slots == 1 && !result && !asked(a, b), "drawer query back-edge terminates without inventing an action");
+            Check(!contains(a, b), "completed query removes its marker");
+            pair = true; result = false; may(a, b, ref result); pair = false;
+            Check(result && asked(a, b), "successful outer gesture records its answer");
+            Check(enter(a, b) && !enter(a, b), "only the identical active pair is refused");
+            Check(enter(c, b) && enter(b, a), "same identifier and reversed pair remain distinct");
+            leave(c, b); leave(b, a);
+            result = false; may(a, b, ref result);
+            Check(!result && asked(a, b), "nested MayTarget preserves incoming result and remembered answer");
+            result = true; may(a, b, ref result);
+            Check(result, "nested MayTarget preserves an existing true result");
+            result = false; can(a, b, ref result);
+            Check(!result, "nested CanTarget does not consume stale permission");
+            Check(!wants(a, b) && contains(a, b), "direct repeated selection does not remove the outer marker");
+            Exception threadError = null;
+            var thread = new Thread(() => { try { if (!enter(a, b)) throw new Exception("shared guard"); leave(a, b); } catch (Exception e) { threadError = e; } });
+            thread.Start(); thread.Join();
+            Check(threadError == null && contains(a, b), "query markers are thread-local");
+            leave(a, b);
+            result = false; can(a, b, ref result);
+            Check(result, "outer CanTarget still accepts the remembered permission");
+            throwInFeed = true;
+            bool threw = false;
+            try { wants(a, b); } catch (InvalidOperationException) { threw = true; }
+            finally { throwInFeed = false; }
+            Check(threw && !contains(a, b), "exception clears the query marker");
+            hasStored = false; pair = true; nestInFeed = true; nestedSource = c; nestedTarget = b;
+            Check(wants(a, b) && nestedResult, "different pairs can make nested successful selections");
+            pair = false; hasStored = true; slotMode = 0;
+            Check(!wants(a, b), "accepting the whole drawer still takes priority over applying contents");
+            for (int i = 0; i < 1000; i++) { if (!enter(a, b)) throw new Exception("historical marker"); leave(a, b); }
+            Check(!contains(a, b), "1000 sequential queries leave no history");
+        }
+
+        // Same controlled workload in separate processes for baseline and fixed assemblies.
+        hasStored = false; pair = false; slotMode = 0;
+        var batch = new GameItem[512];
+        for (int i = 0; i < batch.Length; i++) batch[i] = Item("same_item_id");
+        for (int i = 0; i < 20000; i++) wants(batch[i % batch.Length], b);
+        var watch = new Stopwatch();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        watch.Start();
+        for (int round = 0; round < 2000; round++)
+            for (int i = 0; i < batch.Length; i++) wants(batch[i], b);
+        watch.Stop();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Console.WriteLine("query bench: " + (fixedVersion ? "fixed" : "baseline") + " 1024000 queries, " + watch.Elapsed.TotalMilliseconds.ToString("F2") + " ms, " + allocated + " bytes");
+        if (fixedVersion)
+        {
+            Check(allocated == 0, "warmed bulk queries allocate zero managed bytes on host Mono");
+            object active = mod.GetType("ItemDrawer.TargetQueries").GetField("active", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            Check((int)active.GetType().GetProperty("Count").GetValue(active, null) == 0, "bulk queries retain no item pairs");
+        }
+        Console.WriteLine("queries: " + passed + " passed");
+        return 0;
+    }
+}

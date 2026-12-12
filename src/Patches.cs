@@ -370,6 +370,9 @@ namespace ItemDrawer
 			{
 				if (Gestures.Loose) return;
 				bool inert = Drawer.Inert(__instance) || Drawer.Inert(__0);
+				// A nested query must neither start another gesture search nor overwrite the
+				// outer query's remembered answer. Keep the existing inert-item restriction.
+				if (!inert && TargetQueries.Contains(__instance, __0)) return;
 				bool yes = !inert && !__result && Gestures.Wants(__instance, __0);
 				Gestures.Ask(__instance, __0, yes);
 				if (inert || yes) __result = yes;
@@ -388,7 +391,7 @@ namespace ItemDrawer
 			{
 				if (Gestures.Loose) return;
 				if (Drawer.Inert(__instance) || Drawer.Inert(__0)) __result = false;
-				else if (!__result && Gestures.Asked(__instance, __0)) __result = true;
+				else if (!__result && !TargetQueries.Contains(__instance, __0) && Gestures.Asked(__instance, __0)) __result = true;
 			}
 			catch (Exception e) { Mod.Fail("can target", e); }
 		}
