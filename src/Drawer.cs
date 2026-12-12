@@ -502,6 +502,9 @@ namespace ItemDrawer
 			// and what it feeds is fed again later; it remembers its item (see Kind).
 			if (!box.closing && Kind.Known(box) && Hoppers.Linked(box))
 			{
+				// Room for its item: loaded empty, the grid is the 1x1 it was made with. The
+				// drawer has its item's shape; the game turns an arriving item to fit.
+				Size(box, box.drawer.shape.width, box.drawer.shape.height);
 				Show(box, null);
 				return;
 			}
