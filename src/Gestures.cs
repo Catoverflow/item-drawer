@@ -101,14 +101,24 @@ namespace ItemDrawer
 			finally { loose--; }
 		}
 
-		// Whether the drawer may be equipped or used (the menu's Equip and Use): if its item may.
+		// Whether the drawer may be equipped or used (the menu's Equip and Use). An item that
+		// says for itself whether it can be used (a tool, a bottle) answers. Any other item may:
+		// what it can be used on is often known only to the target (a filter given to another
+		// mod's filter), and a click on anything else does nothing (Applies).
 		public static bool Usable(GameItem drawer, bool can)
 		{
 			GameItem stored = Drawer.enabled ? Drawer.StoredIn(drawer) : null;
 			if (stored == null) return false;
-			loose++;
-			try { return can ? stored.CanSelectSlotItem() : stored.MaySelectSlotItem(); }
-			finally { loose--; }
+			if (stored.maySelectSlotItemFunc != null || stored.canSelectSlotItemFunc != null)
+			{
+				loose++;
+				try { return can ? stored.CanSelectSlotItem() : stored.MaySelectSlotItem(); }
+				finally { loose--; }
+			}
+			// What the game asks of every item before it asks the item itself.
+			if (drawer.parentInventory == null || drawer.forceDisableUse || stored.forceDisableUse) return false;
+			if (GameMaster.current != null && GameMaster.current.InCombat()) return false;
+			return GeneralHelper.IsItemEffectivelyOwned(stored);
 		}
 
 		// Above zero while the stored item is asked as if it lay loose: the patches that keep it

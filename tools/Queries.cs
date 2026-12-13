@@ -47,6 +47,9 @@ public static class QueryCheck
     public static bool No(ref bool __result) { __result = false; return false; }
     public static bool Yes(ref bool __result) { __result = true; return false; }
     public static bool Pair(ref bool __result) { __result = pair; return false; }
+    static bool owned, itemSays;
+    public static bool Owned(ref bool __result) { __result = owned; return false; }
+    public static bool ItemSays(ref bool __result) { __result = itemSays; return false; }
     public static bool Stored(ref GameItem __result) { __result = hasStored ? stored : null; return false; }
     public static bool Feed(ref GraphNodeStorage __result)
     {
@@ -166,6 +169,31 @@ public static class QueryCheck
             object active = mod.GetType("ItemDrawer.TargetQueries").GetField("active", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
             Check((int)active.GetType().GetProperty("Count").GetValue(active, null) == 0, "bulk queries retain no item pairs");
         }
+        // The menu's Equip and Use: an item with no use of its own may be equipped from a
+        // drawer, under the conditions the game asks of every item; one with a say answers itself.
+        var usable = Bind<Func<GameItem, bool, bool>>("Gestures", "Usable");
+        Stub(h, typeof(GeneralHelper).GetMethod("IsItemEffectivelyOwned", new[] { typeof(GameItem) }), "Owned");
+        Stub(h, typeof(GameItem).GetMethod("MaySelectSlotItem"), "ItemSays");
+        Stub(h, typeof(GameItem).GetMethod("CanSelectSlotItem"), "ItemSays");
+        mod.GetType("ItemDrawer.Drawer", true).GetField("enabled", BindingFlags.Static | BindingFlags.Public).SetValue(null, true);
+        var drawer = Item("item_drawer"); var plain = Item("filter");
+        var somewhere = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory));
+        drawer.parentInventory = somewhere;
+        hasStored = true; stored = plain; owned = true; itemSays = false;
+        Check(usable(drawer, false) && usable(drawer, true), "a drawer of an item with no use of its own can be equipped");
+        hasStored = false;
+        Check(!usable(drawer, false), "an empty drawer cannot be equipped");
+        hasStored = true; owned = false;
+        Check(!usable(drawer, false) && !usable(drawer, true), "a drawer that is not the player's cannot be equipped");
+        owned = true; drawer.parentInventory = null;
+        Check(!usable(drawer, false), "a drawer lying nowhere cannot be equipped");
+        drawer.parentInventory = somewhere; plain.forceDisableUse = true;
+        Check(!usable(drawer, false), "an item switched off for use stays off in a drawer");
+        plain.forceDisableUse = false;
+        plain.maySelectSlotItemFunc = (i, inv, slot) => true;
+        Check(!usable(drawer, false), "an item with a say of its own answers no for the drawer");
+        itemSays = true;
+        Check(usable(drawer, false) && usable(drawer, true), "an item with a say of its own answers yes for the drawer");
         Console.WriteLine("queries: " + passed + " passed");
         return 0;
     }

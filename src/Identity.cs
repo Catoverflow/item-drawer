@@ -243,9 +243,49 @@ namespace ItemDrawer
 
 		// Tags named by a value type (..._INT, ..._STRING) are read through GetTagReadonly, which
 		// gives zero for a tag never written: for those only the values count, not the switch.
+		// So it is with the amount of one liquid: the game writes a zero for every liquid it
+		// knows onto each chemical item, and an item made before a mod added a liquid lacks that
+		// tag and is still the same item.
 		static bool IsValueTag(string name)
 		{
-			return name.EndsWith("_INT") || name.EndsWith("_LONG") || name.EndsWith("_FLOAT") || name.EndsWith("_DOUBLE") || name.EndsWith("_STRING") || name.EndsWith("_BOOL");
+			return name.EndsWith("_INT") || name.EndsWith("_LONG") || name.EndsWith("_FLOAT") || name.EndsWith("_DOUBLE") || name.EndsWith("_STRING") || name.EndsWith("_BOOL")
+				|| IsLiquidAmount(name);
+		}
+
+		// The tags that hold the amount of one liquid, as the game's list of liquids names them
+		// (Liquid.currentPart). Mods add to that list, some only while a save is open, so the
+		// names are read again when its length changes.
+		static HashSet<string> amounts = new HashSet<string>();
+		static int liquids = -1;
+		static bool listed = true;
+
+		static bool IsLiquidAmount(string name)
+		{
+			if (listed)
+			{
+				try { ReadLiquids(); }
+				// No list of liquids (outside the game): the names below still hold.
+				catch (TypeInitializationException) { listed = false; }
+			}
+			// A liquid whose mod is switched off is no longer listed and its zeros stay on the
+			// items made meanwhile: those go by the name the game gives every liquid's tag
+			// (Liquid.SetIdentifier).
+			return amounts.Contains(name) || name.StartsWith("CURRENT_PART_", StringComparison.Ordinal);
+		}
+
+		// On its own, so that a failing list is caught by the caller and not where this is compiled in.
+		[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+		static void ReadLiquids()
+		{
+			List<Liquid> list = Liquid.Liquids;
+			if (list == null || list.Count == liquids) return;
+			HashSet<string> names = new HashSet<string>();
+			foreach (Liquid liquid in list)
+			{
+				if (liquid != null && !string.IsNullOrEmpty(liquid.currentPart)) names.Add(liquid.currentPart);
+			}
+			amounts = names;
+			liquids = list.Count;
 		}
 
 		static bool HasContent(TagState tag, bool value)

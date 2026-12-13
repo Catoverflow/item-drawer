@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.11
+
+- A drawer of any item can now be picked with **Equip** or **Use** in its right-click menu, not only items the game lets you equip on their own. A click then uses one item on whatever takes it, such as a filter on another mod's integrated filter; a click on anything else does nothing.
+- **Fix**: chemical items that differ only in an empty liquid amount now share a drawer. The game writes a zero amount for every liquid it knows onto each chemical item, so after a mod adds a liquid (Artisan Workshop's drug recipes add two), new items carried one more zero than old ones and were refused with "CURRENT_PART_… differs (none / 0)".
+
 ## 0.9.10
 
 - **Fix**: targeting a sealed pack at Artisan Workshop's packaging machine could recursively ask whether the machine accepts it until the main thread ran out of stack. Ordinary items no longer enter the drawer-use slot check, and nested queries for the same pair of item objects leave the outer query in charge.
