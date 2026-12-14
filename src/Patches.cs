@@ -50,6 +50,10 @@ namespace ItemDrawer
 			Core("toggle", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayToggleSlotItem)), typeof(HandsOffPatch), "Postfix");
 			Core("configure", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayConfigureSlotItem)), typeof(HandsOffPatch), "Postfix");
 			Core("select", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(HandsOffPatch), "Postfix");
+			Soft("click", "keeping a click from opening a stack", () => AccessTools.Method(typeof(ItemMouseDoubleClickHandler), "ClickAction"), typeof(ClickPatch), "Prefix");
+			Soft("open", "keeping a stack closed", () => AccessTools.Method(typeof(ItemMouseDoubleClickHandler), nameof(ItemMouseDoubleClickHandler.OpenContentAction)), typeof(ClosedPatch), "Prefix");
+			Soft("unload", "keeping a stack from being unloaded", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.TryUnloadAll), new Type[] { typeof(bool) }), typeof(UnloadPatch), "Prefix");
+			Soft("menu", "the menu of a stack", () => AccessTools.Method(typeof(ItemContextHandler), "UpdateConditions"), typeof(MenuPatch), "Postfix");
 			Soft("use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaySelectSlotItem)), typeof(UsePatch), "Postfix");
 			Soft("can use", "equipping a drawer as its item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.CanSelectSlotItem)), typeof(CanUsePatch), "Postfix");
 			Soft("in hand", "the name of a drawer in use", () => AccessTools.Method(typeof(ItemSelectHandler), "OnEventUpdate"), typeof(InHandPatch), "Prefix", "Finalizer");
@@ -293,6 +297,67 @@ namespace ItemDrawer
 		{
 			try { if (__result && !Gestures.Loose && Drawer.Inert(__instance)) __result = false; }
 			catch (Exception e) { Mod.Fail("hands off", e); }
+		}
+	}
+
+	// The stored item stands for all of its units, so nothing may change one of them where it
+	// lies: whatever a click, Open or Unload did to it, it would do to the whole stack (a pack
+	// of another mod that opens to its contents: one pill taken out was taken out of every
+	// pack). To change one, take it out of the drawer first. These run first and skip the
+	// game's code, which also keeps another mod's prefix on the same method from running.
+
+	// ItemMouseDoubleClickHandler.ClickAction: for a stored item a click only examines it.
+	internal static class ClickPatch
+	{
+		[HarmonyPriority(Priority.First)]
+		static bool Prefix(ItemMouseDoubleClickHandler __instance, GameItem __0, UnityEngine.Vector2 __1, bool __2)
+		{
+			try
+			{
+				if (!Drawer.Inert(__0)) return true;
+				if (__2) __instance.OpenExamineAction(__0, __1);
+				return false;
+			}
+			catch (Exception e) { Mod.Fail("click", e); return true; }
+		}
+	}
+
+	// ItemMouseDoubleClickHandler.OpenContentAction: the menu's Open.
+	internal static class ClosedPatch
+	{
+		[HarmonyPriority(Priority.First)]
+		static bool Prefix(GameItem __0)
+		{
+			try { return !Drawer.Inert(__0); }
+			catch (Exception e) { Mod.Fail("open", e); return true; }
+		}
+	}
+
+	// GameItem.TryUnloadAll: the menu's Unload.
+	internal static class UnloadPatch
+	{
+		[HarmonyPriority(Priority.First)]
+		static bool Prefix(GameItem __instance, ref GameItem __result)
+		{
+			try
+			{
+				if (!Drawer.Inert(__instance)) return true;
+				__result = __instance;
+				return false;
+			}
+			catch (Exception e) { Mod.Fail("unload", e); return true; }
+		}
+	}
+
+	// ItemContextHandler.UpdateConditions: the menu of a stored item offers neither. Last, after
+	// a mod that offers them for its own items.
+	internal static class MenuPatch
+	{
+		[HarmonyPriority(Priority.Last)]
+		static void Postfix(GameItem ___currentItem, ref bool ___canOpen, ref bool ___canUnload)
+		{
+			try { if (Drawer.Inert(___currentItem)) ___canOpen = ___canUnload = false; }
+			catch (Exception e) { Mod.Fail("menu", e); }
 		}
 	}
 
