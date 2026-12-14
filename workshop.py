@@ -16,6 +16,7 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
     ./workshop.py --gallery                only send the gallery pictures again
     ./workshop.py --new-pictures           only add the gallery pictures Steam does not have yet
+    ./workshop.py --picture NAME           only send that one gallery picture (its address changes: send the text after it)
     ./workshop.py --preview-only           only send preview.png, the item's thumbnail
 
 The first upload creates the item and stores its id in workshop_id; later runs update it.
@@ -538,13 +539,17 @@ def main():
                         help="only send the gallery pictures again: a picture Steam has under the same file name is replaced in its place, any other is added")
     parser.add_argument("--new-pictures", action="store_true",
                         help="as --gallery, but only add the pictures Steam does not have yet; the others are not sent")
+    parser.add_argument("--picture", metavar="NAME",
+                        help="as --gallery, but only send gallery/NAME (with or without its ending)")
     parser.add_argument("--preview-only", action="store_true",
                         help="send only preview.png, the item's thumbnail; nothing is built and nothing else changes")
     group = parser.add_mutually_exclusive_group()
     for name in VISIBILITY:
         group.add_argument("--" + name, dest="visibility", action="store_const", const=name)
     args = parser.parse_args()
-    args.gallery = args.gallery or args.new_pictures
+    args.gallery = args.gallery or args.new_pictures or bool(args.picture)
+    if args.picture and not any(args.picture in (os.path.basename(p), os.path.splitext(os.path.basename(p))[0]) for p in GALLERY):
+        fail("no picture %s in %s" % (args.picture, os.path.join(HERE, "gallery")))
 
     lib, path = load_library()
     declare(lib)
@@ -645,6 +650,8 @@ def main():
             for picture in GALLERY:
                 index = places.get(os.path.basename(picture))
                 if index is not None and args.new_pictures:
+                    continue
+                if args.picture and args.picture not in (os.path.basename(picture), os.path.splitext(os.path.basename(picture))[0]):
                     continue
                 sent += 1
                 if index is not None:
