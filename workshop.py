@@ -14,7 +14,8 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --text-only              only the title and description below, in both languages
     ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
-    ./workshop.py --gallery                only send the gallery pictures again, in name order
+    ./workshop.py --gallery                only send the gallery pictures again
+    ./workshop.py --new-pictures           only add the gallery pictures Steam does not have yet
     ./workshop.py --preview-only           only send preview.png, the item's thumbnail
 
 The first upload creates the item and stores its id in workshop_id; later runs update it.
@@ -23,7 +24,8 @@ afterwards only with --text or --text-only, so edits made on the item's Steam pa
 
 Pictures, all optional and all under 1 MB: preview.png is the item's thumbnail on the Workshop
 (and in the game's mod list); gallery/*.gif and *.png are the pictures in the gallery on the item's page,
-in name order. They are sent when the item is created, and afterwards only with --gallery.
+in name order. They are sent when the item is created, and afterwards only with --gallery, which
+replaces a picture Steam has under the same file name where it stands and adds any other.
 
 The description shows the gallery pictures in the text as well: a line "[gallery:NAME]" stands
 for gallery/NAME.gif (or .png) and is replaced by the address Steam gave that picture (asked from Steam
@@ -44,7 +46,7 @@ TITLE = "Item Drawer"
 # English and Simplified Chinese descriptions for the item's Steam Workshop page.
 DESCRIPTION = (
     "[h2]This mod is so broken[/h2]\n"
-    "Yes! It kills space management, but also brings you the pleasure of automation. Feel free to update the stack limit (8~inf) in settings to balance out.\n"
+    "Yes! It kills space management, but also brings you the pleasure of automation. Feel free to update the stack limit (8~inf) in settings to balance out. It's the necessary cost of optimization, as the number of individual items in storage is also reduced by N times by drawers.\n"
     "\n"
     "It is still in beta, feedback is welcome! Please unload all drawers before unsubscribing.\n"
     "[h1]Introduction[/h1]\n"
@@ -77,6 +79,14 @@ DESCRIPTION = (
     "- [b]Item[/b] ([b]Ghost[/b] / Normal)\n"
     "[h2]Setting[/h2]\n"
     "Auto-creating drawers, auto-merging into existing drawers, Alt/Shift drag-splitting, whether Variety customers buy whole drawers, stack limit (8 to 1024, or no limit), and drawer appearance can all be configured in the settings.\n"
+    "[h2]Mod combo[/h2]\n"
+    "[gallery:7-compat]\n"
+    "112 wine bottles, none clicked by hand:\n"
+    "- Printed with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829069448]水瓶打印机增强[/url] (better bottle printer).\n"
+    "- Filled by box-select with the equipped tank of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3843373378]Wild's Network Expanded[/url] ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen's QoL[/url]).\n"
+    "- Berries shared out of two drawers by [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848227969]Batch Wine[/url].\n"
+    "- Arranged with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666]Smart Inventory Arrange[/url]: one drawer of 112.\n"
+    "Berry pictures: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841981172]更好的荧光梅显示[/url]. Wine score and time in the tooltip: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828868413]Item Details[/url].\n"
     "[h2]Compatibility[/h2]\n"
     "Works with a wide range of mods. For example, mods that appear in the GIFs: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845689275]Immersive Item & UI[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3836668350]素素的超科技催陈器[/url] (the hypertech wine ager), [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen's QoL[/url], and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3844812991]Artisan Workshop[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841981172]更好的荧光梅显示[/url] (better berry display).\n"
     "\n"
@@ -113,7 +123,8 @@ DESCRIPTION = (
 TITLE_ZH = "物品抽屉"
 DESCRIPTION_ZH = (
     "[h2]总之就是平衡崩坏[/h2]\n"
-    "你说得对，物品抽屉完全杀死了空间管理，但也能够带来自动化的乐趣。你们自己在设置里改堆叠上限（8-无上限）权衡啦。\n"
+    "你说得对，物品抽屉完全杀死了空间管理，但也能够带来自动化的乐趣。你们自己在设置里改堆叠上限（8-无上限）权衡啦。这是为了游戏流畅度所做的必要的牺牲，对游戏来说，物品数量因为抽屉也减少了N倍。\n"
+    "\n"
     "本模组仍在测试，欢迎反馈！取消订阅前请卸载所有抽屉。\n"
     "[h1]简介[/h1]\n"
     "灵感来自 MC 的抽屉模组，抽屉可以存放一定数量的同一种物品（可以在设置里修改），大幅[b]减轻后期存档卡顿[/b]，同时[b]支持料斗[/b]，尽可能兼容其他模组物品。\n"
@@ -145,6 +156,14 @@ DESCRIPTION_ZH = (
     "- [b]物品[/b]（[b]重影[/b] / 默认）\n"
     "[h2]模组设置[/h2]\n"
     "自动生成抽屉、自动并入已有抽屉、Alt / Shift 直接拖拽拆分、「种类多样」顾客是否购买整个抽屉、堆叠上限（8 至 1024 或无上限）以及外观样式都可以在模组设置里自由开关和调整。\n"
+    "[h2]模组联动[/h2]\n"
+    "[gallery:7-compat]\n"
+    "112 个酒瓶，不用一个一个点：\n"
+    "- [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829069448]水瓶打印机增强[/url]打印酒瓶。\n"
+    "- 装备[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3843373378]王尔德的人脉进阶[/url]的工业蓄水罐，框选灌水（[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen的便利性优化[/url]）。\n"
+    "- [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3848227969]批量酿酒[/url]把两抽屉浆果分给每个瓶子。\n"
+    "- [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829206666]Smart Inventory Arrange[/url] 整理后并成一个抽屉。\n"
+    "荧光莓图片：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841981172]更好的荧光梅显示[/url]；果酿评分和发酵时间：[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828868413]物品详情[/url]。\n"
     "[h2]兼容性[/h2]\n"
     "与大部分模组兼容，例如动画里出现的[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845689275]物品和UI动效[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3836668350]素素的超科技催陈器[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen的便利性优化[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3844812991]匠作工坊[/url]，[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3841981172]更好的荧光梅显示[/url]。\n"
     "\n"
@@ -516,13 +535,16 @@ def main():
     parser.add_argument("--content-only", action="store_true",
                         help="send only the mod's files and the change note; leave the preview, tags, text and visibility as they are on Steam")
     parser.add_argument("--gallery", action="store_true",
-                        help="only send the gallery pictures again: the pictures Steam has are replaced in order, further ones are added")
+                        help="only send the gallery pictures again: a picture Steam has under the same file name is replaced in its place, any other is added")
+    parser.add_argument("--new-pictures", action="store_true",
+                        help="as --gallery, but only add the pictures Steam does not have yet; the others are not sent")
     parser.add_argument("--preview-only", action="store_true",
                         help="send only preview.png, the item's thumbnail; nothing is built and nothing else changes")
     group = parser.add_mutually_exclusive_group()
     for name in VISIBILITY:
         group.add_argument("--" + name, dest="visibility", action="store_const", const=name)
     args = parser.parse_args()
+    args.gallery = args.gallery or args.new_pictures
 
     lib, path = load_library()
     declare(lib)
@@ -616,14 +638,23 @@ def main():
             lib.SteamAPI_ISteamUGC_SetItemDescription(ugc, handle, with_pictures(description, pictures).encode("utf-8"))
 
         def set_gallery(handle):
-            for index, picture in enumerate(GALLERY):
-                if index < len(on_steam):
+            # A picture Steam has under the same file name is replaced where it stands (the page's
+            # order is the owner's and differs from the name order here); any other is added.
+            places = {name: index for index, (_, name) in enumerate(on_steam)}
+            sent = added = 0
+            for picture in GALLERY:
+                index = places.get(os.path.basename(picture))
+                if index is not None and args.new_pictures:
+                    continue
+                sent += 1
+                if index is not None:
                     ok = lib.SteamAPI_ISteamUGC_UpdateItemPreviewFile(ugc, handle, index, picture.encode("utf-8"))
                 else:
                     ok = lib.SteamAPI_ISteamUGC_AddItemPreviewFile(ugc, handle, picture.encode("utf-8"), PREVIEW_TYPE_IMAGE)
+                    added += 1
                 if not ok:
                     fail("Steam rejected the gallery picture " + os.path.basename(picture))
-            return "%d gallery picture(s)" % len(GALLERY)
+            return "%d gallery picture(s), %d of them new" % (sent, added)
 
         def submit():
             handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
