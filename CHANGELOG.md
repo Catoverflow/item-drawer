@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.12
+
+- **Fix**: an item inside a drawer could be opened where it lay when another mod gives it a window (Artisan Workshop's packs). Taking one thing out of such a pack took it out of every pack in the drawer. A click on an item inside a drawer now only examines it, and its Open and Unload are off. Take one out of the drawer to open it.
+
 ## 0.9.11
 
 - A drawer of any item can now be picked with **Equip** or **Use** in its right-click menu, not only items the game lets you equip on their own. A click then uses one item on whatever takes it, such as a filter on another mod's integrated filter; a click on anything else does nothing.
