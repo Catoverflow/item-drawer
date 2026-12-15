@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.13
 
 - For mod authors: a new API key `withdraw` takes items out of a drawer like `take` and also tells whether the drawer will still be there in the next frame. `take` is deprecated: it still works and writes a warning in the log once a session, and will be removed in a later version.
 
