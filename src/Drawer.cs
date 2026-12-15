@@ -492,15 +492,12 @@ namespace ItemDrawer
 				// Not everything fitted outside: it stays a drawer.
 				box.closing = false;
 				Kind.Forget(box);
-				// Down to the last one: a drawer of one is just the item, unless it is linked.
-				if (box.count == 1 && !Hoppers.Linked(box) && Dissolve(box, keep)) return;
+				if (!Stays(box, keep) && Dissolve(box, keep)) return;
 				Show(box, keep);
 				return;
 			}
 
-			// Empty. A linked drawer stays, so that what feeds it still has somewhere to send
-			// and what it feeds is fed again later; it remembers its item (see Kind).
-			if (!box.closing && Kind.Known(box) && Hoppers.Linked(box))
+			if (Stays(box, null))
 			{
 				// Room for its item: loaded empty, the grid is the 1x1 it was made with. The
 				// drawer has its item's shape; the game turns an arriving item to fit.
@@ -514,14 +511,41 @@ namespace ItemDrawer
 			box.drawer.Destroy();
 		}
 
-		// The last item takes the drawer's place. False if it cannot (the drawer lies in a slot,
-		// or is not the player's any more): then it stays a drawer of one.
-		static bool Dissolve(Box box, GameItem stored)
+		// Whether a drawer holding this (null: nothing) is still a drawer once Settle has looked
+		// at it. Down to the last one, a drawer of one is just the item, unless it is linked or
+		// the item cannot take its place. Empty, a linked drawer stays, so that what feeds it
+		// still has somewhere to send and what it feeds is fed again later; it remembers its
+		// item (see Kind). One the player is unloading goes, links and all.
+		public static bool Stays(Box box, GameItem stored)
+		{
+			if (stored != null) return stored.unitCount != 1 || Hoppers.Linked(box) || !Dissolves(box, stored);
+			return !box.closing && Kind.Known(box) && Hoppers.Linked(box);
+		}
+
+		// The same for a drawer item, as things are now: what another mod is told (see Api).
+		public static bool Remains(GameItem drawer)
+		{
+			Box box = Of(drawer);
+			if (box == null || Gone(drawer)) return false;
+			return !enabled || Stays(box, Stored(box));
+		}
+
+		// Whether the last item can take the drawer's place: not if the drawer lies in a slot or
+		// in another drawer, is not the player's any more, or has another shape than the item.
+		static bool Dissolves(Box box, GameItem stored)
 		{
 			GameItem drawer = box.drawer;
 			GameGridInventory home = drawer.parentInventory as GameGridInventory;
-			if (home == null || Of(home) != null || !GeneralHelper.IsItemOwned(drawer) || !GeneralHelper.IsItemOwned(stored)) return false;
-			if (drawer.shape.width != stored.shape.width || drawer.shape.height != stored.shape.height) return false;
+			return home != null && Of(home) == null && GeneralHelper.IsItemOwned(drawer) && GeneralHelper.IsItemOwned(stored)
+				&& drawer.shape.width == stored.shape.width && drawer.shape.height == stored.shape.height;
+		}
+
+		// The last item takes the drawer's place (Dissolves said it can). False if it did not come
+		// out: then it stays a drawer of one.
+		static bool Dissolve(Box box, GameItem stored)
+		{
+			GameItem drawer = box.drawer;
+			GameGridInventory home = (GameGridInventory)drawer.parentInventory;
 			GridShape place = drawer.modifiedShape.Clone();
 			box.grid.Expel(stored);
 			if (stored.parentInventory != null) return false;

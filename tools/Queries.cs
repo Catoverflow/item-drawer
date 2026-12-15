@@ -50,6 +50,10 @@ public static class QueryCheck
     static bool owned, itemSays;
     public static bool Owned(ref bool __result) { __result = owned; return false; }
     public static bool ItemSays(ref bool __result) { __result = itemSays; return false; }
+    static bool linked, known, dissolves;
+    public static bool IsLinked(ref bool __result) { __result = linked; return false; }
+    public static bool IsKnown(ref bool __result) { __result = known; return false; }
+    public static bool CanDissolve(ref bool __result) { __result = dissolves; return false; }
     public static bool Stored(ref GameItem __result) { __result = hasStored ? stored : null; return false; }
     public static bool Feed(ref GraphNodeStorage __result)
     {
@@ -194,6 +198,38 @@ public static class QueryCheck
         Check(!usable(drawer, false), "an item with a say of its own answers no for the drawer");
         itemSays = true;
         Check(usable(drawer, false) && usable(drawer, true), "an item with a say of its own answers yes for the drawer");
+
+        // Whether a drawer stays a drawer: Settle acts on it and withdraw reports it. The links,
+        // the remembered item and the room to dissolve are stubbed; the rule is the mod's.
+        Stub(h, Method("Hoppers", "Linked"), "IsLinked");
+        Stub(h, Method("Kind", "Known"), "IsKnown");
+        Stub(h, Method("Drawer", "Dissolves"), "CanDissolve");
+        MethodInfo stays = Method("Drawer", "Stays");
+        object box = FormatterServices.GetUninitializedObject(mod.GetType("ItemDrawer.Box", true));
+        FieldInfo closing = box.GetType().GetField("closing");
+        Func<GameItem, bool> Stays = item => (bool)stays.Invoke(null, new object[] { box, item });
+        var berries = Item("berry");
+        known = true; dissolves = true;
+        berries.unitCount = 2;
+        Check(Stays(berries), "a drawer of two stays");
+        berries.unitCount = 1;
+        Check(!Stays(berries), "a drawer of one turns into its item");
+        linked = true;
+        Check(Stays(berries), "a linked drawer of one stays");
+        linked = false; dissolves = false;
+        Check(Stays(berries), "a drawer of one whose item cannot take its place stays");
+        closing.SetValue(box, true); dissolves = true;
+        Check(!Stays(berries), "a drawer of one being unloaded turns into its item");
+        linked = true;
+        Check(Stays(berries), "a linked drawer of one being unloaded stays until it is empty");
+        closing.SetValue(box, false);
+        Check(Stays(null), "an empty linked drawer stays");
+        known = false;
+        Check(!Stays(null), "an empty linked drawer that remembers no item goes");
+        known = true; closing.SetValue(box, true);
+        Check(!Stays(null), "an empty linked drawer the player unloaded goes");
+        closing.SetValue(box, false); linked = false;
+        Check(!Stays(null), "an empty drawer that is not linked goes");
         Console.WriteLine("queries: " + passed + " passed");
         return 0;
     }

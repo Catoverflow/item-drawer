@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- For mod authors: a new API key `withdraw` takes items out of a drawer like `take` and also tells whether the drawer will still be there in the next frame. `take` is deprecated: it still works and writes a warning in the log once a session, and will be removed in a later version.
+
 ## 0.9.12
 
 - **Fix**: an item inside a drawer could be opened where it lay when another mod gives it a window (Artisan Workshop's packs). Taking one thing out of such a pack took it out of every pack in the drawer. A click on an item inside a drawer now only examines it, and its Open and Unload are off. Take one out of the drawer to open it.
