@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.14
+
+- Marketplace requests now count every item in a drawer and take them from it; before, a drawer gave a request only one item. Together with Artisan Workshop's coming support for requests from sealed packs, loose items and drawers are used first and packs make up the rest.
+
 ## 0.9.13
 
 - For mod authors: a new API key `withdraw` takes items out of a drawer like `take` and also tells whether the drawer will still be there in the next frame. `take` is deprecated: it still works and writes a warning in the log once a session, and will be removed in a later version.

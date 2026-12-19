@@ -91,6 +91,11 @@ namespace ItemDrawer
 			Soft("variety sold", "a drawer sold to a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.TrackItemVariety)), typeof(VarietySoldPatch), "Prefix");
 			Soft("handover", "the cartel counting what is in a drawer on the counter", () => HandoverPatch.Target(), typeof(HandoverPatch), "Prefix", "Finalizer");
 			Soft("counters", "the cartel counting what is in a drawer on the counter", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems)), typeof(CountersPatch), "Postfix");
+			Soft("request", "a marketplace request counting what is in a drawer", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.CanFillRequest)), typeof(RequestPatch), "Prefix", "Postfix", "Finalizer");
+			Soft("request delivery", "a marketplace request taking what is in a drawer", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestPatch), "Prefix", "Postfix", "Finalizer");
+			Soft("request ahead", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadPatch), "Prefix");
+			Soft("request ahead end", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadEndPatch), "Prefix");
+			Soft("owned", "a marketplace request counting what is in a drawer", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetAllOwnedItems), new Type[] { typeof(bool), typeof(bool) }), typeof(OwnedPatch), "Postfix");
 
 			// The settings window in the player's language.
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Finalizer");
@@ -861,6 +866,94 @@ namespace ItemDrawer
 				}
 			}
 			catch (Exception e) { Mod.Fail("counters", e); }
+		}
+	}
+
+	// StoreRequest.CanFillRequest, FillRequest (Wild's marketplace requests). Both read the list of
+	// all owned items and take each entry for one item: a drawer's stack was one item, so a request
+	// got one unit out of a drawer. While the game's own method runs, the list holds a stack once
+	// per unit (OwnedPatch), and each entry's Destroy uses up one (DestroyPatch).
+	// Not before or after: other mods read the list in their own patches on these methods and count
+	// a stack by its amount (Item Stacking, KeycardStack). When one of them answers in the game's
+	// place, the game's method does not run and nothing is listed twice.
+	internal static class RequestPatch
+	{
+		// The request the list is being made for, else null.
+		internal static StoreRequest current;
+
+		// Never a count without the delivery: the game uses up the items even when they fall short.
+		internal static void Begin(StoreRequest request)
+		{
+			current = Drawer.enabled && Patches.Has("request delivery") ? request : null;
+		}
+
+		[HarmonyPriority(Priority.Last)]
+		static void Prefix(StoreRequest __instance, bool __runOriginal)
+		{
+			Begin(__runOriginal ? __instance : null);
+		}
+
+		[HarmonyPriority(Priority.First)]
+		static void Postfix()
+		{
+			current = null;
+		}
+
+		static void Finalizer()
+		{
+			current = null;
+		}
+	}
+
+	// A mod that adds items of its own to a delivery works out beforehand how many are missing
+	// (Artisan Workshop, out of sealed packs, in a prefix with Priority.First). Around such prefixes
+	// a drawer counts as it will for the game, or the two would not add up.
+	internal static class RequestAheadPatch
+	{
+		[HarmonyPriority(Priority.First + 1)]
+		static void Prefix(StoreRequest __instance)
+		{
+			RequestPatch.Begin(__instance);
+		}
+	}
+
+	internal static class RequestAheadEndPatch
+	{
+		[HarmonyPriority(Priority.First - 1)]
+		static void Prefix()
+		{
+			RequestPatch.current = null;
+		}
+	}
+
+	// EmporiumEntry.GetAllOwnedItems, for a request only. A stack's units stand where the stack
+	// stood, no more of them than the request asks for. Before other mods' postfixes, which add
+	// what is missing.
+	internal static class OwnedPatch
+	{
+		[HarmonyPriority(Priority.First + 1)]
+		static void Postfix(ref List<GameItem> __result)
+		{
+			StoreRequest request = RequestPatch.current;
+			if (request == null || __result == null) return;
+			try
+			{
+				List<GameItem> units = null;
+				for (int at = 0; at < __result.Count; at++)
+				{
+					GameItem item = __result[at];
+					int times = 1;
+					if (item != null && item.unitCount > 1 && item.identifier == request.requiredItem && Drawer.Inert(item))
+					{
+						times = Math.Max(1, Math.Min(item.unitCount, request.requiredItemCount));
+						if (units == null) units = __result.GetRange(0, at);
+					}
+					if (units == null) continue;
+					for (; times > 0; times--) units.Add(item);
+				}
+				if (units != null) __result = units;
+			}
+			catch (Exception e) { Mod.Fail("owned", e); }
 		}
 	}
 
