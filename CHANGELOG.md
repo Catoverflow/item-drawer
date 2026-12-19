@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.15
+
+- **Fix**: overnight black market trades took nothing from a drawer in the trashcan, because the game counted the drawer as one item, and the janitor then threw the drawer away. The night now trades a drawer's items one by one, as trades made at once with Instant Promo Refresh already did. A drawer that gave items to a trade stays in the trashcan with the rest; one that did not is thrown away with the trash.
+
 ## 0.9.14
 
 - Marketplace requests now count every item in a drawer and take them from it; before, a drawer gave a request only one item. Together with Artisan Workshop's coming support for requests from sealed packs, loose items and drawers are used first and packs make up the rest.

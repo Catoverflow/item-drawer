@@ -84,7 +84,10 @@ namespace ItemDrawer
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
-			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.Accept)), typeof(ExchangeAcceptPatch), "Prefix");
+			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix");
+			Soft("night trades", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(NightTradesPatch), "Prefix", "Finalizer");
+			Soft("trash kept", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), "IsKeptInTrash"), typeof(TrashKeptPatch), "Postfix");
+			Soft("trash cleared", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.ClearTrash)), typeof(TrashClearedPatch), "Finalizer");
 			Soft("sold", "what selling a drawer's items counts for", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.PerformOnSoldCheck)), typeof(SoldPatch), "Postfix");
 			Soft("inspected", "an inspection finding all of a drawer's items", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.RecursiveInspect)), typeof(InspectedPatch), "Postfix");
 			Soft("variety", "a drawer for a customer who buys no item twice", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsItemInVarietyList)), typeof(VarietyPatch), "Postfix");
@@ -1018,7 +1021,7 @@ namespace ItemDrawer
 		{
 			try
 			{
-				List<GameItem> found = Search(__instance);
+				List<GameItem> found = Search(__instance, true);
 				if (found == null) return true;
 				__result = found;
 				return false;
@@ -1027,8 +1030,9 @@ namespace ItemDrawer
 		}
 
 		// What a trade takes from the trashcan, or null when no drawer lies there (the game's own
-		// search then). A drawer's stack stands for as many items as it has units.
-		public static List<GameItem> Search(ExchangeBarter barter)
+		// search then). A drawer's stack stands for as many items as it has units. A loose stack
+		// is one item to the game, which then uses up all of it: with stacks false it is left out.
+		public static List<GameItem> Search(ExchangeBarter barter, bool stacks)
 		{
 			List<GameItem> offered = Offered();
 			if (offered == null || barter.conditions == null) return null;
@@ -1040,8 +1044,10 @@ namespace ItemDrawer
 				{
 					// A drawer's own hoppers are not on offer.
 					if (HopperHelper.IsHopper(item) && Drawer.Holding(item) != null) continue;
+					bool inDrawer = Drawer.Inert(item);
+					if (!inDrawer && !stacks && item.unitCount > 1) continue;
 					used.TryGetValue(item, out int taken);
-					if (taken >= (Drawer.Inert(item) ? item.unitCount : 1) || !condition.IsItemValid(item)) continue;
+					if (taken >= (inDrawer ? item.unitCount : 1) || !condition.IsItemValid(item)) continue;
 					found.Add(item);
 					used[item] = taken + 1;
 					break;
@@ -1074,21 +1080,97 @@ namespace ItemDrawer
 		}
 	}
 
-	// ExchangeBarter.Accept. With a drawer in the trashcan the trade is made here, as the game
-	// makes it (the way 可叠钥匙卡 handles its stacks): the game's own Accept did not reach the
-	// search above from inside and took nothing.
+	// ExchangeBarter.TryAccept, which makes every trade: the night's (ExchangeManager.HandleExchange,
+	// after which the trashcan is emptied) and one made at once (Accept, for Instant Promo Refresh).
+	// The game takes one object per item asked, so a drawer counted as one item: the night found
+	// nothing to trade and threw the drawer away. When drawers and single items cover the trade, it
+	// is made here. If not, the game looks for itself, also for access stored on a hacked keycard,
+	// and so does a mod with stacks of its own (可叠钥匙卡, which this has to come before).
 	internal static class ExchangeAcceptPatch
 	{
-		static bool Prefix(ExchangeBarter __instance)
+		[HarmonyPriority(Priority.First)]
+		static bool Prefix(ExchangeBarter __instance, ref bool __result)
 		{
 			try
 			{
-				List<GameItem> found = ExchangePatch.Search(__instance);
-				if (found == null) return true;
-				if (ExchangePatch.Complete(__instance, found)) ExchangePatch.Trade(__instance, found);
+				if (__instance.currentBarterCounter <= 0) return true;
+				List<GameItem> found = ExchangePatch.Search(__instance, false);
+				if (found == null || !ExchangePatch.Complete(__instance, found)) return true;
+				ExchangePatch.Trade(__instance, found);
+				__result = true;
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("exchange accept", e); return true; }
+		}
+	}
+
+	// ExchangeManager.HandleExchange, the night's trades; the trashcan is emptied right after them.
+	// A drawer that gave items to a trade stays in it with the rest. Told by its count, whoever made
+	// the trade. One that gave nothing goes with the trash.
+	internal static class NightTradesPatch
+	{
+		static readonly Dictionary<GameItem, int> before = new Dictionary<GameItem, int>();
+		internal static readonly HashSet<GameItem> kept = new HashSet<GameItem>();
+
+		// Last: Item Stacking takes the stacks in the trashcan apart first.
+		[HarmonyPriority(Priority.Last)]
+		static void Prefix()
+		{
+			try
+			{
+				before.Clear();
+				kept.Clear();
+				List<GameItem> offered = ExchangePatch.Offered();
+				if (offered == null) return;
+				foreach (GameItem item in offered)
+				{
+					GameItem stored = Drawer.StoredIn(item);
+					if (stored != null) before[item] = stored.unitCount;
+				}
+			}
+			catch (Exception e) { Mod.Fail("night trades", e); }
+		}
+
+		static void Finalizer()
+		{
+			try
+			{
+				foreach (KeyValuePair<GameItem, int> drawer in before)
+				{
+					GameItem stored = Drawer.Gone(drawer.Key) ? null : Drawer.StoredIn(drawer.Key);
+					if (stored == null || stored.unitCount >= drawer.Value) continue;
+					// With all that lies in it, and what it lies in: the janitor asks about each on its own.
+					kept.Add(drawer.Key);
+					kept.UnionWith(GraphUtils.FindAllChildrenType<GameItem>(drawer.Key));
+					GameItem trashcan = EmporiumEntry.Instance.trashcan;
+					for (GameItem holder = Holder(drawer.Key); holder != null && holder != trashcan; holder = Holder(holder)) kept.Add(holder);
+				}
+				before.Clear();
+			}
+			catch (Exception e) { Mod.Fail("night trades", e); }
+		}
+
+		static GameItem Holder(GameItem item)
+		{
+			return item.parentInventory != null ? item.parentInventory.GetParentItem() : null;
+		}
+	}
+
+	// PlayerStore.IsKeptInTrash(item), asked by ClearTrash about everything in the trashcan.
+	internal static class TrashKeptPatch
+	{
+		static void Postfix(GameItem __0, ref bool __result)
+		{
+			if (!__result && __0 != null && NightTradesPatch.kept.Contains(__0)) __result = true;
+		}
+	}
+
+	// PlayerStore.ClearTrash: kept for this one time.
+	internal static class TrashClearedPatch
+	{
+		static void Finalizer()
+		{
+			NightTradesPatch.kept.Clear();
 		}
 	}
 
