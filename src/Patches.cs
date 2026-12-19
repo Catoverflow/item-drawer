@@ -41,9 +41,11 @@ namespace ItemDrawer
 		{
 			// Stacking itself.
 			Core("stack", "stacking onto a drawer's item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayStack)), typeof(StackPatch), "Postfix");
+			Soft("room", "filling a drawer with items another mod stacks", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaxNumAdd), new Type[] { typeof(SlotMarker) }), typeof(RoomPatch), "Postfix");
 			Core("split", "taking items off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), typeof(SplitPatch), "Prefix", "Postfix");
 			Core("spent", "clearing away what was stacked", () => AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), typeof(SpentPatch), "Prefix", "Postfix");
-			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Postfix");
+			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Prefix", "Finalizer");
+			Soft("negotiated", "the price of one item in a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetNegociatedValue), Type.EmptyTypes), typeof(NegotiatedPatch), "Prefix", "Finalizer");
 			Core("destroy", "using up one item of a stack", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.Destroy)), typeof(DestroyPatch), "Prefix");
 			// Keeping clicks off the stack.
 			Core("activate", "keeping clicks off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayActivateSlotItem)), typeof(HandsOffPatch), "Postfix");
@@ -175,20 +177,40 @@ namespace ItemDrawer
 	}
 
 	// ---- Stacking ----
-	// GameItem.MayStack(otherItem). An item fits on the stack in a drawer when it is identical to it.
+	// GameItem.MayStack(otherItem). An item fits on the stack in a drawer when it is identical to
+	// it, whatever another mod says that stacks the item by looser rules (可叠钥匙卡: by its kind).
 	internal static class StackPatch
 	{
 		static void Postfix(GameItem __instance, GameItem __0, ref bool __result)
 		{
 			try
 			{
-				if (__result || __0 == null || __instance == __0 || __instance.identifier != __0.identifier) return;
+				if (__0 == null || __instance == __0 || __instance.identifier != __0.identifier) return;
 				bool mine = Drawer.Holding(__instance) != null, theirs = Drawer.Holding(__0) != null;
+				if (!mine && !theirs) return;
 				// The stored one comes first; one that is not in a drawer yet must be storable.
-				if ((!mine && !theirs) || (!(mine && theirs) && !Identity.Storable(mine ? __0 : __instance))) return;
-				__result = mine ? Identity.Same(__instance, __0) : Identity.Same(__0, __instance);
+				if (!(mine && theirs) && !Identity.Storable(mine ? __0 : __instance)) __result = false;
+				else __result = mine ? Identity.Same(__instance, __0) : Identity.Same(__0, __instance);
 			}
 			catch (Exception e) { Mod.Fail("stack", e); }
+		}
+	}
+
+	// GameItem.MaxNumAdd(slot). The game takes the smaller of what the inventory allows in a slot
+	// and what the item itself allows; an item another mod stacks (可叠钥匙卡: five) would fill a
+	// drawer at once. In a drawer the drawer's limit counts. First: a mod that puts its own limit
+	// on here (Item Stacking) still does, and also checks it when the items move.
+	internal static class RoomPatch
+	{
+		[HarmonyPriority(Priority.First)]
+		static void Postfix(GameItem __instance, SlotMarker __0, ref int __result)
+		{
+			try
+			{
+				if (__0 == null || __instance.maxSlotAmountItemFunc == null || Drawer.Of(__0.inventory) == null || HopperHelper.IsHopper(__instance)) return;
+				__result = Options.Cap - (__0.targetItem != null ? __0.targetItem.unitCount : 0);
+			}
+			catch (Exception e) { Mod.Fail("room", e); }
 		}
 	}
 
@@ -274,15 +296,55 @@ namespace ItemDrawer
 	// hoppers are worth nothing.
 	internal static class ValuePatch
 	{
-		static void Postfix(GameItem __instance, ref long __result)
+		// Worked out for one item and then multiplied: a mod that stacks the item itself
+		// (可叠钥匙卡, Item Stacking) multiplies by the count too, and the drawer was worth its square.
+		// __state: the count plus one; zero is no stored item.
+		static void Prefix(GameItem __instance, out int __state)
 		{
+			__state = 0;
 			try
 			{
 				if (Drawer.Holding(__instance) == null) return;
-				if (HopperHelper.IsHopper(__instance)) __result = 0L;
-				else __result *= __instance.unitCount;
+				__state = __instance.unitCount + 1;
+				__instance.unitCount = 1;
 			}
 			catch (Exception e) { Mod.Fail("value", e); }
+		}
+
+		// A finalizer: the count has to come back whatever happens.
+		static void Finalizer(GameItem __instance, int __state, ref long __result)
+		{
+			if (__state == 0) return;
+			int count = __state - 1;
+			__instance.unitCount = count;
+			try
+			{
+				if (HopperHelper.IsHopper(__instance)) __result = 0L;
+				else __result *= count;
+			}
+			catch (Exception e) { Mod.Fail("value", e); }
+		}
+	}
+
+	// GameItem.GetNegociatedValue. Asked for a stored item, it is for one of them: an inspection
+	// lists a stack once per unit (InspectedPatch) and adds these up. The mods above multiply here too.
+	internal static class NegotiatedPatch
+	{
+		static void Prefix(GameItem __instance, out int __state)
+		{
+			__state = 0;
+			try
+			{
+				if (!Drawer.Inert(__instance)) return;
+				__state = __instance.unitCount + 1;
+				__instance.unitCount = 1;
+			}
+			catch (Exception e) { Mod.Fail("negotiated", e); }
+		}
+
+		static void Finalizer(GameItem __instance, int __state)
+		{
+			if (__state != 0) __instance.unitCount = __state - 1;
 		}
 	}
 

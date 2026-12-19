@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.16
+
+- **Fix**: with 可叠钥匙卡 (stackable keycards) on, a drawer took only five keycards, was worth its count squared (five cards at 75 sold for 1875 instead of 375), and let stolen and clean cards stack together. Keycards in a drawer now follow the drawer's own rules: its limit, the sum of their prices, and only identical ones. An inspection that finds them also counts each card once. Loose stacks stay as that mod makes them.
+
 ## 0.9.15
 
 - **Fix**: overnight black market trades took nothing from a drawer in the trashcan, because the game counted the drawer as one item, and the janitor then threw the drawer away. The night now trades a drawer's items one by one, as trades made at once with Instant Promo Refresh already did. A drawer that gave items to a trade stays in the trashcan with the rest; one that did not is thrown away with the trash.
