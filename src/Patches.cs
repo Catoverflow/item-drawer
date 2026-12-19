@@ -86,7 +86,7 @@ namespace ItemDrawer
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
-			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix");
+			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix", "Finalizer");
 			Soft("night trades", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(NightTradesPatch), "Prefix", "Finalizer");
 			Soft("trash kept", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), "IsKeptInTrash"), typeof(TrashKeptPatch), "Postfix");
 			Soft("trash cleared", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.ClearTrash)), typeof(TrashClearedPatch), "Finalizer");
@@ -101,6 +101,8 @@ namespace ItemDrawer
 			Soft("request ahead", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadPatch), "Prefix");
 			Soft("request ahead end", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadEndPatch), "Prefix");
 			Soft("owned", "a marketplace request counting what is in a drawer", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetAllOwnedItems), new Type[] { typeof(bool), typeof(bool) }), typeof(OwnedPatch), "Postfix");
+			Soft("repossession list", "a drawer's items taken for an unpaid mortgage", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.GetAllRepoEligibleItems)), typeof(RepoListPatch), "Postfix");
+			Soft("repossession", "a drawer's items taken for an unpaid mortgage", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.Repo)), typeof(RepoPatch), "Prefix", "Finalizer");
 
 			// The settings window in the player's language.
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Finalizer");
@@ -296,6 +298,10 @@ namespace ItemDrawer
 	// hoppers are worth nothing.
 	internal static class ValuePatch
 	{
+		// Set while the game asks for an item's price and then uses up that item: of a drawer's stack
+		// it uses up one unit, so the price is for one (ExchangeAcceptPatch, RepoPatch).
+		internal static bool one;
+
 		// Worked out for one item and then multiplied: a mod that stacks the item itself
 		// (可叠钥匙卡, Item Stacking) multiplies by the count too, and the drawer was worth its square.
 		// __state: the count plus one; zero is no stored item.
@@ -312,7 +318,8 @@ namespace ItemDrawer
 		}
 
 		// A finalizer: the count has to come back whatever happens.
-		static void Finalizer(GameItem __instance, int __state, ref long __result)
+		// __1: withChild. The sum over a container's contents asks without, and is for all of them.
+		static void Finalizer(GameItem __instance, int __state, bool __1, ref long __result)
 		{
 			if (__state == 0) return;
 			int count = __state - 1;
@@ -320,7 +327,7 @@ namespace ItemDrawer
 			try
 			{
 				if (HopperHelper.IsHopper(__instance)) __result = 0L;
-				else __result *= count;
+				else if (!one || !__1) __result *= count;
 			}
 			catch (Exception e) { Mod.Fail("value", e); }
 		}
@@ -875,6 +882,48 @@ namespace ItemDrawer
 		}
 	}
 
+	// PlayerStore.Repo, the loan shark taking goods for an unpaid week. It picks items by their price
+	// up to the payment and destroys each: a drawer's stack counted in full and lost one unit. Here
+	// it is listed once per unit (RepoListPatch) at the price of one.
+	internal static class RepoPatch
+	{
+		internal static bool running;
+
+		static void Prefix()
+		{
+			running = ValuePatch.one = Drawer.enabled;
+		}
+
+		static void Finalizer()
+		{
+			running = ValuePatch.one = false;
+		}
+	}
+
+	// PlayerStore.GetAllRepoEligibleItems(), for Repo only: whether there is enough to take
+	// (IsEnoughForRepo) is the sum of full prices, one entry a stack.
+	internal static class RepoListPatch
+	{
+		static void Postfix(PlayerStore __instance, List<GameItem> __result)
+		{
+			if (!RepoPatch.running || __result == null) return;
+			try
+			{
+				int listed = __result.Count;
+				for (int at = 0; at < listed; at++)
+				{
+					GameItem item = __result[at];
+					if (item.unitCount < 2 || !Drawer.Inert(item)) continue;
+					// No more of them than the payment can take.
+					long price = Math.Max(1L, item.GetCurrentValue(false, true, true, false, 0L));
+					long units = Math.Min(item.unitCount, __instance.mortgageWeeklyPayment / price);
+					for (; units > 1; units--) __result.Add(item);
+				}
+			}
+			catch (Exception e) { Mod.Fail("repossession list", e); }
+		}
+	}
+
 	// The cartel's weekly collection: the choice in StoreClientListCartel.CreateCartelHandlerWeekly
 	// counts the dream dust lying on the counters (none ends the game) and later destroys it.
 	// For that one reading of the counters a drawer's stack is entered once per unit
@@ -1153,6 +1202,8 @@ namespace ItemDrawer
 		[HarmonyPriority(Priority.First)]
 		static bool Prefix(ExchangeBarter __instance, ref bool __result)
 		{
+			// The poison trade pays by the price of what it gets, whoever makes the trade.
+			ValuePatch.one = Drawer.enabled;
 			try
 			{
 				if (__instance.currentBarterCounter <= 0) return true;
@@ -1163,6 +1214,11 @@ namespace ItemDrawer
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("exchange accept", e); return true; }
+		}
+
+		static void Finalizer()
+		{
+			ValuePatch.one = false;
 		}
 	}
 

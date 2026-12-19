@@ -3,6 +3,8 @@
 ## 0.9.16
 
 - **Fix**: with 可叠钥匙卡 (stackable keycards) on, a drawer took only five keycards, was worth its count squared (five cards at 75 sold for 1875 instead of 375), and let stolen and clean cards stack together. Keycards in a drawer now follow the drawer's own rules: its limit, the sum of their prices, and only identical ones. An inspection that finds them also counts each card once. Loose stacks stay as that mod makes them.
+- **Fix**: the black market's poison trade paid for the whole drawer instead of the items it took (two items at 20 from a drawer of ten paid 100 energy credits instead of 40).
+- **Fix**: when the loan shark took goods for an unpaid week, a drawer counted with its full price but lost a single item. Its items are now counted and taken one by one, like loose ones.
 
 ## 0.9.15
 
