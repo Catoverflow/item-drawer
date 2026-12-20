@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.17
+
+- Unloading a drawer, or dropping it on a machine that takes its items, is much faster with many items. The mod compared every item coming out with all those already out, the slowest part by far; the search for a free cell now goes on from the last one, and the container is redrawn once at the end instead of after every item. Where the items end up has not changed.
+
 ## 0.9.16
 
 - **Fix**: with 可叠钥匙卡 (stackable keycards) on, a drawer took only five keycards, was worth its count squared (five cards at 75 sold for 1875 instead of 375), and let stolen and clean cards stack together. Keycards in a drawer now follow the drawer's own rules: its limit, the sum of their prices, and only identical ones. An inspection that finds them also counts each card once. Loose stacks stay as that mod makes them.

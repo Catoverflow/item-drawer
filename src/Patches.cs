@@ -66,7 +66,7 @@ namespace ItemDrawer
 			Core("target", "dropping one item on another", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.Target), new Type[] { typeof(GameItem) }), typeof(TargetPatch), "Prefix");
 
 			// Everything else.
-			Soft("accept all", "sending on from a drawer and unloading more than forty", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), typeof(AcceptAllPatch), "Prefix", "Postfix");
+			Soft("accept all", "sending on from a drawer and unloading more than forty", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), typeof(AcceptAllPatch), "Prefix");
 			Soft("arrive", "adding to and making drawers automatically", () => AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), typeof(ArrivedPatch), "Postfix");
 			Soft("buying", "customers buying drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), typeof(BuyingPatch), "Postfix");
 			Soft("refusing", "customers refusing drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), typeof(RefusingPatch), "Postfix");
@@ -1307,22 +1307,19 @@ namespace ItemDrawer
 	// GraphUtils.TryAcceptAll(currentNode, item, amount).
 	internal static class AcceptAllPatch
 	{
-		const int LIMIT = 40;
-
-		static bool again;
 		static int passing;
 
 		// First: a delivery to a drawer's grid (a hopper, a farm's overflow) is offered to where
-		// the drawer sends on to (Hoppers.Onward).
-		static bool Prefix(GraphNodeStorage __0, GameItem __1, ref int __2, ref int __result, out int __state)
+		// the drawer sends on to (Hoppers.Onward). Then: several items leaving a drawer are set
+		// down by the mod (Unpack); the game gives up after forty.
+		static bool Prefix(GraphNodeStorage __0, GameItem __1, ref int __2, ref int __result)
 		{
-			__state = 0;
 			try
 			{
 				GameItem item = __1;
-				if (item == null) return true;
-				Box box = Drawer.enabled && passing < 4 ? Drawer.Of(__0 as GameInventory) : null;
-				GameInventory onward = box != null && Drawer.Holding(item) != box ? Hoppers.Onward(box, item) : null;
+				if (item == null || !Drawer.enabled) return true;
+				Box box = Drawer.Of(__0 as GameInventory), from = Drawer.Holding(item);
+				GameInventory onward = box != null && passing < 4 && from != box ? Hoppers.Onward(box, item) : null;
 				if (onward != null)
 				{
 					int wanted = __2 < 0 ? item.unitCount : __2;
@@ -1339,30 +1336,13 @@ namespace ItemDrawer
 					}
 					finally { passing--; }
 				}
-				__state = __2 < 0 ? item.unitCount : __2;
+				int amount = __2 < 0 ? item.unitCount : __2;
+				if (amount < 2 || box != null || from == null || __0 == null || Drawer.IsDrawer(__0 as GameItem) || HopperHelper.IsHopper(item)) return true;
+				__result = Unpack.Run(__0, item, amount);
+				return false;
 			}
 			catch (Exception e) { Mod.Fail("accept all", e); }
 			return true;
-		}
-
-		// Then: the game moves a stack into ordinary slots one unit per slot and gives up after
-		// forty. For a stack leaving a drawer, carry on until it is out or nothing more fits.
-		static void Postfix(GraphNodeStorage __0, GameItem __1, ref int __result, int __state)
-		{
-			if (again || __result <= 0 || __state - __result < LIMIT) return;
-			try
-			{
-				if (!Drawer.enabled || Drawer.Holding(__1) == null) return;
-				again = true;
-				for (int round = 0; round < 100000 && __result > 0 && Drawer.Holding(__1) != null; round++)
-				{
-					int left = GraphUtils.TryAcceptAll(__0, __1, __result);
-					if (left >= __result) break;
-					__result = left;
-				}
-			}
-			catch (Exception e) { Mod.Fail("forty", e); }
-			finally { again = false; }
 		}
 	}
 

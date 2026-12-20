@@ -248,8 +248,14 @@ namespace ItemDrawer
 		// tag and is still the same item.
 		static bool IsValueTag(string name)
 		{
-			return name.EndsWith("_INT") || name.EndsWith("_LONG") || name.EndsWith("_FLOAT") || name.EndsWith("_DOUBLE") || name.EndsWith("_STRING") || name.EndsWith("_BOOL")
+			return Ends(name, "_INT") || Ends(name, "_LONG") || Ends(name, "_FLOAT") || Ends(name, "_DOUBLE") || Ends(name, "_STRING") || Ends(name, "_BOOL")
 				|| IsLiquidAmount(name);
+		}
+
+		// Ordinal: EndsWith by the player's language made one comparison of two items cost 0.2 ms.
+		static bool Ends(string name, string with)
+		{
+			return name.EndsWith(with, StringComparison.Ordinal);
 		}
 
 		// The tags that hold the amount of one liquid, as the game's list of liquids names them

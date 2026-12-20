@@ -400,7 +400,7 @@ namespace ItemDrawer
 			}
 			GameInventory home = box.drawer.parentInventory;
 			if (home == null) return;
-			// One call: the forty-slot limit is lifted for stacks leaving a drawer (see AcceptAllPatch).
+			// One call, however many there are (see Unpack).
 			Auto.releasing = true;
 			try { GraphUtils.TryAcceptAll(home, child); }
 			finally { Auto.releasing = false; }
