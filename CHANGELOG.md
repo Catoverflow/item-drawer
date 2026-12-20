@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.18
+
+- **Fix**: a drawer could not be used on something that takes single items only, such as an Artisan Workshop pack counted by cells (fillerweed, fresh meat): the mod asked whether the whole stack could be used, not the one item that comes out.
+
 ## 0.9.17
 
 - Unloading a drawer, or dropping it on a machine that takes its items, is much faster with many items. The mod compared every item coming out with all those already out, the slowest part by far; the search for a free cell now goes on from the last one, and the container is redrawn once at the end instead of after every item. Where the items end up has not changed.

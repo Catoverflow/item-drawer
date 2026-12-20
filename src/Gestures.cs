@@ -96,9 +96,13 @@ namespace ItemDrawer
 			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || Drawer.Holding(target) != null) return false;
 			GameItem stored = Drawer.StoredIn(source);
 			if (stored == null) return false;
+			// Asked as the one item that would come out (Apply): what takes single items only, such
+			// as an Artisan Workshop pack counted by cells, refuses the whole stack.
+			int count = stored.unitCount;
 			loose++;
+			stored.unitCount = 1;
 			try { return stored.MayTarget(target) && stored.CanTarget(target); }
-			finally { loose--; }
+			finally { stored.unitCount = count; loose--; }
 		}
 
 		// Whether the drawer may be equipped or used (the menu's Equip and Use). An item that
