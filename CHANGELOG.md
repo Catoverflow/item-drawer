@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.19
+
+- Supports game version 1.0.2 (open beta).
+
 ## 0.9.18
 
 - **Fix**: a drawer could not be used on something that takes single items only, such as an Artisan Workshop pack counted by cells (fillerweed, fresh meat): the mod asked whether the whole stack could be used, not the one item that comes out.

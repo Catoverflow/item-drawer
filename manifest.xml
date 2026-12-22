@@ -3,11 +3,12 @@
   <ID>item_drawer</ID>
   <Name>Item Drawer</Name>
   <Author>catoverflow</Author>
-  <ModVersion>0.9.18</ModVersion>
+  <ModVersion>0.9.19</ModVersion>
   <Description>Drop an item on an identical one to turn them into a drawer that holds any number of that item. Drop a hopper on a drawer to link it.</Description>
 
   <GameVersions>
     <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
   </GameVersions>
 
   <Prerequisites />
