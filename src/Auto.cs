@@ -129,6 +129,12 @@ namespace ItemDrawer
 			if (item != null && active) released.Add(item);
 		}
 
+		// It has been used since and is another item now: it is placed like any arrival.
+		public static void Used(GameItem item)
+		{
+			released.Remove(item);
+		}
+
 		// An item has been set down in a grid.
 		public static void Arrived(GameGridInventory grid, GameItem item)
 		{

@@ -141,6 +141,7 @@ namespace ItemDrawer
 			ItemBehaviourManager.current?.Target(one, target);
 			if (!Drawer.Gone(one) && one.MayTarget(target) && one.CanTarget(target)) one.Target(target);
 			if (Left(one) && box != null && !Drawer.Gone(drawer)) GraphUtils.TryAcceptAll(box.grid, one);
+			Auto.Used(one);
 			if (Left(one) && home != null) GraphUtils.TryAcceptAll(home, one);
 			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
 			// Used up by count rather than destroyed: nothing holds it any more.
