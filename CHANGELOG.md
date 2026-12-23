@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.20
 
 - **Fix**: what was left of an item after using it with its drawer equipped (a filter with less durability, a block of compacted metal) was passed over by the automatic drawers. It now joins or makes a drawer like any item that arrives.
 - **Fix**: with Wild's Network Expanded, the cartel handler did not see the dream dust in a drawer on the counter: that mod reads the counter in its own way. Its weekly quota, supplies and purchases now take dust from a drawer too.
