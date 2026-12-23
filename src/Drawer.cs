@@ -307,6 +307,15 @@ namespace ItemDrawer
 			return true;
 		}
 
+		// Something lowered the stack's amount by so many. units: each unit's values before that.
+		public static void Lowered(Box box, GameItem stored, int amount, List<string> units)
+		{
+			if (amount < 1) return;
+			Units.Split(stored, null, amount, units);
+			Bought.Add(box, -(long)Bought.Of(stored) * amount);
+			Changed(box);
+		}
+
 		// Up to that many out of a drawer, as one ordinary item lying nowhere yet whose unitCount
 		// is how many came out. Null if nothing came out (empty, frozen, not the player's).
 		public static GameItem Take(GameItem drawer, int amount)
@@ -431,6 +440,7 @@ namespace ItemDrawer
 		{
 			if (SaveManager.IsDecoding) return;
 			if (enabled) Auto.Run();
+			Handed.Settle();
 			// In this order: what settling adds to grown or spent is dealt with in the same frame.
 			Drain(dirty, "settle", box => Settle(box));
 			Drain(grown, "send", box => { if (enabled) Hoppers.Send(box); });

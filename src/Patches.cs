@@ -361,7 +361,7 @@ namespace ItemDrawer
 	{
 		static bool Prefix(GameItemElement __instance)
 		{
-			try { return !Drawer.TakeOne(__instance); }
+			try { return Handed.Whole(__instance) || !Drawer.TakeOne(__instance); }
 			catch (Exception e) { Mod.Fail("destroy", e); return true; }
 		}
 	}
@@ -930,7 +930,17 @@ namespace ItemDrawer
 	// (CountersPatch). One-shot: other mods read the counters too and count a stack by its amount.
 	internal static class HandoverPatch
 	{
+		internal const string DUST = "dream_dust";
 		internal static bool reading;
+
+		// The cartel's man is at the counter. A mod that collects in its own way reads the counters
+		// itself (Wild's Network Expanded: its weekly quota, supplies and purchases).
+		internal static bool Handler()
+		{
+			StoreClientInstance client = PlayerStore.HasInstance ? PlayerStore.Instance.currentClientInstance : null;
+			StoreClient blueprint = client != null ? client.GetClientBlueprint() : null;
+			return blueprint != null && blueprint.displayName == LocHelper.GetLocalizedClientName("name_cartel_handler");
+		}
 
 		// The choice is a nameless method: the one CreateCartelHandlerWeekly refers to that reads the counters.
 		internal static MethodBase Target()
@@ -961,21 +971,61 @@ namespace ItemDrawer
 		}
 	}
 
+	// Stacks shown to a mod's own collection. Such a mod counts a stack by its amount, then lowers
+	// the amount or destroys the item for all of it, where a Destroy otherwise uses up one unit.
+	// Holds for the choice in the dialogue, which does both at once: over at the next Tidy.
+	internal static class Handed
+	{
+		sealed class Lot { public Box box; public GameItem stored; public int count; public List<string> units; }
+		static readonly List<Lot> lots = new List<Lot>();
+
+		public static bool Give(GameItem stored)
+		{
+			if (Whole(stored)) return true;
+			Box box = Drawer.Holding(stored);
+			if (box == null) return false;
+			lots.Add(new Lot { box = box, stored = stored, count = stored.unitCount, units = Units.Of(stored) });
+			return true;
+		}
+
+		public static bool Whole(GameItem item)
+		{
+			return lots.Count > 0 && lots.Exists(lot => lot.stored == item);
+		}
+
+		// The drawer follows an amount that was lowered.
+		public static void Settle()
+		{
+			if (lots.Count == 0) return;
+			List<Lot> done = new List<Lot>(lots);
+			lots.Clear();
+			foreach (Lot lot in done)
+			{
+				if (!Drawer.Gone(lot.stored) && Drawer.Holding(lot.stored) == lot.box) Drawer.Lowered(lot.box, lot.stored, lot.count - lot.stored.unitCount, lot.units);
+			}
+		}
+	}
+
 	// EmporiumEntry.GetCountersItems(). See HandoverPatch.
 	internal static class CountersPatch
 	{
 		static void Postfix(List<GameItem> __result)
 		{
-			if (!HandoverPatch.reading) return;
+			bool game = HandoverPatch.reading;
 			HandoverPatch.reading = false;
 			try
 			{
-				if (__result == null || !Drawer.enabled) return;
+				if (__result == null || !Drawer.enabled || (!game && !HandoverPatch.Handler())) return;
 				int lying = __result.Count;
 				for (int at = 0; at < lying; at++)
 				{
 					GameItem stored = Drawer.StoredIn(__result[at]);
 					if (stored == null) continue;
+					if (!game)
+					{
+						if (stored.IsID(HandoverPatch.DUST) && Handed.Give(stored)) __result.Add(stored);
+						continue;
+					}
 					for (int unit = stored.unitCount; unit > 0; unit--) __result.Add(stored);
 				}
 			}

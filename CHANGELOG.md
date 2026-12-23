@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix**: with Wild's Network Expanded, the cartel handler did not see the dream dust in a drawer on the counter: that mod reads the counter in its own way. Its weekly quota, supplies and purchases now take dust from a drawer too.
+
 ## 0.9.19
 
 - Supports game version 1.0.2 (open beta).
