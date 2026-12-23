@@ -78,6 +78,8 @@ namespace ItemDrawer
 			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
 			Soft("unlink", "noticing removed hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), typeof(LinkPatch), "Prefix", "Postfix");
 			Soft("drop", "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
+			Soft("group drop", "unpacking several drawers in one drag", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "EndGroupDrag"), typeof(GroupDropPatch), "Prefix", "Postfix");
+			Soft("group hover", "the colour of a grid under several drawers", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "UpdateDropTarget"), typeof(GroupHoverPatch), "Prefix", "Postfix");
 			Soft("pick", "Alt and Shift on a drawer", () => AccessTools.Method(typeof(ItemMouseDragHandler), "StartDrag"), typeof(PickPatch), "Postfix");
 			Soft("counts", "the counts while part of a drawer is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.UpdateFakeReal)), typeof(PartialCountPatch), "Postfix");
 			Soft("tooltip", "the stored item's tooltip", () => AccessTools.Method(typeof(GameItemElement), "GetTooltipBasic"), typeof(TooltipPatch), "Prefix", "Finalizer");
@@ -613,6 +615,81 @@ namespace ItemDrawer
 				if (__state.window.IsVisible()) __state.window.ToFront();
 			}
 			catch (Exception e) { Mod.Fail("front", e); }
+		}
+	}
+
+	// ItemMultiSelectHandler.EndGroupDrag. The game drops the selected items one by one. On an item
+	// they go through Target as a single drawer does; on an open grid that takes what is in the
+	// drawers but not the drawers, the game leaves them where they were, and they are unpacked here.
+	internal static class GroupDropPatch
+	{
+		internal sealed class Drop
+		{
+			public GameInventory target;
+			public readonly List<KeyValuePair<GameItem, GameInventory>> drawers = new List<KeyValuePair<GameItem, GameInventory>>();
+		}
+
+		// Where the game will drop, found as it does: the drop itself changes what is under the mouse.
+		static void Prefix(List<GameItemElement> ___selectedItems, bool ___precisePlacementActive, out Drop __state)
+		{
+			__state = null;
+			try
+			{
+				// Shift or a turned selection: set down as it lies, or not at all.
+				if (___precisePlacementActive || !___selectedItems.Exists(Drawer.IsDrawer)) return;
+				GameItem under = RenderHandler.RaycastElement<GameItem>(UnityEngine.Input.mousePosition);
+				if (under != null && !___selectedItems.Exists(item => item == under)) return;
+				GameInventory target = RenderHandler.RaycastFindParentElement<GameInventory>(UnityEngine.Input.mousePosition) ?? MachineryTabs.FindDropInventoryAt(UnityEngine.Input.mousePosition);
+				if (target == null || !GeneralHelper.MayPlayerInsertInto(target)) return;
+				Drop drop = new Drop { target = target };
+				foreach (GameItemElement item in ___selectedItems)
+				{
+					if (item.parentInventory != null && item.parentInventory != target && Gestures.Feeds(item, target))
+						drop.drawers.Add(new KeyValuePair<GameItem, GameInventory>(item, item.parentInventory));
+				}
+				if (drop.drawers.Count > 0) __state = drop;
+			}
+			catch (Exception e) { Mod.Fail("group drop", e); }
+		}
+
+		static void Postfix(Drop __state)
+		{
+			if (__state == null) return;
+			foreach (KeyValuePair<GameItem, GameInventory> drawer in __state.drawers)
+			{
+				try
+				{
+					// Moved by the drop after all, or by another mod.
+					if (Drawer.Gone(drawer.Key) || drawer.Key.parentInventory != drawer.Value) continue;
+					Gestures.Feed(drawer.Key, __state.target);
+				}
+				catch (Exception e) { Mod.Fail("group drop", e); }
+			}
+		}
+	}
+
+	// ItemMultiSelectHandler.UpdateDropTarget: green for such a grid, as for one that takes an item itself.
+	internal static class GroupHoverPatch
+	{
+		internal struct Before { public GameInventory grid; public bool precise; }
+
+		static void Prefix(GameInventory ___hoverInventory, bool ___precisePlacementActive, out Before __state)
+		{
+			__state = new Before { grid = ___hoverInventory, precise = ___precisePlacementActive };
+		}
+
+		static void Postfix(List<GameItemElement> ___selectedItems, GameInventory ___hoverInventory, bool ___precisePlacementActive, List<TreeNodeRender> ___hoverInventoryNodes, Before __state)
+		{
+			try
+			{
+				// The game colours a grid once, when the mouse comes to it.
+				if (___hoverInventory == null || ___precisePlacementActive || (___hoverInventory == __state.grid && !__state.precise)) return;
+				if (!GeneralHelper.MayPlayerInsertInto(___hoverInventory)) return;
+				if (!___selectedItems.Exists(item => item.parentInventory != ___hoverInventory && Gestures.Feeds(item, ___hoverInventory))) return;
+				List<TreeNodeRender> nodes = ___hoverInventory.HighlightWholeInventory(RenderHandler.BackgroundColor.Green);
+				if (nodes != null) ___hoverInventoryNodes.AddRange(nodes);
+			}
+			catch (Exception e) { Mod.Fail("group hover", e); }
 		}
 	}
 

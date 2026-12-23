@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 // Exercise the compiled gesture selector and target postfixes with controlled game queries.
 // Harmony stubs only the surrounding engine-dependent predicates; Which and the guard are real.
 using System;
@@ -50,6 +51,10 @@ public static class QueryCheck
     static bool owned, itemSays;
     public static bool Owned(ref bool __result) { __result = owned; return false; }
     public static bool ItemSays(ref bool __result) { __result = itemSays; return false; }
+    static bool takesDrawer, takesStored; static GameItem berriesInDrawer;
+    public static bool GridTakes(GameItem __0, ref bool __result) { __result = __0 == berriesInDrawer ? takesStored : takesDrawer; return false; }
+    static readonly List<GameItem> fed = new List<GameItem>();
+    public static bool CountFeed(GameItem __0, ref bool __result) { fed.Add(__0); __result = true; return false; }
     static bool linked, known, dissolves;
     public static bool IsLinked(ref bool __result) { __result = linked; return false; }
     public static bool IsKnown(ref bool __result) { __result = known; return false; }
@@ -198,6 +203,31 @@ public static class QueryCheck
         Check(!usable(drawer, false), "an item with a say of its own answers no for the drawer");
         itemSays = true;
         Check(usable(drawer, false) && usable(drawer, true), "an item with a say of its own answers yes for the drawer");
+
+        // Several drawers dropped at once on a machine's open grid that takes their items, not them.
+        Stub(h, typeof(GameSlotInventory).GetMethod("MayHaveValidInventorySlot"), "GridTakes");
+        var feeds = Bind<Func<GameItem, GameInventory, bool>>("Gestures", "Feeds");
+        var machine = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory));
+        hasStored = true; stored = berriesInDrawer = Item("berry"); takesDrawer = false; takesStored = true;
+        Check(feeds(drawer, machine), "a grid that takes the items but not the drawer is fed");
+        takesDrawer = true; Check(!feeds(drawer, machine), "a grid that takes the drawer itself gets the drawer");
+        takesDrawer = false; takesStored = false; Check(!feeds(drawer, machine), "a grid that takes neither gets nothing");
+        takesStored = true; hasStored = false; Check(!feeds(drawer, machine), "an empty drawer feeds nothing");
+        hasStored = true;
+        Stub(h, Method("Gestures", "Feed"), "CountFeed");
+        Stub(h, Method("Drawer", "Gone"), "No"); // the bare items count as destroyed
+        var dropType = mod.GetType("ItemDrawer.GroupDropPatch+Drop", true);
+        object drop = Activator.CreateInstance(dropType);
+        dropType.GetField("target").SetValue(drop, machine);
+        var list = (List<KeyValuePair<GameItem, GameInventory>>)dropType.GetField("drawers").GetValue(drop);
+        var still = Item("item_drawer"); still.parentInventory = somewhere;
+        var moved = Item("item_drawer"); moved.parentInventory = machine;
+        var second = Item("item_drawer"); second.parentInventory = somewhere;
+        foreach (var one in new[] { still, moved, second }) list.Add(new KeyValuePair<GameItem, GameInventory>(one, somewhere));
+        Method("GroupDropPatch", "Postfix").Invoke(null, new[] { drop });
+        Check(fed.Count == 2 && fed[0] == still && fed[1] == second, "every drawer left where it was is unpacked, a moved one is not");
+        Method("GroupDropPatch", "Postfix").Invoke(null, new object[] { null });
+        Check(fed.Count == 2, "a drop without such drawers does nothing");
 
         // Whether a drawer stays a drawer: Settle acts on it and withdraw reports it. The links,
         // the remembered item and the room to dissolve are stubbed; the rule is the mod's.

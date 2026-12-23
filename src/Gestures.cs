@@ -76,13 +76,20 @@ namespace ItemDrawer
 			return !grid.MayHaveValidInventorySlot(drawer) && grid.MayHaveValidInventorySlot(stored) ? grid : null;
 		}
 
-		// The same for a drop on an open grid. True if anything went in.
+		// The same for an open grid.
+		public static bool Feeds(GameItem source, GameInventory target)
+		{
+			GameItem stored = Drawer.enabled ? Drawer.StoredIn(source) : null;
+			if (stored == null || target == null || Drawer.Of(target) != null) return false;
+			return !target.MayHaveValidInventorySlot(source) && target.MayHaveValidInventorySlot(stored);
+		}
+
+		// A drop on it. True if anything went in.
 		public static bool Feed(GameItem source, GameInventory target)
 		{
-			Box box = Drawer.enabled ? Drawer.Of(source) : null;
-			GameItem stored = box != null ? Drawer.Stored(box) : null;
-			if (stored == null || target == null || Drawer.Of(target) != null) return false;
-			if (target.MayHaveValidInventorySlot(source) || !target.MayHaveValidInventorySlot(stored)) return false;
+			if (!Feeds(source, target)) return false;
+			Box box = Drawer.Of(source);
+			GameItem stored = Drawer.Stored(box);
 			int before = stored.unitCount;
 			GraphUtils.TryAcceptAll(target, stored);
 			return Drawer.Gone(stored) || stored.parentInventory != box.grid || stored.unitCount < before;
@@ -188,9 +195,11 @@ namespace ItemDrawer
 			return Deed.None;
 		}
 
+		// One item, or several selected with the box.
 		static bool Dragging()
 		{
-			return ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem;
+			return (ItemMouseDragHandler.current != null && ItemMouseDragHandler.current.IsDraggingItem)
+				|| (ItemMultiSelectHandler.current != null && ItemMultiSelectHandler.current.IsGroupDragging);
 		}
 
 		static bool Takes(GameItem target, GameItem item)
