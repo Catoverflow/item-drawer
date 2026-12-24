@@ -52,6 +52,14 @@ namespace ItemDrawer
 			if (dark != null && dark.rectTransform.anchoredPosition != place + shadow) dark.rectTransform.anchoredPosition = place + shadow;
 		}
 
+		// The game lays the pin's texture over everything in the cell, the count too: back on top.
+		public static void Raise(GameItemElement drawer, TreeNodeRender text, TreeNodeRender dark)
+		{
+			if (!ItemPinHelper.IsPinned(drawer)) return;
+			if (dark != null) dark.rectTransform.SetAsLastSibling();
+			if (text != null) text.rectTransform.SetAsLastSibling();
+		}
+
 		public static void Draw(GameItemElement drawer)
 		{
 			Box box = Drawer.Of(drawer);

@@ -804,6 +804,8 @@ namespace ItemDrawer
 				Backdrop.Draw(__instance);
 				Backdrop.Count(___stackCountText, ___stackCountTextBackground);
 				Backdrop.Count(___fakeStackCountText, ___fakeStackCountTextBackground);
+				Backdrop.Raise(__instance, ___stackCountText, ___stackCountTextBackground);
+				Backdrop.Raise(__instance, ___fakeStackCountText, ___fakeStackCountTextBackground);
 			}
 			catch (Exception e) { Mod.Fail("backdrop", e); }
 		}
@@ -814,9 +816,15 @@ namespace ItemDrawer
 	// its copies go with the picture, and what is left in the cell follows what stays there.
 	internal static class CarryPatch
 	{
-		static void Postfix(GameItemElement __instance)
+		static void Postfix(GameItemElement __instance, TreeNodeRender ___stackCountText, TreeNodeRender ___stackCountTextBackground, TreeNodeRender ___fakeStackCountText, TreeNodeRender ___fakeStackCountTextBackground)
 		{
-			try { if (__instance.identifier == Drawer.ITEM) Backdrop.Draw(__instance); }
+			try
+			{
+				if (__instance.identifier != Drawer.ITEM) return;
+				Backdrop.Draw(__instance);
+				Backdrop.Raise(__instance, ___stackCountText, ___stackCountTextBackground);
+				Backdrop.Raise(__instance, ___fakeStackCountText, ___fakeStackCountTextBackground);
+			}
 			catch (Exception e) { Mod.Fail("carry", e); }
 		}
 	}
