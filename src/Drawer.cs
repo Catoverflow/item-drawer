@@ -220,7 +220,7 @@ namespace ItemDrawer
 		// A new drawer with this item in it, not lying anywhere yet: the caller gives it its
 		// place. Null if a drawer has no room there or the item would not go in; the item may
 		// then have left the place it lay in.
-		public static Box Around(GameItem first, GameGridInventory home)
+		public static Box Around(GameItem first, GraphNodeStorage home)
 		{
 			GameItem drawer = DirectoryMaster.Item(ITEM);
 			Box box = Of(drawer);

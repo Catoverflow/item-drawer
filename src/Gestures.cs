@@ -417,7 +417,10 @@ namespace ItemDrawer
 			{
 				// Whatever takes the item (a machine, a container, a drawer of the kind), or the machine's open grid it lies in.
 				GraphNodeStorage into = GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored) ? onItem : (GraphNodeStorage)GridOf(dragged, stored, onItem);
-				if (into != null) GraphUtils.TryAcceptAll(into, stored, count);
+				if (into != null)
+				{
+					if (into != onItem || !Pack(stored, count, onItem, dragged)) GraphUtils.TryAcceptAll(into, stored, count);
+				}
 				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
 				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
 				return;
@@ -432,6 +435,28 @@ namespace ItemDrawer
 			// One unit, or into a drawer's window as many as were dragged.
 			SlotMarker slot = grid.TryInventorySlot(stored, count, dragged.GetFakeRotatorCenteredPosition(), dragged.tempShape, stored.modifiedState);
 			if (slot != null && slot.IsValid()) slot.TryAcceptOnce(count);
+		}
+
+		// Several units dropped on a closed container that takes drawers (a backpack): they go in
+		// as a drawer of their own, as on an open grid, not loose. False if nothing was moved.
+		static bool Pack(GameItem stored, int count, GameItem target, GameItem from)
+		{
+			count = Math.Min(count, Options.Cap);
+			if (count < 2 || count >= stored.unitCount || Drawer.IsDrawer(target) || !Takes(target, from) || target.TryFindOneValidInventorySlot(from) == null) return false;
+			GameItem part = stored.GetSplitItem(count);
+			Box box = Drawer.Around(part, target);
+			if (box != null)
+			{
+				box.drawer.modifiedShape = box.drawer.shape.Clone();
+				GraphUtils.TryAcceptAll(target, box.drawer);
+				// In, or already emptied into a drawer of the kind there.
+				if (Drawer.Gone(box.drawer) || box.drawer.parentInventory != null) return true;
+				part = Drawer.Stored(box);
+			}
+			// No room after all: back onto the stack.
+			if (part != null) SlotMarker.StackItemUnchecked(part, stored, part.unitCount);
+			if (box != null && !Drawer.Gone(box.drawer)) box.drawer.Destroy();
+			return false;
 		}
 
 		// Several units of a stored stack dropped on a grid. True if the drop was dealt with
