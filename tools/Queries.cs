@@ -55,6 +55,13 @@ public static class QueryCheck
     public static bool GridTakes(GameItem __0, ref bool __result) { __result = __0 == berriesInDrawer ? takesStored : takesDrawer; return false; }
     static readonly List<GameItem> fed = new List<GameItem>();
     public static bool CountFeed(GameItem __0, ref bool __result) { fed.Add(__0); __result = true; return false; }
+    static bool usable2, fits, asOne, room, usedUp; static GameItem frame, single, usedOn; static int uses, putBack;
+    public static bool FitsKind(ref bool __result) { __result = fits; return false; }
+    public static bool MayUse(GameItem __0, ref bool __result) { asOne = __0.unitCount == 1; __result = usable2; return false; }
+    public static bool UseOn(GameItem __0) { uses++; usedOn = __0; if (usedUp) __0.unitCount = 0; return false; }
+    public static bool TakeOut(ref GameItem __result) { __result = single; return false; }
+    public static bool PutDown(GameItem __0, ref bool __result) { if (room) __0.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = room; return false; }
+    public static bool PutBack(GameItem __1, ref int __result) { putBack++; __1.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = 0; return false; }
     static bool linked, known, dissolves;
     public static bool IsLinked(ref bool __result) { __result = linked; return false; }
     public static bool IsKnown(ref bool __result) { __result = known; return false; }
@@ -228,6 +235,37 @@ public static class QueryCheck
         Check(fed.Count == 2 && fed[0] == still && fed[1] == second, "every drawer left where it was is unpacked, a moved one is not");
         Method("GroupDropPatch", "Postfix").Invoke(null, new object[] { null });
         Check(fed.Count == 2, "a drop without such drawers does nothing");
+
+        // A gun part used on a drawer of gun frames: one frame comes out and the part is used on it.
+        Stub(h, typeof(UnityEngine.ColorUtility).GetMethod("TryParseHtmlString"), "Yes"); // for HopperHelper's static fields
+        Stub(h, typeof(HopperHelper).GetMethod("IsHopper", new[] { typeof(GameItem) }), "No");
+        Stub(h, Method("Drawer", "Fits"), "FitsKind");
+        Stub(h, typeof(GameItem).GetMethod("MayRemove"), "Yes");
+        Stub(h, typeof(GameItem).GetMethod("MayTarget"), "MayUse");
+        Stub(h, typeof(GameItem).GetMethod("CanTarget"), "MayUse");
+        Stub(h, typeof(GameItem).GetMethod("Target"), "UseOn");
+        Stub(h, Method("Drawer", "Take"), "TakeOut");
+        Stub(h, Method("Gestures", "SetDown"), "PutDown");
+        Stub(h, typeof(GraphUtils).GetMethod("TryAcceptAll", new[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), "PutBack");
+        var receives = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Receives");
+        var receive = Bind<Action<GameItem, GameItem>>("Gestures", "Receive");
+        var part = Item("gun_part"); part.unitCount = 1; frame = Item("frame"); frame.unitCount = 30;
+        hasStored = true; stored = frame; usable2 = true; fits = false;
+        Check(receives(part, drawer) && asOne && frame.unitCount == 30, "asked as one frame, and the count is as before");
+        usable2 = false; Check(!receives(part, drawer), "an item that cannot be used on a frame gets none");
+        usable2 = true; fits = true; Check(!receives(part, drawer), "an item of the drawer's own kind goes in instead");
+        fits = false; Check(!receives(part, plain), "only drawers give one out");
+        hasStored = false; Check(!receives(part, drawer), "an empty drawer has none to give"); hasStored = true;
+        object boxes = mod.GetType("ItemDrawer.Drawer").GetField("byItem", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
+        boxes.GetType().GetMethod("Add").Invoke(boxes, new object[] { drawer, FormatterServices.GetUninitializedObject(mod.GetType("ItemDrawer.Box", true)) });
+        single = Item("frame"); single.unitCount = 1; room = true; usedUp = true;
+        receive(part, drawer); Check(uses == 1 && usedOn == single && putBack == 0, "the frame that came out is used, and is gone");
+        single.unitCount = 1; usedUp = false; fits = true;
+        receive(part, drawer); Check(uses == 2 && putBack == 1, "one that is as it was goes back in");
+        fits = false; receive(part, drawer); Check(uses == 3 && putBack == 1, "one that has changed stays out");
+        single.parentInventory = null; room = false; fits = true;
+        receive(part, drawer); Check(uses == 3 && putBack == 2, "no room: not used, back in the drawer");
+        h.Unpatch(Method("Drawer", "Fits"), HarmonyPatchType.All, h.Id);
 
         // Whether a drawer stays a drawer: Settle acts on it and withdraw reports it. The links,
         // the remembered item and the room to dissolve are stubbed; the rule is the mod's.

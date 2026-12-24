@@ -10,7 +10,7 @@ namespace ItemDrawer
 		// ---- One item dropped on another ----
 		// The game asks whether the dragged item may be used on the one under it (MayTarget,
 		// then CanTarget) and, at the drop, uses it (Target). Where the game says no, the mod
-		// may say yes for one of six things: Pairs, Merges, Absorbs, Fed, Hoppers.Links, Applies.
+		// may say yes for one of seven things: Pairs, Merges, Absorbs, Fed, Hoppers.Links, Receives, Applies.
 
 		// Two loose identical items: they become a drawer.
 		public static bool Pairs(GameItem source, GameItem target)
@@ -112,6 +112,82 @@ namespace ItemDrawer
 			finally { stored.unitCount = count; loose--; }
 		}
 
+		// An item used on a drawer whose item it can be used on (a gun part on a drawer of gun
+		// frames): one comes out next to the drawer, and the item is used on that one. The item
+		// may itself come out of a drawer.
+		static bool Receives(GameItem source, GameItem target)
+		{
+			if (!Drawer.enabled || source == null || source == target || !Drawer.IsDrawer(target) || Drawer.Holding(source) != null || HopperHelper.IsHopper(source)) return false;
+			GameItem inside = Drawer.StoredIn(target);
+			GameItem used = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
+			// One of its own kind goes into the drawer.
+			if (inside == null || used == null || !inside.MayRemove() || Drawer.Fits(Drawer.Of(target), used)) return false;
+			// Both asked as single items (see Applies).
+			int count = inside.unitCount, uses = used.unitCount;
+			loose++;
+			inside.unitCount = 1;
+			if (used != source) used.unitCount = 1;
+			try { return used.MayTarget(inside) && used.CanTarget(inside); }
+			finally
+			{
+				inside.unitCount = count;
+				used.unitCount = uses;
+				loose--;
+			}
+		}
+
+		static void Receive(GameItem source, GameItem drawer)
+		{
+			Box box = Drawer.Of(drawer);
+			GameItem one = Drawer.Take(drawer, 1);
+			if (one == null) return;
+			// Not to be taken in again before it is used.
+			Auto.Released(one);
+			// It has to lie somewhere: what is made of it (a gun of its frame) is put there.
+			if (SetDown(one, drawer.parentInventory))
+			{
+				if (Drawer.IsDrawer(source)) Apply(source, one);
+				else
+				{
+					ItemBehaviourManager.current?.Target(source, one);
+					if (!Drawer.Gone(source) && !Drawer.Gone(one) && Allowed(source, one)) source.Target(one);
+				}
+				Auto.Used(one);
+				if (Drawer.Gone(one) || one.unitCount < 1) return;
+			}
+			// No room, or nothing came of it: back in. Changed: it stays out, as any arrival.
+			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) GraphUtils.TryAcceptAll(box.grid, one);
+			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
+			else if (!Drawer.Gone(one) && one.parentInventory is GameGridInventory) Auto.Arrived((GameGridInventory)one.parentInventory, one);
+		}
+
+		static bool Allowed(GameItem source, GameItem target)
+		{
+			loose++;
+			try { return source.MayTarget(target) && source.CanTarget(target); }
+			finally { loose--; }
+		}
+
+		// In this place, or else where the game puts what finds no room. False if there is none.
+		static bool SetDown(GameItem item, GameInventory home)
+		{
+			// No drawer there takes it in.
+			Auto.releasing = true;
+			try
+			{
+				if (home != null) GraphUtils.TryAcceptAll(home, item);
+				if (Left(item))
+				{
+					foreach (GraphNodeStorage place in GraphUtils.GetStoreSpillChain())
+					{
+						if (place != null && Left(item)) GraphUtils.TryAcceptAll(place, item);
+					}
+				}
+			}
+			finally { Auto.releasing = false; }
+			return !Drawer.Gone(item) && item.parentInventory != null;
+		}
+
 		// Whether the drawer may be equipped or used (the menu's Equip and Use). An item that
 		// says for itself whether it can be used (a tool, a bottle) answers. Any other item may:
 		// what it can be used on is often known only to the target (a filter given to another
@@ -160,7 +236,7 @@ namespace ItemDrawer
 			return !Drawer.Gone(item) && item.parentInventory == null && item.unitCount > 0;
 		}
 
-		enum Deed { None, Absorb, Feed, Link, Merge, Pair, Apply }
+		enum Deed { None, Absorb, Feed, Link, Merge, Pair, Receive, Apply }
 
 		static Deed Which(GameItem source, GameItem target)
 		{
@@ -173,7 +249,7 @@ namespace ItemDrawer
 		{
 			// A click with the drawer equipped (or picked to Use) only uses its item: the game's
 			// click calls Target alone, where a drop first puts the item into what it lands on.
-			if (Drawer.IsDrawer(source) && !Dragging()) return Applies(source, target) ? Deed.Apply : Deed.None;
+			if (Drawer.IsDrawer(source) && !Dragging()) return Applies(source, target) ? Deed.Apply : Receives(source, target) ? Deed.Receive : Deed.None;
 			// Feed first: a drawer dropped on an item of its kind that lies in a machine fills
 			// the machine and does not take the item out of it.
 			if (Fed(source, target) != null) return Deed.Feed;
@@ -181,6 +257,7 @@ namespace ItemDrawer
 			if (Hoppers.Links(source, target)) return Deed.Link;
 			if (Merges(source, target)) return Deed.Merge;
 			if (Pairs(source, target)) return Deed.Pair;
+			if (Receives(source, target)) return Deed.Receive;
 			// Last, as the game's drop uses an item only after trying to put it in; a target that
 			// takes the drawer itself gets the drawer.
 			// Only a drawer with an item can apply it. The observed cross-mod cycle was:
@@ -247,6 +324,9 @@ namespace ItemDrawer
 					break;
 				case Deed.Pair:
 					Make(source, target);
+					break;
+				case Deed.Receive:
+					Receive(source, target);
 					break;
 				case Deed.Apply:
 					Apply(source, target);
