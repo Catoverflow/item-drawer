@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.21
+
+- **New**: an item that can be used on what is in a drawer can be used on the drawer. One comes out and the item is used on it: a gun part on a drawer of gun frames makes a gun next to the drawer. Works by dragging, with the item equipped, and with one drawer on another.
+- **Fix**: several drawers selected with the box and dragged onto a machine that takes their items but not drawers did nothing. They are now unpacked into it, as a single drawer is, and dragged onto a drawer of their kind they merge.
+
 ## 0.9.20
 
 - **Fix**: what was left of an item after using it with its drawer equipped (a filter with less durability, a block of compacted metal) was passed over by the automatic drawers. It now joins or makes a drawer like any item that arrives.
