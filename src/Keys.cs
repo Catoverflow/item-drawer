@@ -56,21 +56,14 @@ namespace ItemDrawer
 			return option == ModHelper.GameOptionId(Mod.ID, ONE) || option == ModHelper.GameOptionId(Mod.ID, HALF);
 		}
 
-		static bool QuickMove(string option)
-		{
-			return option == GameOptionRegistry.KeyBindOptionId(KeyBindHelper.QUICK_MOVE_INVENTORY) ||
-				option == GameOptionRegistry.KeyBindOptionId(KeyBindHelper.QUICK_MOVE_SHOWCASE) ||
-				option == GameOptionRegistry.KeyBindOptionId(KeyBindHelper.QUICK_MOVE_STORAGE);
-		}
-
-		// The option that keeps another from having this key, or null. A key for a click with it and one
-		// for a drag may be the same, as Alt and Shift are in the game.
+		// The option that keeps another from having this key, or null. The game looks for this only here:
+		// a key set twice does both. So a drawer key may be any other option's too, but not the other drawer key.
 		public static string Owner(Dictionary<string, KeyCode> keys, KeyCode key, string option)
 		{
 			foreach (KeyValuePair<string, KeyCode> pair in keys)
 			{
 				if (pair.Value != key || pair.Key == option) continue;
-				if (Ours(pair.Key) && QuickMove(option) || QuickMove(pair.Key) && Ours(option)) continue;
+				if (Ours(pair.Key) != Ours(option)) continue;
 				return pair.Key;
 			}
 			return null;

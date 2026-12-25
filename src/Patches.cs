@@ -110,7 +110,7 @@ namespace ItemDrawer
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Finalizer");
 			Soft("settings header", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddHeader)), typeof(SettingsHeaderPatch), "Prefix");
 			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
-			Soft("shared key", "the drawer's keys being the game's quick move keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
+			Soft("shared key", "the drawer's keys being other options' keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
 		}
 
 		// Whether the patch with this key is in place.
