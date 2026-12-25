@@ -18,8 +18,10 @@ why_alive,活物不能放进抽屉
 why_liquid,液体容器不能放进抽屉
 why_inventory,带格子的物品不能放进抽屉
 why_kind,这种物品不能放进抽屉
-cfg_direct,对抽屉直接 Alt / Shift 拖拽
-cfg_direct_tip,按住 Alt 拖动抽屉取出一个，Shift 取出一半。
+cfg_direct,拖动抽屉时拆分
+cfg_direct_tip,按住按键拖动抽屉，取出一个或一半。
+cfg_key_one,取出一个的按键
+cfg_key_half,取出一半的按键
 cfg_cap,堆叠上限
 cfg_frame,边框
 cfg_ground,背景
@@ -34,6 +36,8 @@ opt_light,浅色
 opt_dark,深色
 opt_inverted,反色
 opt_max,无上限
+opt_shift,Shift
+opt_ctrl,Ctrl
 drawer_total,总售价：{0}
 drawer_link,{0}：{1}
 drawer_count,{0} ×{1}

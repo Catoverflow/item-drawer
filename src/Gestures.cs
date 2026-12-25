@@ -380,7 +380,7 @@ namespace ItemDrawer
 		// ---- Part of a stack ----
 		// The game's keys choose how much of a stack is dragged: Alt one, Shift half. Dropped on
 		// a grid the game would set down one unit whatever was dragged, so the drop is the mod's
-		// (Drop). With "Alt and Shift on the drawer" the keys also work on a drawer itself:
+		// (Drop). With "Split drawers by dragging" two keys do the same on a drawer itself:
 		// decided when the drag starts (Picked), carried out at the drop (Dropped).
 
 		public static GameItem partialOf;
@@ -391,9 +391,8 @@ namespace ItemDrawer
 			partialOf = null;
 			partialCount = 0;
 			if (!Drawer.enabled || !Patches.Has("drop") || !Options.Direct || !Drawer.IsDrawer(dragged)) return;
-			// As the game reads them: Shift wins over Alt.
-			bool half = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-			bool one = !half && (Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt));
+			// Half wins over one, as in the game.
+			bool half = Options.HalfHeld, one = !half && Options.OneHeld;
 			if (!one && !half) return;
 			GameItem stored = Drawer.StoredIn(dragged);
 			if (stored == null) return;

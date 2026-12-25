@@ -18,8 +18,10 @@ why_alive,Живых существ нельзя класть в ящик
 why_liquid,Ёмкости для жидкостей нельзя класть в ящик
 why_inventory,Предметы с ячейками нельзя класть в ящик
 why_kind,Такие предметы нельзя класть в ящик
-cfg_direct,Alt и Shift на ящике
-cfg_direct_tip,Перетащите ящик с Alt, чтобы достать один предмет, с Shift — половину.
+cfg_direct,Делить ящики перетаскиванием
+cfg_direct_tip,Удерживайте клавишу и перетащите ящик, чтобы достать один предмет или половину.
+cfg_key_one,Клавиша: взять один
+cfg_key_half,Клавиша: взять половину
 cfg_cap,Лимит стопки
 cfg_frame,Рамка
 cfg_ground,Фон
@@ -34,6 +36,8 @@ opt_light,Светлый
 opt_dark,Тёмный
 opt_inverted,Инверсия
 opt_max,Без лимита
+opt_shift,Shift
+opt_ctrl,Ctrl
 drawer_total,Общая цена: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

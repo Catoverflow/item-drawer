@@ -587,7 +587,7 @@ namespace ItemDrawer
 			{
 				bool cancelled = __0;
 				__state = Drawer.Inert(___currentItem) ? Drawer.Holding(___currentItem) : null;
-				// An Alt or Shift drag of a drawer: part of its contents goes, the drawer does not.
+				// A drawer dragged with a key held: part of its contents goes, the drawer does not.
 				bool partial = Gestures.partialOf != null && Gestures.partialOf == ___currentItem;
 				Gestures.partialOf = null;
 				if (partial)

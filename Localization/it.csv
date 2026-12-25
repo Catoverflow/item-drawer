@@ -18,8 +18,10 @@ why_alive,Gli esseri viventi non vanno nei cassetti
 why_liquid,I contenitori di liquidi non vanno nei cassetti
 why_inventory,Gli oggetti che possono contenere altri oggetti non vanno nei cassetti
 why_kind,Questo tipo di oggetto non va nei cassetti
-cfg_direct,Alt e Maiusc sul cassetto
-cfg_direct_tip,Trascina un cassetto con Alt per estrarre un oggetto, o con Maiusc per la metà.
+cfg_direct,Dividi i cassetti trascinando
+cfg_direct_tip,Tieni premuto un tasto e trascina un cassetto per estrarre un oggetto o la metà.
+cfg_key_one,Tasto: prendi uno
+cfg_key_half,Tasto: prendi metà
 cfg_cap,Limite della pila
 cfg_frame,Cornice
 cfg_ground,Sfondo
@@ -34,6 +36,8 @@ opt_light,Chiaro
 opt_dark,Scuro
 opt_inverted,Invertito
 opt_max,Nessun limite
+opt_shift,Maiusc
+opt_ctrl,Ctrl
 drawer_total,Prezzo totale: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
