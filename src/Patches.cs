@@ -1511,7 +1511,7 @@ namespace ItemDrawer
 	{
 		static void Postfix(UnityEngine.KeyCode __0, string __1, Dictionary<string, UnityEngine.KeyCode> ___pendingKeys, ref string __result)
 		{
-			try { if (__result != null) __result = Keys.Owner(___pendingKeys, __0, __1); }
+			try { if (__result != null) __result = Keys.Owner(___pendingKeys, __0, __1, __result); }
 			catch (Exception e) { Mod.Fail("shared key", e); }
 		}
 	}

@@ -51,22 +51,15 @@ namespace ItemDrawer
 			if (lines.Length > 1 && Enum.TryParse(lines[1].Trim(), out key) && key != KeyCode.None) half = key;
 		}
 
-		static bool Ours(string option)
+		// What the game found to have this key already, or null, when the player gives it to an option. The game
+		// looks for this only here: a key set twice does both. So a drawer key only must not be the other one.
+		public static string Owner(Dictionary<string, KeyCode> keys, KeyCode key, string option, string found)
 		{
-			return option == ModHelper.GameOptionId(Mod.ID, ONE) || option == ModHelper.GameOptionId(Mod.ID, HALF);
-		}
-
-		// The option that keeps another from having this key, or null. The game looks for this only here:
-		// a key set twice does both. So a drawer key may be any other option's too, but not the other drawer key.
-		public static string Owner(Dictionary<string, KeyCode> keys, KeyCode key, string option)
-		{
-			foreach (KeyValuePair<string, KeyCode> pair in keys)
-			{
-				if (pair.Value != key || pair.Key == option) continue;
-				if (Ours(pair.Key) != Ours(option)) continue;
-				return pair.Key;
-			}
-			return null;
+			string first = ModHelper.GameOptionId(Mod.ID, ONE), second = ModHelper.GameOptionId(Mod.ID, HALF);
+			if (option != first && option != second) return found == first || found == second ? null : found;
+			string other = option == first ? second : first;
+			KeyCode taken;
+			return keys.TryGetValue(other, out taken) && taken == key ? other : null;
 		}
 	}
 }
