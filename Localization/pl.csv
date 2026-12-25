@@ -19,9 +19,9 @@ why_liquid,Pojemników na płyny nie wkłada się do szuflad
 why_inventory,Przedmiotów z własnym schowkiem nie wkłada się do szuflad
 why_kind,Tego rodzaju przedmiotów nie wkłada się do szuflad
 cfg_direct,Dzielenie szuflad przeciąganiem
-cfg_direct_tip,Przytrzymaj klawisz i przeciągnij szufladę, aby wyjąć jeden przedmiot lub połowę.
-cfg_key_one,Klawisz: wyjmij jeden
-cfg_key_half,Klawisz: wyjmij połowę
+cfg_direct_tip,Przytrzymaj klawisz i przeciągnij szufladę, aby wyjąć jeden przedmiot lub połowę. Klawisze zmienisz w opcjach gry.
+cfg_key_one,Szuflada: wyjmij jeden
+cfg_key_half,Szuflada: wyjmij połowę
 cfg_cap,Limit stosu
 cfg_frame,Ramka
 cfg_ground,Tło
@@ -36,8 +36,6 @@ opt_light,Jasne
 opt_dark,Ciemne
 opt_inverted,Odwrócone
 opt_max,Bez limitu
-opt_shift,Shift
-opt_ctrl,Ctrl
 drawer_total,Łączna cena: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

@@ -19,9 +19,9 @@ why_liquid,Recipientes de líquido não vão em gavetas
 why_inventory,Itens que guardam outros itens não vão em gavetas
 why_kind,Este tipo de item não vai em gavetas
 cfg_direct,Dividir gavetas ao arrastar
-cfg_direct_tip,Segure uma tecla e arraste uma gaveta para tirar um item ou a metade.
-cfg_key_one,Tecla: tirar um
-cfg_key_half,Tecla: tirar metade
+cfg_direct_tip,Segure uma tecla e arraste uma gaveta para tirar um item ou a metade. As teclas são alteradas nas opções do jogo.
+cfg_key_one,Gaveta: tirar um
+cfg_key_half,Gaveta: tirar metade
 cfg_cap,Limite da pilha
 cfg_frame,Moldura
 cfg_ground,Fundo
@@ -36,8 +36,6 @@ opt_light,Claro
 opt_dark,Escuro
 opt_inverted,Invertido
 opt_max,Sem limite
-opt_shift,Shift
-opt_ctrl,Ctrl
 drawer_total,Preço total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

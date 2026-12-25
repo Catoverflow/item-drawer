@@ -19,9 +19,9 @@ why_liquid,液体容器は引き出しに入れられません
 why_inventory,中に物を入れられるアイテムは引き出しに入れられません
 why_kind,この種類のアイテムは引き出しに入れられません
 cfg_direct,ドラッグで引き出しを分割
-cfg_direct_tip,キーを押しながら引き出しをドラッグすると、1個または半分を取り出します。
-cfg_key_one,1個取り出すキー
-cfg_key_half,半分取り出すキー
+cfg_direct_tip,キーを押しながら引き出しをドラッグすると、1個または半分を取り出します。キーはゲームのオプションで変更できます。
+cfg_key_one,引き出し：1個取り出す
+cfg_key_half,引き出し：半分取り出す
 cfg_cap,スタック上限
 cfg_frame,枠
 cfg_ground,背景
@@ -36,8 +36,6 @@ opt_light,明るい
 opt_dark,暗い
 opt_inverted,反転色
 opt_max,上限なし
-opt_shift,Shift
-opt_ctrl,Ctrl
 drawer_total,合計価格：{0}
 drawer_link,{0}：{1}
 drawer_count,{0} ×{1}

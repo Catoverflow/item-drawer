@@ -27,6 +27,7 @@ namespace ItemDrawer
 		{
 			log = new ModLog(manifest);
 			Options.Init();
+			Keys.Init();
 		}
 
 		public void OnEnable()

@@ -110,6 +110,7 @@ namespace ItemDrawer
 			Soft("settings", "translated settings", () => AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open)), typeof(SettingsPatch), "Prefix", "Finalizer");
 			Soft("settings header", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddHeader)), typeof(SettingsHeaderPatch), "Prefix");
 			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
+			Soft("shared key", "the drawer's keys being the game's quick move keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
 		}
 
 		// Whether the patch with this key is in place.
@@ -1502,6 +1503,16 @@ namespace ItemDrawer
 				Hoppers.Recheck(__state);  // a drawer's outlet that this intake was feeding
 			}
 			catch (Exception e) { Mod.Fail("link", e); }
+		}
+	}
+
+	// GameOptionUIManager.FindPendingKeyOwner(key, option): the option that already has the key.
+	internal static class SharedKeyPatch
+	{
+		static void Postfix(UnityEngine.KeyCode __0, string __1, Dictionary<string, UnityEngine.KeyCode> ___pendingKeys, ref string __result)
+		{
+			try { if (__result != null) __result = Keys.Owner(___pendingKeys, __0, __1); }
+			catch (Exception e) { Mod.Fail("shared key", e); }
 		}
 	}
 

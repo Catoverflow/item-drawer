@@ -9,7 +9,7 @@ namespace ItemDrawer
 	internal static class Options
 	{
 		static ConfigEntry<bool> make, join, direct, whole, ghost, egg;
-		static ConfigEntry<string> frame, ground, cap, one, half;
+		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
 		public const string MAX = "MAX";
@@ -19,10 +19,6 @@ namespace ItemDrawer
 		public const string BOX = "3D frame", FLAT = "Flat frame", CORNERS = "Corners", NONE = "None";
 		public const string LIGHT = "Light", DARK = "Dark", INVERTED = "Inverted";
 		const string VANILLA = "Vanilla";
-		// The keys on offer for dragging part of a drawer: the three either side of the space bar, and
-		// letters the game has no use for by default.
-		public const string ALT = "Alt", SHIFT = "Shift", CTRL = "Ctrl";
-		static readonly string[] KEYS = { ALT, SHIFT, CTRL, "A", "C", "D", "G", "T", "V", "W", "X", "Z" };
 
 		public static void Init()
 		{
@@ -30,8 +26,6 @@ namespace ItemDrawer
 			make = config.Define("AutoMake", false, "Drawer", () => Mod.Text("cfg_auto_make"), () => Mod.Text("cfg_auto_make_tip"), false);
 			join = config.Define("AutoJoin", false, "Drawer", () => Mod.Text("cfg_auto_join"), () => Mod.Text("cfg_auto_join_tip"), false);
 			direct = config.Define("DirectSplit", true, "Drawer", () => Mod.Text("cfg_direct"), () => Mod.Text("cfg_direct_tip"), false);
-			one = config.Define("KeyOne", ALT, "Drawer", () => Mod.Text("cfg_key_one"), KEYS);
-			half = config.Define("KeyHalf", SHIFT, "Drawer", () => Mod.Text("cfg_key_half"), KEYS);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
@@ -64,12 +58,12 @@ namespace ItemDrawer
 		// The settings whose choices are translated on the screen.
 		public static bool Chosen(string key)
 		{
-			return key == "Frame" || key == "Background" || key == "Cap" || key == "KeyOne" || key == "KeyHalf";
+			return key == "Frame" || key == "Background" || key == "Cap";
 		}
 
 		// A stored choice in the player's language.
 		static readonly Dictionary<string, string> shown = new Dictionary<string, string> { { BOX, "opt_box" }, { FLAT, "opt_flat" }, { CORNERS, "opt_corners" },
-			{ NONE, "opt_none" }, { LIGHT, "opt_light" }, { DARK, "opt_dark" }, { INVERTED, "opt_inverted" }, { MAX, "opt_max" }, { SHIFT, "opt_shift" }, { CTRL, "opt_ctrl" } };
+			{ NONE, "opt_none" }, { LIGHT, "opt_light" }, { DARK, "opt_dark" }, { INVERTED, "opt_inverted" }, { MAX, "opt_max" } };
 
 		public static string Shown(string choice)
 		{
@@ -113,20 +107,6 @@ namespace ItemDrawer
 
 		// Two keys work on a drawer itself, without opening it.
 		public static bool Direct { get { return direct == null || direct.Value; } }
-
-		// They are held down now: the one for a single item, the one for half.
-		public static bool OneHeld { get { return Held(one, ALT); } }
-		public static bool HalfHeld { get { return Held(half, SHIFT); } }
-
-		static bool Held(ConfigEntry<string> key, string standard)
-		{
-			// A value that is not on offer (the file edited by hand) counts as the standard key.
-			string name = key != null && Array.IndexOf(KEYS, key.Value) >= 0 ? key.Value : standard;
-			if (name == ALT) return Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-			if (name == SHIFT) return Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-			if (name == CTRL) return Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-			return Input.GetKey(KeyCode.A + (name[0] - 'A'));
-		}
 
 		// A customer who buys no item twice takes a drawer of several all the same.
 		public static bool Whole { get { return whole != null && whole.Value; } }

@@ -392,7 +392,7 @@ namespace ItemDrawer
 			partialCount = 0;
 			if (!Drawer.enabled || !Patches.Has("drop") || !Options.Direct || !Drawer.IsDrawer(dragged)) return;
 			// Half wins over one, as in the game.
-			bool half = Options.HalfHeld, one = !half && Options.OneHeld;
+			bool half = Keys.HalfHeld, one = !half && Keys.OneHeld;
 			if (!one && !half) return;
 			GameItem stored = Drawer.StoredIn(dragged);
 			if (stored == null) return;

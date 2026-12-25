@@ -19,9 +19,9 @@ why_liquid,Liquid containers do not go in drawers
 why_inventory,Items that hold things do not go in drawers
 why_kind,This kind of item does not go in drawers
 cfg_direct,Split drawers by dragging
-cfg_direct_tip,Hold a key and drag a drawer to take out one item or half.
-cfg_key_one,Key: take one
-cfg_key_half,Key: take half
+cfg_direct_tip,Hold a key and drag a drawer to take out one item or half. The keys are in the game's options.
+cfg_key_one,Drawer: take one
+cfg_key_half,Drawer: take half
 cfg_cap,Stack limit
 cfg_frame,Frame
 cfg_ground,Background
@@ -36,8 +36,6 @@ opt_light,Light
 opt_dark,Dark
 opt_inverted,Inverted
 opt_max,No limit
-opt_shift,Shift
-opt_ctrl,Ctrl
 drawer_total,Total price: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}
