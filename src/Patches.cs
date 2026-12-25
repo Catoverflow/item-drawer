@@ -21,6 +21,7 @@ namespace ItemDrawer
 			internal Func<MethodBase> target;   // the game's method; null if this game version has none
 			internal Type patch;                // the class below that holds the change
 			internal string[] parts;            // which of Prefix, Postfix and Finalizer it has for this method
+			internal Func<bool> when;           // a setting it is for: on only while this holds (Sync); null: always on
 		}
 
 		static readonly List<Entry> entries = new List<Entry>();
@@ -35,6 +36,13 @@ namespace ItemDrawer
 		static void Soft(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
 		{
 			entries.Add(new Entry { core = false, key = key, what = what, target = target, patch = patch, parts = parts });
+		}
+
+		// The entry before this is only for a setting. A patch that is there and does nothing still counts for
+		// mods that look who has changed a method (Pa's optimizer then leaves the method as it is).
+		static void When(Func<bool> wanted)
+		{
+			entries[entries.Count - 1].when = wanted;
 		}
 
 		static Patches()
@@ -68,6 +76,7 @@ namespace ItemDrawer
 			// Everything else.
 			Soft("accept all", "sending on from a drawer and unloading more than forty", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), typeof(AcceptAllPatch), "Prefix");
 			Soft("arrive", "adding to and making drawers automatically", () => AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), typeof(ArrivedPatch), "Postfix");
+			When(() => Options.Join);
 			Soft("buying", "customers buying drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), typeof(BuyingPatch), "Postfix");
 			Soft("refusing", "customers refusing drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), typeof(RefusingPatch), "Postfix");
 			Soft("will accept", "what a customer says about a drawer set on the counter", () => AccessTools.PropertyGetter(typeof(StoreClient), nameof(StoreClient.willAcceptItem)), typeof(WillAcceptPatch), "Postfix");
@@ -111,6 +120,7 @@ namespace ItemDrawer
 			Soft("settings header", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddHeader)), typeof(SettingsHeaderPatch), "Prefix");
 			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
 			Soft("shared key", "the drawer's keys being other options' keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
+			When(() => Keys.InGame);
 		}
 
 		// Whether the patch with this key is in place.
@@ -133,19 +143,44 @@ namespace ItemDrawer
 		public static List<Entry> Apply(Harmony with)
 		{
 			applied.Clear();
+			foreach (Entry entry in entries) Put(entry, with);
+			return entries;
+		}
+
+		static void Put(Entry entry, Harmony with)
+		{
+			entry.error = null;
+			try
+			{
+				MethodBase target = entry.target();
+				if (target == null) throw new MissingMethodException("the game's method is gone or has other parameters");
+				with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
+				applied.Add(entry.key);
+			}
+			catch (Exception e) { entry.error = e.GetBaseException().Message; }
+		}
+
+		// Puts on and takes off the patches that are for a setting: at the start and when one is changed.
+		public static void Sync()
+		{
+			if (harmony == null) return;
 			foreach (Entry entry in entries)
 			{
-				entry.error = null;
-				try
+				if (entry.when == null || entry.when() == applied.Contains(entry.key)) continue;
+				if (!applied.Contains(entry.key))
 				{
-					MethodBase target = entry.target();
-					if (target == null) throw new MissingMethodException("the game's method is gone or has other parameters");
-					with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
-					applied.Add(entry.key);
+					Put(entry, harmony);
+					if (entry.error != null) Missing(entry);
+					continue;
 				}
-				catch (Exception e) { entry.error = e.GetBaseException().Message; }
+				foreach (string part in entry.parts) harmony.Unpatch(entry.target(), Part(entry, part).method);
+				applied.Remove(entry.key);
 			}
-			return entries;
+		}
+
+		static void Missing(Entry entry)
+		{
+			Mod.log.Warning("Not available in this game version: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
 		}
 
 		// True if stacking is safe: every core patch is in place.
@@ -154,16 +189,20 @@ namespace ItemDrawer
 			if (harmony != null) return true;
 			harmony = new Harmony(ID);
 			bool safe = true;
-			foreach (Entry entry in Apply(harmony))
+			applied.Clear();
+			foreach (Entry entry in entries)
 			{
+				if (entry.when != null) continue;
+				Put(entry, harmony);
 				if (entry.error == null) continue;
 				if (entry.core)
 				{
 					safe = false;
 					Mod.log.Error("This game version does not fit the mod: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
 				}
-				else Mod.log.Warning("Not available in this game version: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
+				else Missing(entry);
 			}
+			Sync();
 			if (!safe)
 			{
 				Mod.log.Error("Drawers are frozen: they keep what they hold and take or give nothing. Update the mod.");

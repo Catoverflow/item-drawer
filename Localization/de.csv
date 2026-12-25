@@ -19,9 +19,10 @@ why_liquid,Flüssigkeitsbehälter kommen nicht in Schubladen
 why_inventory,Gegenstände mit eigenem Inventar kommen nicht in Schubladen
 why_kind,Diese Art Gegenstand kommt nicht in Schubladen
 cfg_direct,Schubladen durch Ziehen teilen
-cfg_direct_tip,Taste halten und Schublade ziehen: ein Gegenstand oder die Hälfte. Die Tasten stehen in den Spieloptionen.
-cfg_key_one,Schublade: einen nehmen
-cfg_key_half,Schublade: Hälfte nehmen
+cfg_direct_tip,Taste halten und Schublade ziehen: ein Gegenstand oder die Hälfte.
+cfg_key_one,Taste: einen nehmen
+cfg_key_half,Taste: Hälfte nehmen
+cfg_key_tip,Mit „Spieloptionen“ wird die Taste in den Optionen des Spiels bei der Tastenbelegung festgelegt.
 cfg_cap,Stapellimit
 cfg_frame,Rahmen
 cfg_ground,Hintergrund
@@ -36,6 +37,11 @@ opt_light,Hell
 opt_dark,Dunkel
 opt_inverted,Gegenfarbe
 opt_max,Kein Limit
+opt_shift,Umschalt
+opt_ctrl,Strg
+opt_game,Spieloptionen
+opt_key_one,Schublade: einen nehmen
+opt_key_half,Schublade: Hälfte nehmen
 drawer_total,Gesamtpreis: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

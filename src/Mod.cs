@@ -27,7 +27,6 @@ namespace ItemDrawer
 		{
 			log = new ModLog(manifest);
 			Options.Init();
-			Keys.Init();
 		}
 
 		public void OnEnable()
@@ -38,6 +37,7 @@ namespace ItemDrawer
 			try { safe = Patches.On(); }
 			catch (Exception e) { log.Error("patches: " + e); }
 			Drawer.enabled = safe;
+			Keys.On();
 			Identity.Check();
 			ModHook.OnCreateTooltipLate += Tip.Add;
 			ModHook.OnHandlingNightlyServicesLate += Drawer.LookOver;
@@ -55,6 +55,7 @@ namespace ItemDrawer
 		{
 			// Switched off while a game is running: the drawers there keep what they hold.
 			Drawer.enabled = false;
+			Keys.Off();
 			Patches.Off();
 			Api.Off();
 			ModHook.OnModItemDirectoryInit -= Register;

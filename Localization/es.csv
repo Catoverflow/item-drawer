@@ -19,9 +19,10 @@ why_liquid,Los recipientes de líquido no van en cajones
 why_inventory,Los objetos que contienen cosas no van en cajones
 why_kind,Este tipo de objeto no va en cajones
 cfg_direct,Dividir cajones al arrastrar
-cfg_direct_tip,Mantén una tecla y arrastra un cajón para sacar un objeto o la mitad. Las teclas se cambian en las opciones del juego.
-cfg_key_one,Cajón: sacar uno
-cfg_key_half,Cajón: sacar la mitad
+cfg_direct_tip,Mantén una tecla y arrastra un cajón para sacar un objeto o la mitad.
+cfg_key_one,Tecla: sacar uno
+cfg_key_half,Tecla: sacar la mitad
+cfg_key_tip,"Con «Opciones del juego», la tecla se elige en las opciones del juego, entre los controles."
 cfg_cap,Límite de pila
 cfg_frame,Marco
 cfg_ground,Fondo
@@ -36,6 +37,11 @@ opt_light,Claro
 opt_dark,Oscuro
 opt_inverted,Invertido
 opt_max,Sin límite
+opt_shift,Mayús
+opt_ctrl,Ctrl
+opt_game,Opciones del juego
+opt_key_one,Cajón: sacar uno
+opt_key_half,Cajón: sacar la mitad
 drawer_total,Precio total: {0}
 drawer_link,{0}: {1}
 drawer_count,{0} ×{1}

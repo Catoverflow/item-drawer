@@ -19,9 +19,10 @@ why_liquid,Les récipients à liquide ne vont pas dans un tiroir
 why_inventory,Les objets pouvant contenir d'autres objets ne vont pas dans un tiroir
 why_kind,Ce type d'objet ne va pas dans un tiroir
 cfg_direct,Diviser les tiroirs en les glissant
-cfg_direct_tip,Maintenez une touche et faites glisser un tiroir pour sortir un objet ou la moitié. Les touches se changent dans les options du jeu.
-cfg_key_one,Tiroir : sortir un objet
-cfg_key_half,Tiroir : sortir la moitié
+cfg_direct_tip,Maintenez une touche et faites glisser un tiroir pour sortir un objet ou la moitié.
+cfg_key_one,Touche : sortir un objet
+cfg_key_half,Touche : sortir la moitié
+cfg_key_tip,"Avec « Options du jeu », la touche se choisit dans les options du jeu, parmi les commandes."
 cfg_cap,Limite de pile
 cfg_frame,Cadre
 cfg_ground,Fond
@@ -36,6 +37,11 @@ opt_light,Clair
 opt_dark,Sombre
 opt_inverted,Inversé
 opt_max,Sans limite
+opt_shift,Maj
+opt_ctrl,Ctrl
+opt_game,Options du jeu
+opt_key_one,Tiroir : sortir un objet
+opt_key_half,Tiroir : sortir la moitié
 drawer_total,Prix total : {0}
 drawer_link,{0} : {1}
 drawer_count,{0} ×{1}

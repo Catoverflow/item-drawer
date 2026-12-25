@@ -26,6 +26,7 @@ namespace ItemDrawer
 			make = config.Define("AutoMake", false, "Drawer", () => Mod.Text("cfg_auto_make"), () => Mod.Text("cfg_auto_make_tip"), false);
 			join = config.Define("AutoJoin", false, "Drawer", () => Mod.Text("cfg_auto_join"), () => Mod.Text("cfg_auto_join_tip"), false);
 			direct = config.Define("DirectSplit", true, "Drawer", () => Mod.Text("cfg_direct"), () => Mod.Text("cfg_direct_tip"), false);
+			Keys.Define(config);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
@@ -34,6 +35,8 @@ namespace ItemDrawer
 			// Not explained anywhere, and named the same in every language (see Thrown).
 			egg = config.Define("Egg", false, "Appearance", () => "I am ERROR");
 			Carry(config);
+			make.OnChanged += _ => Patches.Sync();
+			join.OnChanged += _ => Patches.Sync();
 			frame.OnChanged += _ => Drawer.Redraw();
 			ground.OnChanged += _ => Drawer.Redraw();
 			ghost.OnChanged += _ => Drawer.Redraw();
@@ -58,12 +61,13 @@ namespace ItemDrawer
 		// The settings whose choices are translated on the screen.
 		public static bool Chosen(string key)
 		{
-			return key == "Frame" || key == "Background" || key == "Cap";
+			return key == "Frame" || key == "Background" || key == "Cap" || key == "KeyOne" || key == "KeyHalf";
 		}
 
 		// A stored choice in the player's language.
 		static readonly Dictionary<string, string> shown = new Dictionary<string, string> { { BOX, "opt_box" }, { FLAT, "opt_flat" }, { CORNERS, "opt_corners" },
-			{ NONE, "opt_none" }, { LIGHT, "opt_light" }, { DARK, "opt_dark" }, { INVERTED, "opt_inverted" }, { MAX, "opt_max" } };
+			{ NONE, "opt_none" }, { LIGHT, "opt_light" }, { DARK, "opt_dark" }, { INVERTED, "opt_inverted" }, { MAX, "opt_max" },
+			{ Keys.GAME, "opt_game" }, { Keys.SHIFT, "opt_shift" }, { Keys.CTRL, "opt_ctrl" } };
 
 		public static string Shown(string choice)
 		{
