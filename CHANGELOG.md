@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.22
+
+- **New**: the keys for taking one item (Alt) and half (Shift) out of a drawer can be changed in the settings. With **Game options**, the first choice, the key gets a line among the game's own key bindings and can be any key, also one the game uses. Click Apply there to keep it.
+- **Fix**: a drawer, or half of one, dropped on a closed container such as a backpack was unpacked into it. It now goes in as a drawer.
+- The count of a pinned drawer lies over the pin's texture.
+- What the automatic drawers and the key bindings need in the game is only patched while they are on, so optimization mods step back less often.
+
 ## 0.9.21
 
 - **New**: an item that can be used on what is in a drawer can be used on the drawer. One comes out and the item is used on it: a gun part on a drawer of gun frames makes a gun next to the drawer. Works by dragging, with the item equipped, and with one drawer on another.
