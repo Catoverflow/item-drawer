@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.24
+
+- Fish meat that differs only in the fish it came from (a bought eel fillet and one you cut) now shares a drawer, and each piece comes out with its own source. Meat of animals is still told apart: an animal that eats its own kind can fall ill.
+- **Fix**: with 更好的水商操作体验 | Better Water Trading, a spent filter in a pitcher was swapped for the whole stack in a drawer, and all of it wore down as one filter. That mod's automatic replacement now passes over filters in drawers.
+
 ## 0.9.23
 
 - **Fix**: Instant Promo Refresh 2.5 did not find enough items in a drawer when a trade asks for two or more of an item: it now asks the game in another way, which the mod did not know about.

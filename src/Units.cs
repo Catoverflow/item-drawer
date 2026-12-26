@@ -15,14 +15,20 @@ namespace ItemDrawer
 		// INJECTOR_SERIAL: an injector's own number, shown on inspection; whether it is genuine is in
 		// the ISSUE_ tags and the condition modifier, which are still compared.
 		// BERRY_VISUAL_VARIANT_INT: a berry's random picture (0-2); the quality is BERRY_CONDITION_INT.
-		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL", "BERRY_VISUAL_VARIANT_INT" };
+		// MEAT_TYPE_TAG: the fish a fillet was cut from (see Ignored).
+		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL", "BERRY_VISUAL_VARIANT_INT", MEAT };
+
+		const string MEAT = "MEAT_TYPE_TAG";
 
 		// One entry per unit, separated by ';', the last leaves first; an entry's values by ','.
 		public const string TAG = "ITEM_DRAWER_UNITS_STRING";
 
-		// Not a difference between two items (Identity.Counts).
-		public static bool Ignored(string name)
+		// Not a difference between two items (Identity.Counts). Meat of an animal is one: an animal
+		// that eats its own kind can fall ill. Of fish ("FISH" when bought, "FISH_EEL" and so on when
+		// cut) the game only asks whether there is a source at all.
+		public static bool Ignored(string name, TagState tag)
 		{
+			if (name == MEAT) return (tag.GetString() ?? "").StartsWith("FISH", StringComparison.Ordinal);
 			return name == TAG || Array.IndexOf(TAGS, name) >= 0;
 		}
 

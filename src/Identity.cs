@@ -228,7 +228,7 @@ namespace ItemDrawer
 		public static bool Counts(string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG || ignored.Contains(name) || ItemDrawer.Units.Ignored(name)) return false;
+			if (tag == null || name == Bought.TAG || ignored.Contains(name) || ItemDrawer.Units.Ignored(name, tag)) return false;
 			value = IsValueTag(name);
 			return HasContent(tag, value);
 		}

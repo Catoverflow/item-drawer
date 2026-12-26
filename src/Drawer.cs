@@ -163,6 +163,9 @@ namespace ItemDrawer
 			GameGridInventory grid = box.grid;
 			grid.mayInventoryAddItemFunc += (item, _) => Accepts(box, item);
 			grid.mayInventoryRemoveItemFunc += (item, _) => enabled;
+			// A mod that swaps two items in place asks only this and never mayInventoryAddItemFunc: without
+			// it, a spent filter in a pitcher was swapped for the whole stack.
+			grid.isItemStateValidFunc = (item, _, __, ___, ____) => Accepts(box, item);
 			// The stack limit lives here: whatever adds to a drawer (a drop, a merge, a hopper, the
 			// automatic settings) moves what there is room for and leaves the rest where it was.
 			grid.maxSlotAmountItemFunc += (item, _, __) => HopperHelper.IsHopper(item) ? 1 : Options.Cap;
