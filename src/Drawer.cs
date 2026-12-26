@@ -27,6 +27,7 @@ namespace ItemDrawer
 
 		public GameItem template;   // stands in for the stored item while the drawer is empty (see Kind)
 		public string templateBad;  // the remembered item that could not be read, so it is tried once
+		public Drawer.Twin twin;    // asked in the drawer's place whether a grid takes it (see Enters)
 		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
@@ -155,6 +156,7 @@ namespace ItemDrawer
 			drawer.slotSearchPassthroughForItemFunc = (incoming, _, __, self) => Auto.Takes(box, incoming);
 			drawer.onSlotAddItemFunc += (self, where, _) => Guard("display", () => Showcase.Follow(box, where));
 			drawer.onSlotRemoveItemFunc += (self, _, __) => Guard("display", () => Showcase.Follow(box, null));
+			drawer.mayInventoryAddItemFunc = (self, where) => Enters(box, where);
 			box.drawer = drawer;
 			every.Add(new WeakReference(box));
 			byGrid.Add(box.grid, box);
@@ -218,6 +220,51 @@ namespace ItemDrawer
 				Mod.Fail("accepts", e);
 				return false;
 			}
+		}
+
+		// Whether the drawer itself agrees to lie in this grid. The game asks the item first and the
+		// grid second. A mod that lets any container into any other (NestBox) changes only the
+		// grid's answer: the drawer then went whole into machines that can do nothing with it.
+		static bool Enters(Box box, GameInventory grid)
+		{
+			try
+			{
+				if (grid == null) return true;
+				if (Of(grid) != null) return false;
+				GameItem owner = grid.GetParentItem();
+				if (owner == null) return true;
+				// Such a mod knows a drawer in a cage by its tag, which the twin has as well.
+				if (owner.IsTag("CAGE_TAG")) return false;
+				Func<GameItem, GameInventory, bool> rule = grid.mayInventoryAddItemFunc;
+				if (rule == null) return true;
+				if (box.twin == null) box.twin = new Twin();
+				return rule.InvokeAllReduce(box.twin.Of(box.drawer), grid, InvokeFuncExtensions.BoolReduceOR);
+			}
+			// Another mod's rule that cannot deal with the twin: the grid's own answer decides.
+			catch (Exception) { return true; }
+		}
+
+		// Stands in for a drawer when a grid is asked about it: the same tags and types, but no
+		// contents, so a mod does not take it for a container it should let in. Never shown,
+		// placed or saved.
+		internal sealed class Twin : GameItem
+		{
+			public Twin() : base(ITEM) { }
+
+			public Twin Of(GameItem drawer)
+			{
+				state = drawer.state;
+				modifiedState = drawer.modifiedState;
+				itemTypes = drawer.itemTypes;
+				itemFeatures = drawer.itemFeatures;
+				shape = drawer.shape;
+				modifiedShape = drawer.modifiedShape;
+				parentInventory = drawer.parentInventory;
+				return this;
+			}
+
+			public override void Destroy() { }
+			public override void Validate() { }
 		}
 
 		// A new drawer with this item in it, not lying anywhere yet: the caller gives it its

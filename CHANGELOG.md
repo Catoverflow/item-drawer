@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.25
+
+- **Fix**: with 深空套包 | NestBox, a drawer dropped on an animal cage, or with that mod's "no limits" setting on any machine, went in whole and just lay there. A drawer now refuses such places itself and unloads into them as usual. Storage, backpacks and other containers take drawers as before.
+
 ## 0.9.24
 
 - Fish meat that differs only in the fish it came from (a bought eel fillet and one you cut) now shares a drawer, and each piece comes out with its own source. Meat of animals is still told apart: an animal that eats its own kind can fall ill.
