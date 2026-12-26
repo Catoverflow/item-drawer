@@ -84,7 +84,7 @@ DESCRIPTION = (
     "[h2]Compatibility[/h2]\n"
     "Works with a wide range of mods. For example, [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845689275]Immersive Item & UI[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen's QoL[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3835919632]Smart Counter[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852022040]Automated Hydroponic Machine[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3843448218]Instant Promo Refresh[/url], etc.\n"
     "\n"
-    "There is an [url=https://github.com/Catoverflow/item-drawer#for-mod-authors]API[/url] for other mods to read and update the drawers. A new compatibility API is still being worked out.\n"
+    "This mod is open source on [url=https://github.com/Catoverflow/item-drawer]Github: Catoverflow/Item-drawer[/url]. If you are a mod author and want your mod to work with Item Drawer, see the [url=https://github.com/Catoverflow/item-drawer#for-mod-authors]API documentation[/url] there. If you need changes in Item Drawer's own code, feel free to open a PR to discuss them.\n"
     "[h2]Known issues[/h2]\n"
     "- [b]Do not use with other stacking mods[/b], except those that say they are compatible (Keycard Stack (可叠钥匙卡), Automated Hydroponic Machine).\n"
     "- The drag-splitting keys easily conflict with other mods. If that happens, you can turn them off in settings. You can still double-click to open a drawer and use Alt/Shift on the items inside.\n"
@@ -97,6 +97,8 @@ DESCRIPTION = (
     "[h2]Changelog[/h2]\n"
     "[b]0.9[/b]\n"
     "- Support underground exchange and market requests, drawers are not cleaned up in trash can\n"
+    "- Drawers can be equipped and used, and items can be used on drawers\n"
+    "- Improved mod compatibility\n"
     "- Improved unload performance\n"
     "[b]0.8[/b]\n"
     "- Variety customers buy the entire drawer if you enable this in settings.\n"
@@ -107,8 +109,6 @@ DESCRIPTION = (
     "- Auto-adding now merges arriving drawers into matching drawers, improved merging performance.\n"
     "\n"
     "Special thanks to [url=https://steamcommunity.com/profiles/76561198397581517]@Pasicou[/url] for the suggestions on the drawers' look and other mod authors for their compatibility patches!\n"
-    "\n"
-    "Source code: [url=https://github.com/Catoverflow/item-drawer]GitHub[/url]\n"
     ""
 )
 # What Steam shows to people who use it in Simplified Chinese; sent together with the text above.
@@ -152,7 +152,7 @@ DESCRIPTION_ZH = (
     "[h2]兼容性[/h2]\n"
     "与大部分模组兼容，例如[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845689275]物品和UI动效[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829957165]Pen的便利性优化[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3835919632]一鍵上架 & 自動裝水 Smart Counter[/url]、[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3852022040]全自动水培机[/url]，[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3843448218]地下交易清单立刻刷新[/url]等等。\n"
     "\n"
-    "本模组有[url=https://github.com/Catoverflow/item-drawer#for-mod-authors]API接口[/url]供其他存取物品抽屉，新的兼容性API仍在构思中。\n"
+    "本模组开源于 [url=https://github.com/Catoverflow/item-drawer]Github: Catoverflow/Item-drawer[/url]。如果你是模组作者，希望和物品抽屉兼容，可以参考这里的API文档；如果需要修改物品抽屉的代码，欢迎开 PR 讨论。\n"
     "[h2]已知问题[/h2]\n"
     "- [b]不要和其他堆叠模组合用[/b]，除了明确说明兼容的模组（可叠钥匙卡/自动水培机）。\n"
     "- 抽屉拆分快捷键较容易和其他模组冲突。如果发生冲突，可以在设置里关掉这些快捷键。此时双击打开抽屉仍可使用 Alt / Shift 操作里面的物品。\n"
@@ -165,6 +165,8 @@ DESCRIPTION_ZH = (
     "[h2]更新日志[/h2]\n"
     "[b]0.9[/b]\n"
     "- 支持黑市交易和市场委托，垃圾桶里的抽屉不会被清扫\n"
+    "- 可以装备使用抽屉，可以对抽屉使用物品\n"
+    "- 改善模组兼容性\n"
     "- 改善抽屉解压卡顿\n"
     "[b]0.8[/b]\n"
     "- 设置里加入「种类多样」顾客可购买抽屉的选项\n"
@@ -174,8 +176,6 @@ DESCRIPTION_ZH = (
     "[b]0.7[/b]\n"
     "- 开启自动并入时，新放入的抽屉也会自动并入同种抽屉，优化了查找性能。\n"
     "特别感谢 [url=https://steamcommunity.com/profiles/76561198397581517]@Pasicou[/url] 在美化方面的建议，和其他模组作者的兼容支持！\n"
-    "\n"
-    "源码：[url=https://github.com/Catoverflow/item-drawer]GitHub[/url]\n"
     ""
 )
 # Sent as the item's whole tag list on every upload.
