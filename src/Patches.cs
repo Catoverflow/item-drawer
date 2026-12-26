@@ -96,7 +96,7 @@ namespace ItemDrawer
 			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
-			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.GetRequiredItems)), typeof(ExchangePatch), "Prefix");
+			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.FindPayment)), typeof(ExchangePatch), "Prefix");
 			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix", "Finalizer");
 			Soft("night trades", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(NightTradesPatch), "Prefix", "Finalizer");
 			Soft("trash kept", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), "IsKeptInTrash"), typeof(TrashKeptPatch), "Postfix");
@@ -1298,27 +1298,29 @@ namespace ItemDrawer
 		}
 	}
 
-	// ExchangeBarter.GetRequiredItems. A trade looks for one item per item asked. With a
-	// drawer handed over the search is done here, a stack standing for as many items as it
-	// has units: listed once per unit used, and the game's Destroy of each uses up one.
+	// ExchangeBarter.FindPayment: what a trade would take from the trashcan. The game's TryAccept asks
+	// it, and so does Instant Promo Refresh before it trades. The game looks for one object per item
+	// asked; here a drawer's stack is listed once per unit used, and the game's Destroy of each uses up
+	// one. When drawers and single items do not cover the trade, the game looks for itself, also for
+	// access stored on a hacked keycard.
 	internal static class ExchangePatch
 	{
-		static bool Prefix(ExchangeBarter __instance, ref List<GameItem> __result)
+		static bool Prefix(ExchangeBarter __instance, ref ExchangeBarter.Payment __result)
 		{
 			try
 			{
-				List<GameItem> found = Search(__instance, true);
+				List<GameItem> found = Search(__instance);
 				if (found == null) return true;
-				__result = found;
+				__result = new ExchangeBarter.Payment { items = found };
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("exchange", e); return true; }
 		}
 
-		// What a trade takes from the trashcan, or null when no drawer lies there (the game's own
-		// search then). A drawer's stack stands for as many items as it has units. A loose stack
-		// is one item to the game, which then uses up all of it: with stacks false it is left out.
-		public static List<GameItem> Search(ExchangeBarter barter, bool stacks)
+		// All that a trade takes from the trashcan, or null when no drawer lies there or something is
+		// missing. A drawer's stack stands for as many items as it has units. A loose stack is one
+		// item to the game, which then uses up all of it: it is left out.
+		public static List<GameItem> Search(ExchangeBarter barter)
 		{
 			List<GameItem> offered = Offered();
 			if (offered == null || barter.conditions == null) return null;
@@ -1331,7 +1333,7 @@ namespace ItemDrawer
 					// A drawer's own hoppers are not on offer.
 					if (HopperHelper.IsHopper(item) && Drawer.Holding(item) != null) continue;
 					bool inDrawer = Drawer.Inert(item);
-					if (!inDrawer && !stacks && item.unitCount > 1) continue;
+					if (!inDrawer && item.unitCount > 1) continue;
 					used.TryGetValue(item, out int taken);
 					if (taken >= (inDrawer ? item.unitCount : 1) || !condition.IsItemValid(item)) continue;
 					found.Add(item);
@@ -1339,7 +1341,7 @@ namespace ItemDrawer
 					break;
 				}
 			}
-			return found;
+			return found.Count != 0 && found.Count == barter.conditions.Count ? found : null;
 		}
 
 		// Everything in the trashcan, or null when no drawer lies there.
@@ -1349,11 +1351,6 @@ namespace ItemDrawer
 			if (!Drawer.enabled || store == null || store.trashcan == null) return null;
 			List<GameItem> offered = GraphUtils.FindAllChildrenType<GameItem>(store.trashcan);
 			return offered != null && offered.Exists(Drawer.IsDrawer) ? offered : null;
-		}
-
-		public static bool Complete(ExchangeBarter barter, List<GameItem> found)
-		{
-			return found.Count != 0 && found.Count == barter.conditions.Count;
 		}
 
 		// The game's Accept on what was found: each Destroy of a drawer's stack uses up one unit
@@ -1366,12 +1363,10 @@ namespace ItemDrawer
 		}
 	}
 
-	// ExchangeBarter.TryAccept, which makes every trade: the night's (ExchangeManager.HandleExchange,
-	// after which the trashcan is emptied) and one made at once (Accept, for Instant Promo Refresh).
-	// The game takes one object per item asked, so a drawer counted as one item: the night found
-	// nothing to trade and threw the drawer away. When drawers and single items cover the trade, it
-	// is made here. If not, the game looks for itself, also for access stored on a hacked keycard,
-	// and so does a mod with stacks of its own (可叠钥匙卡, which this has to come before).
+	// ExchangeBarter.TryAccept, which makes every trade, the night's (ExchangeManager.HandleExchange) and
+	// one made at once. ExchangePatch would do for the game's own code; this is for two more things:
+	// the price of one item (ValuePatch.one), and 可叠钥匙卡, which makes the trade by itself, without
+	// FindPayment, when a stack of cards lies in the trashcan. This has to come before it.
 	internal static class ExchangeAcceptPatch
 	{
 		[HarmonyPriority(Priority.First)]
@@ -1382,8 +1377,8 @@ namespace ItemDrawer
 			try
 			{
 				if (__instance.currentBarterCounter <= 0) return true;
-				List<GameItem> found = ExchangePatch.Search(__instance, false);
-				if (found == null || !ExchangePatch.Complete(__instance, found)) return true;
+				List<GameItem> found = ExchangePatch.Search(__instance);
+				if (found == null) return true;
 				ExchangePatch.Trade(__instance, found);
 				__result = true;
 				return false;

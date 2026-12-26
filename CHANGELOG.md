@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.23
+
+- **Fix**: Instant Promo Refresh 2.5 did not find enough items in a drawer when a trade asks for two or more of an item: it now asks the game in another way, which the mod did not know about.
+
 ## 0.9.22
 
 - **New**: the keys for taking one item (Alt) and half (Shift) out of a drawer can be changed in the settings. With **Game options**, the first choice, the key gets a line among the game's own key bindings and can be any key, also one the game uses. Click Apply there to keep it.
