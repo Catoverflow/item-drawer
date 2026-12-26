@@ -380,6 +380,18 @@ namespace ItemDrawer
 			return stored.parentInventory == null ? stored : null;
 		}
 
+		// All of the item into a drawer, or nothing: false (another kind, not enough room, locked)
+		// leaves both as they were. Into this drawer itself, not where its hopper sends on to.
+		public static bool Put(GameItem drawer, GameItem item)
+		{
+			Box box = enabled ? Of(drawer) : null;
+			if (box == null || Gone(drawer) || Gone(item) || item.unitCount < 1 || Holding(item) == box) return false;
+			// The game's own search: it asks Accepts, the stack limit, the locks and the item.
+			int count = item.unitCount;
+			SlotMarker spot = box.grid.TryFindOneValidInventorySlot(item);
+			return spot != null && spot.inventory == box.grid && spot.numTransfer >= count && spot.TryAcceptOnce(count) >= count;
+		}
+
 		public static void Size(Box box, int width, int height)
 		{
 			if (box.grid.inventoryShape.width == width && box.grid.inventoryShape.height == height) return;

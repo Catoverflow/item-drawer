@@ -33,6 +33,13 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("api withdraw", e); return (null, false); }
 		};
 
+		// deposit(drawer, item): what Drawer.Put does.
+		static readonly Func<GameItem, GameItem, bool> deposit = (drawer, item) =>
+		{
+			try { return Drawer.Put(drawer, item); }
+			catch (Exception e) { Mod.Fail("api deposit", e); return false; }
+		};
+
 		// take(drawer, amount): withdraw without the answer. Deprecated since 0.9.13.
 		static readonly Func<GameItem, int, GameItem> take = (drawer, amount) =>
 		{
@@ -70,6 +77,7 @@ namespace ItemDrawer
 			{
 				ModHelper.Expose(Mod.ID, "stored", stored);
 				ModHelper.Expose(Mod.ID, "withdraw", withdraw);
+				ModHelper.Expose(Mod.ID, "deposit", deposit);
 				ModHelper.Expose(Mod.ID, "take", take);
 			}
 			catch (Exception e) { Mod.log.Warning("Not available in this game version: what other mods may ask a drawer (" + e.GetBaseException().Message + ")."); }
@@ -81,6 +89,7 @@ namespace ItemDrawer
 			{
 				ModHelper.Expose(Mod.ID, "stored", null);
 				ModHelper.Expose(Mod.ID, "withdraw", null);
+				ModHelper.Expose(Mod.ID, "deposit", null);
 				ModHelper.Expose(Mod.ID, "take", null);
 			}
 			catch (Exception) { }

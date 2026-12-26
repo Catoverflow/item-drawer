@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.26
+
+- For mod authors: a new API key `deposit` puts an item into a drawer and tells whether it went in: all of it, or nothing changes.
+
 ## 0.9.25
 
 - **Fix**: with 深空套包 | NestBox, a drawer dropped on an animal cage, or with that mod's "no limits" setting on any machine, went in whole and just lay there. A drawer now refuses such places itself and unloads into them as usual. Storage, backpacks and other containers take drawers as before.

@@ -51,25 +51,27 @@ All three appearance options can be mixed and matched freely in Settings — for
 
 ## For mod authors
 
-A mod that looks for items (to stock a counter, to feed a machine) finds a drawer where it expected the item. A drawer is an item with the id `item_drawer`, and it answers two questions through the game's own channel between mods. No reference to this mod's DLL is needed, and the lookups give `null` when the mod is not running.
+A mod that looks for items (to stock a counter, to feed a machine) finds a drawer where it expected the item. A drawer is an item with the id `item_drawer`, and it answers three calls through the game's own channel between mods. No reference to this mod's DLL is needed, and the lookups give `null` when the mod is not running.
 
 ```csharp
 var stored   = ModHelper.Lookup<Func<GameItem, GameItem>>("item_drawer", "stored");
 var withdraw = ModHelper.Lookup<Func<GameItem, int, (GameItem item, bool stays)>>("item_drawer", "withdraw");
+var deposit  = ModHelper.Lookup<Func<GameItem, GameItem, bool>>("item_drawer", "deposit");
 
 GameItem inside = stored?.Invoke(item);       // what the drawer holds, or null
 if (inside != null && Wanted(inside))
 {
     int have = inside.unitCount;              // how many
     var (some, stays) = withdraw(item, 3);    // up to 3 of them, or null
-    if (some != null) GraphUtils.TryAcceptAll(target, some);
+    if (some != null && GraphUtils.TryAcceptAll(target, some) > 0) deposit(item, some);   // no room: back in
     if (!stays) item = null;                  // the drawer is gone in the next frame
 }
 ```
 
 - `stored(drawer)` gives the item the drawer holds; its `unitCount` is the amount. `null` for anything that is not a drawer and for an empty one. It is the real item: read it, do not move or change it.
-- `withdraw(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `GraphUtils.TryAcceptAll(drawer, item)` puts back what you cannot place. The item is `null` if nothing came out (not a drawer, empty, not the player's).
+- `withdraw(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `deposit` puts back what you cannot place. The item is `null` if nothing came out (not a drawer, empty, not the player's).
 - `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. Down to one item a drawer turns back into that item, and an empty one disappears, unless it is connected to a hopper. When `stays` is `false`, do not keep the drawer.
+- `deposit(drawer, item)` (since 0.9.26) puts all of `item` into the drawer and gives `true`, or changes nothing and gives `false`: not a drawer, another kind of item, not enough room for all of it, or locked. `item` may lie somewhere or nowhere yet. After `true` do not use `item` any more: it may have become part of the drawer's stack.
 - `take(drawer, amount)` is `withdraw` without `stays`. It is deprecated and will be removed in a later version; until then it writes a warning in the log once a session.
 
 A key and its signature do not change. A key that is replaced keeps working for some versions, with a warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
