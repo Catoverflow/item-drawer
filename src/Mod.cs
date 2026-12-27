@@ -6,12 +6,16 @@ using UnityEngine;
 // and that item's unitCount is the amount stored. Saved as ordinary items plus two tags on
 // the drawer (Kind.TAG, Bought.TOTAL).
 //
-// Mod: start and stop. Patches: every change to the game's methods. Drawer: the item, its
-// grid, the tidying. Identity: what can be stored, sameness, copying. Kind: what an empty
-// drawer remembers. Bought: purchase sums. Hoppers: built-in hoppers and links. Gestures:
-// drops, partial drags, Unload. Auto: settings and automatic placing. Api: what other mods
-// may ask. Showcase: the display case. Tip: the tooltip. Backdrop, Pile, Thrown, Look: how a
-// drawer is drawn.
+// Mod: start and stop. Patches: the list of every change to the game's methods; the changes
+// themselves are in Patches*.cs, by what they are for. Drawer: the item, its grid, the tidying.
+// Identity: what can be stored, sameness, copying. Units: what may differ within a stack.
+// Kind: what an empty drawer remembers. Bought: purchase sums. Hoppers: built-in hoppers and
+// links; Routes: what a linked hopper would send on. Gestures: drops, partial drags, Unload;
+// Unpack: emptying a drawer into a container; Still: redraws held back meanwhile;
+// TargetQueries: no question to the game asked twice in one call. Options: the settings; Keys:
+// the two drag keys. Auto: automatic placing; Loose: its blacklist. Handed: stacks another
+// mod's collection takes whole. Api: what other mods may ask. Showcase: the display case.
+// Tip: the tooltip. Backdrop, Pile, Thrown, Look: how a drawer is drawn.
 namespace ItemDrawer
 {
 	public class Mod : IMod

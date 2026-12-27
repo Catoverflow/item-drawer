@@ -258,15 +258,9 @@ namespace ItemDrawer
 			if (Pairs(source, target)) return Deed.Pair;
 			if (Receives(source, target)) return Deed.Receive;
 			// Last, as the game's drop uses an item only after trying to put it in; a target that
-			// takes the drawer itself gets the drawer.
-			// Only a drawer with an item can apply it. The observed cross-mod cycle was:
-			// A = machine.MayHaveValidInventorySlot(pack), B = pack.MayTarget(machine).
-			// Artisan's A postfix calls B when A was true, the target is its packaging
-			// machine, and the source is a registered sealed pack (with no upgrade override).
-			// If B is false, neither item is inert and Loose is false, our B postfix asks
-			// Which. When no earlier gesture matches, Takes calls A again for a target the
-			// player may insert into. Previously even an ordinary pack reached that call.
-			// Check for contents first; TargetQueries also bounds re-entry by real drawers.
+			// takes the drawer itself gets the drawer. Contents first: Takes asks the target, and
+			// another mod's answer there can ask MayTarget again (Artisan Workshop's packaging
+			// machine did so for every pack). TargetQueries ends what is left of such a circle.
 			if (Drawer.StoredIn(source) != null && !Takes(target, source) && Applies(source, target)) return Deed.Apply;
 			return Deed.None;
 		}
