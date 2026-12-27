@@ -19,6 +19,7 @@ namespace ItemDrawer
 		public const string ID = "item_drawer";
 
 		public static ModLog log;
+		public static string version = "";
 
 		static GameObject runner;
 		static readonly HashSet<string> failed = new HashSet<string>();
@@ -26,6 +27,7 @@ namespace ItemDrawer
 		public void Init(ModManifest manifest)
 		{
 			log = new ModLog(manifest);
+			version = manifest.ModVersion ?? "";
 			Options.Init();
 		}
 

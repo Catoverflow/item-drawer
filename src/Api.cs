@@ -1,12 +1,12 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 
 namespace ItemDrawer
 {
 	// What another mod may ask a drawer, through ModHelper.Lookup("item_drawer", key). Plain
 	// delegates over the game's types, so the asking mod needs no reference to this one. A key
 	// and its signature never change: anything new gets a key of its own, and a key that is
-	// replaced warns in the log for some versions before it goes.
+	// replaced warns in the log for some versions before it goes (take: 0.9.13 to 0.9.27).
 	internal static class Api
 	{
 		// stored(drawer): the item a drawer holds, whose unitCount is how many; null for
@@ -40,35 +40,20 @@ namespace ItemDrawer
 			catch (Exception e) { Mod.Fail("api deposit", e); return false; }
 		};
 
-		// take(drawer, amount): withdraw without the answer. Deprecated since 0.9.13.
-		static readonly Func<GameItem, int, GameItem> take = (drawer, amount) =>
-		{
-			Deprecated("take", "withdraw");
-			try { return Drawer.Take(drawer, amount); }
-			catch (Exception e) { Mod.Fail("api take", e); return null; }
-		};
+		// For Pa的全面性能优化包：模组兼容, by its contract "pa-optimizer-compat.v1". Its
+		// "tidy-idle-skip" keeps Drawer.Tidy from running in a frame with nothing to do, and reads
+		// this mod's private fields to tell. Tidy does nothing in such a frame by itself: declared
+		// here as merged, so the add-on leaves Tidy alone.
+		const string PA = "pa-optimizer-compat.v1";
 
-		// Once a session, with the line of the stack that called: the log says which mod it was.
-		static bool warned;
-
-		static void Deprecated(string key, string instead)
+		static Dictionary<string, object> Pa()
 		{
-			if (warned) return;
-			warned = true;
-			string caller = "";
-			try
+			return new Dictionary<string, object>
 			{
-				// Skips this method and the delegate; Mono may add a wrapper line for the call.
-				foreach (string line in new StackTrace(2, false).ToString().Split('\n'))
-				{
-					string at = line.Trim();
-					if (at.Length == 0 || at.StartsWith("at (wrapper", StringComparison.Ordinal)) continue;
-					caller = " (called " + at + ")";
-					break;
-				}
-			}
-			catch (Exception) { }
-			Mod.log.Warning("The API key \"" + key + "\" is deprecated and will be removed in a later version: use \"" + instead + "\"" + caller + ".");
+				{ "version", 1 },
+				{ "revision", Mod.version },
+				{ "mergedOptimizations", new string[] { "tidy-idle-skip" } },
+			};
 		}
 
 		public static void On()
@@ -78,7 +63,7 @@ namespace ItemDrawer
 				ModHelper.Expose(Mod.ID, "stored", stored);
 				ModHelper.Expose(Mod.ID, "withdraw", withdraw);
 				ModHelper.Expose(Mod.ID, "deposit", deposit);
-				ModHelper.Expose(Mod.ID, "take", take);
+				ModHelper.Expose(Mod.ID, PA, Pa());
 			}
 			catch (Exception e) { Mod.log.Warning("Not available in this game version: what other mods may ask a drawer (" + e.GetBaseException().Message + ")."); }
 		}
@@ -90,7 +75,7 @@ namespace ItemDrawer
 				ModHelper.Expose(Mod.ID, "stored", null);
 				ModHelper.Expose(Mod.ID, "withdraw", null);
 				ModHelper.Expose(Mod.ID, "deposit", null);
-				ModHelper.Expose(Mod.ID, "take", null);
+				ModHelper.Expose(Mod.ID, PA, null);
 			}
 			catch (Exception) { }
 		}

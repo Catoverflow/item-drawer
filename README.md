@@ -72,7 +72,6 @@ if (inside != null && Wanted(inside))
 - `withdraw(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `deposit` puts back what you cannot place. The item is `null` if nothing came out (not a drawer, empty, not the player's).
 - `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. Down to one item a drawer turns back into that item, and an empty one disappears, unless it is connected to a hopper. When `stays` is `false`, do not keep the drawer.
 - `deposit(drawer, item)` (since 0.9.26) puts all of `item` into the drawer and gives `true`, or changes nothing and gives `false`: not a drawer, another kind of item, not enough room for all of it, or locked. `item` may lie somewhere or nowhere yet. After `true` do not use `item` any more: it may have become part of the drawer's stack.
-- `take(drawer, amount)` is `withdraw` without `stays`. It is deprecated and will be removed in a later version; until then it writes a warning in the log once a session.
 
 A key and its signature do not change. A key that is replaced keeps working for some versions, with a warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
 
