@@ -21,6 +21,32 @@ public static class Check {
       Console.WriteLine("FAIL  " + (isCore ? "core " : "soft ") + key + " (" + what + "): " + error);
     }
     Console.WriteLine(ok + " ok, " + core + " core failed, " + soft + " soft failed");
+    if (a.Length > 2) Signatures(results, a[2], a.Length > 3 && a[3] == "--update");
     return core > 0 ? 2 : (soft > 0 ? 1 : 0);
+  }
+  // The patches take the game's arguments by position: a method that keeps its name and gets other
+  // parameters would be patched without complaint. Each target as it was when the patches were written
+  // is in the file; --update records what is there now.
+  static void Signatures(IEnumerable results, string file, bool update) {
+    var now = new System.Collections.Generic.List<string>();
+    foreach (object r in results) {
+      Type t = r.GetType();
+      MethodBase m = null;
+      try { m = ((Func<MethodBase>)t.GetField("target", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(r))(); } catch (Exception) { }
+      string line = (string)t.GetField("key").GetValue(r) + " = ";
+      if (m == null) line += "gone";
+      else {
+        line += m.DeclaringType.FullName + "." + m.Name + "(";
+        ParameterInfo[] ps = m.GetParameters();
+        for (int i = 0; i < ps.Length; i++) line += (i > 0 ? ", " : "") + ps[i].ParameterType;
+        line += ") : " + (m is MethodInfo ? ((MethodInfo)m).ReturnType.ToString() : "void") + (m.IsStatic ? " static" : "");
+      }
+      now.Add(line);
+    }
+    if (update) { File.WriteAllLines(file, now.ToArray()); Console.WriteLine("signatures: " + now.Count + " recorded"); return; }
+    var was = new System.Collections.Generic.HashSet<string>(File.Exists(file) ? File.ReadAllLines(file) : new string[0]);
+    int changed = 0;
+    foreach (string line in now) { if (was.Contains(line)) continue; changed++; Console.WriteLine("CHANGED  signature " + line); }
+    Console.WriteLine("signatures: " + (now.Count - changed) + " as recorded, " + changed + " changed");
   }
 }

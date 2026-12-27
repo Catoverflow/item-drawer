@@ -1,0 +1,26 @@
+# Game methods whose logic the mod follows in its own code, and where. See tools/Mirror.cs.
+# game method | state when last read (two: 1.0.2.2, then 1.0.1.5 where it differs) | the mod's side
+ExchangeBarter::FindPayment | dc41d337cde94c56, c495c57507a01e21 | ExchangePatch.Search: which items pay for a trade
+ExchangeBarter::TryAccept | 8b872b982a9a78b5 | ExchangeAcceptPatch.Prefix: when a trade is made, and that it asks FindPayment
+ExchangeManager::HandleExchange | ee83d5cbbfb0b9e7, 007b1ec57d9a06a5 | NightTradesPatch: the night's trades, then the trashcan is emptied
+PlayerStore::ClearTrash | 1e8537a6d71f645a | TrashKeptPatch, TrashClearedPatch: what stays in the trashcan
+PlayerStore::PerformOnSoldCheck | 58704855c2b9b245 | SoldPatch: which of the sold item's contents are checked
+PlayerStore::GetAllRepoEligibleItems | ad5476bfac21f5b1 | RepoListPatch: what can be repossessed
+PlayerStore::Repo | 8406bc56c43f6282 | RepoPatch: the price of one item, taken one by one
+ShowcaseHelper::IsShowCaseContainSeriousContraband | 7281d20bf48fac0c | ContrabandPatch: the same test for a stored item
+ShowcaseHelper::IsShowCaseContainSeriousStolen | 4fd58c1c5871fcac | StolenPatch: the same roll for each unit
+ContrabandHelper::RecursiveInspect | fa7fc3483f821bec | InspectedPatch: a found item is the last entry of the list
+StoreClientListCartel::CreateCartelHandlerWeekly | f5768ba9a9cacaff | HandoverPatch.Target: the choice that reads the counters
+StoreRequest::CanFillRequest | 9159354be6bf293c | RequestPatch, OwnedPatch: one entry of the owned list per item
+StoreRequest::FillRequest | 288fd98ca7d4ab5e | RequestPatch, RequestAheadPatch: one entry destroyed per item
+StoreClient::IsItemInVarietyList | b659eb70c1ac1a06 | VarietyPatch, Variety: what counts as the same item
+StoreClient::TrackItemVariety | 699fd142e6a35896 | VarietySoldPatch
+ItemMouseDragHandler::EndDrag | 07c6c29a261bc2b6 | Gestures.Apply, Receive and Choose, DropPatch: what a drop tries, in which order
+ItemSelectHandler::OnEventUpdate | 923d74d5119d7ad7 | Gestures.Apply, InHandPatch: a click with an item equipped
+ItemMultiSelectHandler::EndGroupDrag | 8e2ad1b2c4d778f0 | GroupDropPatch.Prefix: how the target of a group drag is found
+GameItem::MaySelectSlotItem | 54a71c4de837a430 | Gestures.Usable: when an item may be equipped
+GameItem::GetSplitItem | 942908f1593d57cf | SplitPatch, Identity.Copy: what a split-off item carries
+SlotMarker::StackItemUnchecked | 83649b683f2ab00f | SpentPatch: what is left of an item stacked away
+GameGridInventory::TryFindOneValidInventorySlot | b9e61ba8b34909e0 | Unpack.Along: the order in which cells are tried
+HopperHelper::RunUnguarded | 1a02b82398200d2a | Hoppers.Send, Hoppers.Flush: what a hopper does before and at a delivery
+HopperHelper::TryRouteOverflow | b325601a3bfaf5e4 | Hoppers.Send
