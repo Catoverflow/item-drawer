@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.27
+
+- A drawer of stolen goods or contraband counts as such for customers who refuse contraband and for mods that ask the game (highlighting, sorting). Inspections and evidence count its items as before.
+- The Repackager lowers the heat of stolen goods in a drawer next to it.
+
 ## 0.9.26
 
 - For mod authors: a new API key `deposit` puts an item into a drawer and tells whether it went in: all of it, or nothing changes.

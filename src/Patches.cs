@@ -82,6 +82,9 @@ namespace ItemDrawer
 			Soft("will accept", "what a customer says about a drawer set on the counter", () => AccessTools.PropertyGetter(typeof(StoreClient), nameof(StoreClient.willAcceptItem)), typeof(WillAcceptPatch), "Postfix");
 			Soft("contraband", "contraband in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousContraband)), typeof(ContrabandPatch), "Postfix");
 			Soft("stolen", "stolen goods in a displayed drawer", () => AccessTools.Method(typeof(ShowcaseHelper), nameof(ShowcaseHelper.IsShowCaseContainSeriousStolen)), typeof(StolenPatch), "Postfix");
+			Soft("is stolen", "a drawer of stolen goods counting as stolen", () => AccessTools.Method(typeof(StolenHelper), nameof(StolenHelper.IsStolenItem)), typeof(IsStolenPatch), "Postfix");
+			Soft("is contraband", "a drawer of contraband counting as contraband", () => AccessTools.Method(typeof(ContrabandHelper), nameof(ContrabandHelper.IsContraband)), typeof(IsContrabandPatch), "Postfix");
+			Soft("repackage", "the Repackager working on what is in a drawer", () => AccessTools.Method(typeof(RepackagerHelper), nameof(RepackagerHelper.GetTargets)), typeof(RepackagePatch), "Postfix");
 			Soft("pin", "keeping pins off a stack", () => AccessTools.Method(typeof(ItemPinHelper), nameof(ItemPinHelper.MayPin)), typeof(NoPinPatch), "Postfix");
 			Soft("barter", "a drawer's barter value", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), typeof(BarterValuePatch), "Postfix");
 			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
@@ -1284,6 +1287,58 @@ namespace ItemDrawer
 				}
 			}
 			catch (Exception e) { Mod.Fail("stolen", e); }
+		}
+	}
+
+	// StolenHelper.IsStolenItem(item): a drawer answers as what it holds. It never carries the tag
+	// itself: inspections, evidence and the nightly loss of heat read tags on a container and on its
+	// contents alike, so the goods would count twice and a found drawer be destroyed with all in it.
+	// An answer another mod gave in place of the game's stands.
+	internal static class IsStolenPatch
+	{
+		static void Postfix(GameItem __0, bool __runOriginal, ref bool __result)
+		{
+			try
+			{
+				if (__result || !__runOriginal || !Drawer.IsDrawer(__0)) return;
+				GameItem stored = Drawer.StoredIn(__0);
+				__result = stored != null && StolenHelper.IsStolenItem(stored);
+			}
+			catch (Exception e) { Mod.Fail("is stolen", e); }
+		}
+	}
+
+	// ContrabandHelper.IsContraband(item): the same.
+	internal static class IsContrabandPatch
+	{
+		static void Postfix(GameItem __0, bool __runOriginal, ref bool __result)
+		{
+			try
+			{
+				if (__result || !__runOriginal || !Drawer.IsDrawer(__0)) return;
+				GameItem stored = Drawer.StoredIn(__0);
+				__result = stored != null && ContrabandHelper.IsContraband(stored);
+			}
+			catch (Exception e) { Mod.Fail("is contraband", e); }
+		}
+	}
+
+	// RepackagerHelper.GetTargets(tool): the stolen items beside the tool and the sides they touch
+	// it with. A drawer is listed as its stack, with the drawer's sides: the heat is the stack's.
+	internal static class RepackagePatch
+	{
+		static void Postfix(List<(GameItem item, int touchingSides)> __result)
+		{
+			try
+			{
+				if (__result == null) return;
+				for (int at = 0; at < __result.Count; at++)
+				{
+					GameItem stored = Drawer.StoredIn(__result[at].item);
+					if (stored != null) __result[at] = (stored, __result[at].touchingSides);
+				}
+			}
+			catch (Exception e) { Mod.Fail("repackage", e); }
 		}
 	}
 
