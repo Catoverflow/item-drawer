@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 
 namespace ItemDrawer
@@ -22,11 +23,18 @@ namespace ItemDrawer
 			internal Type patch;                // the class below that holds the change
 			internal string[] parts;            // which of Prefix, Postfix and Finalizer it has for this method
 			internal Func<bool> when;           // a setting it is for: on only while this holds (Sync); null: always on
+			internal bool guard;                // only keeps a stack whole: stays on while drawers are frozen
+			internal string copy;               // not a change: this method of the class becomes the game's own code for the target
 		}
+
+		// Keys that are asked about elsewhere (Has).
+		public const string PICTURE = "picture", DROP = "drop", DELIVERY = "request delivery", GAME_TRADE = "exchange game";
 
 		static readonly List<Entry> entries = new List<Entry>();
 		static readonly HashSet<string> applied = new HashSet<string>();
+		static readonly HashSet<string> copied = new HashSet<string>();
 		static Harmony harmony;
+		static bool frozen;
 
 		static void Core(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
 		{
@@ -36,6 +44,17 @@ namespace ItemDrawer
 		static void Soft(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
 		{
 			entries.Add(new Entry { core = false, key = key, what = what, target = target, patch = patch, parts = parts });
+		}
+
+		// The game's own code for a method, without anyone's patches, put into the named method of the class.
+		static void Copy(string key, string what, Func<MethodBase> target, Type patch, string into)
+		{
+			entries.Add(new Entry { key = key, what = what, target = target, patch = patch, parts = new string[0], copy = into });
+		}
+
+		static void Guards(params string[] keys)
+		{
+			foreach (Entry entry in entries) entry.guard = Array.IndexOf(keys, entry.key) >= 0;
 		}
 
 		// The entry before this is only for a setting. A patch that is there and does nothing still counts for
@@ -89,18 +108,19 @@ namespace ItemDrawer
 			Soft("barter", "a drawer's barter value", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), typeof(BarterValuePatch), "Postfix");
 			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
 			Soft("unlink", "noticing removed hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), typeof(LinkPatch), "Prefix", "Postfix");
-			Soft("drop", "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
+			Soft(DROP, "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
 			Soft("group drop", "unpacking several drawers in one drag", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "EndGroupDrag"), typeof(GroupDropPatch), "Prefix", "Postfix");
 			Soft("group hover", "the colour of a grid under several drawers", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "UpdateDropTarget"), typeof(GroupHoverPatch), "Prefix", "Postfix");
 			Soft("pick", "Alt and Shift on a drawer", () => AccessTools.Method(typeof(ItemMouseDragHandler), "StartDrag"), typeof(PickPatch), "Postfix");
 			Soft("counts", "the counts while part of a drawer is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.UpdateFakeReal)), typeof(PartialCountPatch), "Postfix");
 			Soft("tooltip", "the stored item's tooltip", () => AccessTools.Method(typeof(GameItemElement), "GetTooltipBasic"), typeof(TooltipPatch), "Prefix", "Finalizer");
-			Soft("picture", "pictures that other mods give the stored item", () => AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"), typeof(PicturePatch), "Postfix");
+			Soft(PICTURE, "pictures that other mods give the stored item", () => AccessTools.Method(typeof(GameItemElement), "ResolveItemSprite"), typeof(PicturePatch), "Postfix");
 			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.FindPayment)), typeof(ExchangePatch), "Prefix");
 			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix", "Finalizer");
+			Copy(GAME_TRADE, "a trade with a drawer made ahead of another mod's", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Game");
 			Soft("night trades", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(ExchangeManager), nameof(ExchangeManager.HandleExchange)), typeof(NightTradesPatch), "Prefix", "Finalizer");
 			Soft("trash kept", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), "IsKeptInTrash"), typeof(TrashKeptPatch), "Postfix");
 			Soft("trash cleared", "keeping what a night's trade leaves in a drawer", () => AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.ClearTrash)), typeof(TrashClearedPatch), "Finalizer");
@@ -111,7 +131,7 @@ namespace ItemDrawer
 			Soft("handover", "the cartel counting what is in a drawer on the counter", () => HandoverPatch.Target(), typeof(HandoverPatch), "Prefix", "Finalizer");
 			Soft("counters", "the cartel counting what is in a drawer on the counter", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetCountersItems)), typeof(CountersPatch), "Postfix");
 			Soft("request", "a marketplace request counting what is in a drawer", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.CanFillRequest)), typeof(RequestPatch), "Prefix", "Postfix", "Finalizer");
-			Soft("request delivery", "a marketplace request taking what is in a drawer", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestPatch), "Prefix", "Postfix", "Finalizer");
+			Soft(DELIVERY, "a marketplace request taking what is in a drawer", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestPatch), "Prefix", "Postfix", "Finalizer");
 			Soft("request ahead", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadPatch), "Prefix");
 			Soft("request ahead end", "a marketplace request filled together with another mod", () => AccessTools.Method(typeof(StoreRequest), nameof(StoreRequest.FillRequest)), typeof(RequestAheadEndPatch), "Prefix");
 			Soft("owned", "a marketplace request counting what is in a drawer", () => AccessTools.Method(typeof(EmporiumEntry), nameof(EmporiumEntry.GetAllOwnedItems), new Type[] { typeof(bool), typeof(bool) }), typeof(OwnedPatch), "Postfix");
@@ -124,6 +144,8 @@ namespace ItemDrawer
 			Soft("settings choices", "translated settings", () => AccessTools.Method(typeof(CustomUIBuilder), nameof(CustomUIBuilder.AddDropdown)), typeof(SettingsChoicesPatch), "Prefix");
 			Soft("shared key", "the drawer's keys being other options' keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
 			When(() => Keys.InGame);
+
+			Guards("destroy", "activate", "toggle", "configure", "select", "click", "open", "unload", "menu", "pin");
 		}
 
 		// Whether the patch with this key is in place.
@@ -157,27 +179,41 @@ namespace ItemDrawer
 			{
 				MethodBase target = entry.target();
 				if (target == null) throw new MissingMethodException("the game's method is gone or has other parameters");
-				with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
+				if (entry.copy == null) with.Patch(target, Part(entry, "Prefix"), Part(entry, "Postfix"), null, Part(entry, "Finalizer"));
+				// Once: a copy stays when the mod is switched off and on again.
+				else if (!copied.Contains(entry.key))
+				{
+					with.CreateReversePatcher(target, new HarmonyMethod(entry.patch, entry.copy)).Patch();
+					copied.Add(entry.key);
+				}
 				applied.Add(entry.key);
 			}
 			catch (Exception e) { entry.error = e.GetBaseException().Message; }
 		}
 
+		static void Take(Entry entry)
+		{
+			try
+			{
+				foreach (string part in entry.parts) harmony.Unpatch(entry.target(), Part(entry, part).method);
+			}
+			catch (Exception e) { Mod.log.Error("unpatch " + entry.key + ": " + e.GetBaseException().Message); }
+			applied.Remove(entry.key);
+		}
+
 		// Puts on and takes off the patches that are for a setting: at the start and when one is changed.
 		public static void Sync()
 		{
-			if (harmony == null) return;
+			if (harmony == null || frozen) return;
 			foreach (Entry entry in entries)
 			{
 				if (entry.when == null || entry.when() == applied.Contains(entry.key)) continue;
-				if (!applied.Contains(entry.key))
+				if (applied.Contains(entry.key)) Take(entry);
+				else
 				{
 					Put(entry, harmony);
 					if (entry.error != null) Missing(entry);
-					continue;
 				}
-				foreach (string part in entry.parts) harmony.Unpatch(entry.target(), Part(entry, part).method);
-				applied.Remove(entry.key);
 			}
 		}
 
@@ -189,9 +225,9 @@ namespace ItemDrawer
 		// True if stacking is safe: every core patch is in place.
 		public static bool On()
 		{
-			if (harmony != null) return true;
+			if (harmony != null) return !frozen;
 			harmony = new Harmony(ID);
-			bool safe = true;
+			frozen = false;
 			applied.Clear();
 			foreach (Entry entry in entries)
 			{
@@ -200,18 +236,23 @@ namespace ItemDrawer
 				if (entry.error == null) continue;
 				if (entry.core)
 				{
-					safe = false;
+					frozen = true;
 					Mod.log.Error("This game version does not fit the mod: " + entry.what + " [" + entry.key + "] (" + entry.error + ").");
 				}
 				else Missing(entry);
 			}
-			Sync();
-			if (!safe)
+			if (!frozen)
 			{
-				Mod.log.Error("Drawers are frozen: they keep what they hold and take or give nothing. Update the mod.");
-				Off();
+				Sync();
+				return true;
 			}
-			return safe;
+			Mod.log.Error("Drawers are frozen: they keep what they hold and take or give nothing. Update the mod.");
+			// The guards stay: without them, what destroys or opens the stored item does so to the whole stack.
+			foreach (Entry entry in entries)
+			{
+				if (!entry.guard && applied.Contains(entry.key)) Take(entry);
+			}
+			return false;
 		}
 
 		public static void Off()
@@ -219,6 +260,7 @@ namespace ItemDrawer
 			try { if (harmony != null) harmony.UnpatchAll(ID); }
 			catch (Exception e) { Mod.log.Error("unpatch: " + e); }
 			harmony = null;
+			frozen = false;
 			applied.Clear();
 		}
 	}
@@ -1179,7 +1221,7 @@ namespace ItemDrawer
 		// Never a count without the delivery: the game uses up the items even when they fall short.
 		internal static void Begin(StoreRequest request)
 		{
-			current = Drawer.enabled && Patches.Has("request delivery") ? request : null;
+			current = Drawer.enabled && Patches.Has(Patches.DELIVERY) ? request : null;
 		}
 
 		[HarmonyPriority(Priority.Last)]
@@ -1410,38 +1452,35 @@ namespace ItemDrawer
 			List<GameItem> offered = GraphUtils.FindAllChildrenType<GameItem>(store.trashcan);
 			return offered != null && offered.Exists(Drawer.IsDrawer) ? offered : null;
 		}
-
-		// The game's Accept on what was found: each Destroy of a drawer's stack uses up one unit
-		// (DestroyPatch).
-		public static void Trade(ExchangeBarter barter, List<GameItem> found)
-		{
-			barter.currentBarterCounter--;
-			barter.onAccept?.Invoke(found);
-			for (int i = found.Count - 1; i >= 0; i--) found[i].Destroy();
-		}
 	}
 
 	// ExchangeBarter.TryAccept, which makes every trade, the night's (ExchangeManager.HandleExchange) and
 	// one made at once. ExchangePatch would do for the game's own code; this is for two more things:
 	// the price of one item (ValuePatch.one), and 可叠钥匙卡, which makes the trade by itself, without
-	// FindPayment, when a stack of cards lies in the trashcan. This has to come before it.
+	// FindPayment and counting a drawer as one item, when a stack of cards lies in the trashcan. A
+	// trade that drawers can pay is made here, before it, by the game's own code (Game).
 	internal static class ExchangeAcceptPatch
 	{
 		[HarmonyPriority(Priority.First)]
-		static bool Prefix(ExchangeBarter __instance, ref bool __result)
+		static bool Prefix(ExchangeBarter __instance, bool __0, ref bool __result)
 		{
 			// The poison trade pays by the price of what it gets, whoever makes the trade.
 			ValuePatch.one = Drawer.enabled;
 			try
 			{
-				if (__instance.currentBarterCounter <= 0) return true;
-				List<GameItem> found = ExchangePatch.Search(__instance);
-				if (found == null) return true;
-				ExchangePatch.Trade(__instance, found);
-				__result = true;
-				return false;
+				if (!Patches.Has(Patches.GAME_TRADE) || __instance.currentBarterCounter <= 0 || ExchangePatch.Search(__instance) == null) return true;
 			}
 			catch (Exception e) { Mod.Fail("exchange accept", e); return true; }
+			__result = Game(__instance, __0);
+			return false;
+		}
+
+		// Becomes the game's TryAccept as it is without patches (Patches.Copy): it asks FindPayment,
+		// where ExchangePatch answers, and each Destroy of a drawer's stack uses up one unit (DestroyPatch).
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		static bool Game(ExchangeBarter barter, bool allowCommandWildcard)
+		{
+			throw new NotImplementedException();
 		}
 
 		static void Finalizer()

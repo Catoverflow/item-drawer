@@ -390,7 +390,7 @@ namespace ItemDrawer
 		{
 			partialOf = null;
 			partialCount = 0;
-			if (!Drawer.enabled || !Patches.Has("drop") || !Options.Direct || !Drawer.IsDrawer(dragged)) return;
+			if (!Drawer.enabled || !Patches.Has(Patches.DROP) || !Options.Direct || !Drawer.IsDrawer(dragged)) return;
 			// Half wins over one, as in the game.
 			bool half = Keys.HalfHeld, one = !half && Keys.OneHeld;
 			if (!one && !half) return;

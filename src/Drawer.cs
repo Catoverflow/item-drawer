@@ -447,7 +447,7 @@ namespace ItemDrawer
 			}
 			// The picture is asked of the item held when the game resolves the drawer's sprite
 			// (PicturePatch): resolved again if that was before the item was there, or for another.
-			if (Patches.Has("picture") && (box.pictureOf != Shown(box) || Thrown.Stale(box)))
+			if (Patches.Has(Patches.PICTURE) && (box.pictureOf != Shown(box) || Thrown.Stale(box)))
 			{
 				Repaint(drawer);
 				redraw = true;
@@ -471,7 +471,7 @@ namespace ItemDrawer
 				try
 				{
 					// The picture itself depends on the settings too (see Thrown): resolved again.
-					if (Patches.Has("picture") && Thrown.Stale(box)) Repaint(box.drawer);
+					if (Patches.Has(Patches.PICTURE) && Thrown.Stale(box)) Repaint(box.drawer);
 					box.drawer.Validate();
 				}
 				catch (Exception e) { Mod.Fail("redraw", e); }
