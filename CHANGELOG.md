@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- With Wild's Network Expanded, the cartel handler who collects dream dust from a drawer on the counter is recognised by his id. He was recognised by his name, which no longer matched once the game's language was changed while he was on his way.
+- Selling a drawer: every item in it now goes through all of the game's checks for a sold item, and through what other mods add to them. Until now three of the five were made per item; the other two concern bottles of water and ammo boxes, which a drawer does not hold.
+- A black market trade paid from a drawer while a stack of keycards lies in the trashcan (可叠钥匙卡) is now made by the game's own code, so charges on hacked keycards and anything a later game version adds are handled as in any other trade.
+- If a game update makes drawers freeze, the stored stack stays protected: a click, Open, Unload or a pin still does not reach it, and what destroys it uses up one item. Until now a frozen drawer lost these too.
+- With Pa的全面性能优化包：模组兼容: the mod now declares to it that its per-frame work already does nothing when idle, so the add-on no longer needs to read the mod's internals for that.
+- Another mod's fault in a rule the drawer asks (a grid's stacking rule, a picture overlay) is written to the log once instead of being swallowed.
+- For mod authors: the API key `take`, deprecated since 0.9.13, is removed. Use `withdraw`.
+- For maintenance: `./check.sh` now also says when a patched game method has other parameters, when a game method whose logic the mod follows has changed (`tools/mirrors.txt`), and whether Pa's add-on still recognises the methods it compares. Source files split by concern; no change in behaviour from that.
+
 ## 0.9.27
 
 - A drawer of stolen goods or contraband counts as such for customers who refuse contraband and for mods that ask the game (highlighting, sorting). Inspections and evidence count its items as before.

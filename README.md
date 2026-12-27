@@ -98,6 +98,8 @@ Needs Mono's `csc` (not `mcs`, which stops at C# 7.2) and the game installed.
 
 The source is one file per concern; `src/Mod.cs` starts with a map of them.
 
+After a game update `./check.sh` says what no longer fits: a patch that cannot be put on (`FAIL`), a patched method with other parameters, or a game method whose logic the mod follows in its own code (`tools/mirrors.txt`) with other code (`CHANGED`). Read those against the mod, then `./check.sh --update` records the new state.
+
 ## License
 
 MIT

@@ -10,6 +10,8 @@ namespace ItemDrawer
 	// applies those all at once and drops the whole mod if one no longer fits, and saved
 	// drawers would then lose their contents. Here a "soft" patch that does not fit costs one
 	// convenience and a "core" one freezes the drawers. Arguments are taken by position.
+	// Pa's compat add-on compares the code of ten patch methods with what it knows (tools/Pa.cs
+	// names them): changing one switches its fast path for drawers off until it is updated.
 	internal static class Patches
 	{
 		const string ID = "item_drawer.patches";

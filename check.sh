@@ -32,6 +32,14 @@ MONO_PATH="$lib" mono "$here/dist/tools/Check.exe" "$lib" "$here/dist/ItemDrawer
 # Game methods the mod's own code follows (tools/mirrors.txt): which have changed since they were read.
 mcs -nologo -out:"$here/dist/tools/Mirror.exe" -r:"$managed/0Harmony.dll" "$here/tools/Mirror.cs"
 MONO_PATH="$lib" mono "$here/dist/tools/Mirror.exe" "$lib" "$here/tools/mirrors.txt" $mode 2>/dev/null | grep -E "^(FAIL|CHANGED|mirrors:)" || echo "The mirror check did not run."
+# Pa's compat add-on, when it is installed: does it still know the methods it compares (tools/Pa.cs).
+workshop="$game/../../workshop/content/4348910"
+if [ -f "$workshop/3853670764/TraversalOptimizerCompat.dll" ]; then
+	mcs -nologo -out:"$here/dist/tools/Pa.exe" "$here/tools/Pa.cs"
+	MONO_PATH="$lib" mono "$here/dist/tools/Pa.exe" "$here/dist/ItemDrawer/ItemDrawer.dll" "$workshop/3853670764/TraversalOptimizerCompat.dll" "$lib" "$workshop/3849535066" 2>/dev/null | grep -E "^(DRIFT|near|pa:)" || echo "The Pa check did not run."
+else
+	echo "pa: the add-on is not installed, not checked"
+fi
 # The pile's arithmetic (see tools/Lay.cs).
 mcs -nologo -out:"$here/dist/tools/Lay.exe" -r:"$managed/UnityEngine.CoreModule.dll" -r:"$managed/netstandard.dll" "$here/tools/Lay.cs"
 MONO_PATH="$lib" mono "$here/dist/tools/Lay.exe" "$lib" "$here/dist/ItemDrawer/ItemDrawer.dll" 2>/dev/null | grep -E "^(FAIL|pile:)" || echo "The pile check did not run."
