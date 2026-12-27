@@ -1010,28 +1010,28 @@ namespace ItemDrawer
 	}
 
 	// PlayerStore.PerformOnSoldCheck(item, client). The game checks each sold item once
-	// (trafficking, fencing, free doses, dangerous goods); the same checks are made again here
-	// for every further unit of a drawer's stack.
+	// (trafficking, fencing, free doses, dangerous goods): for every further unit of a drawer's
+	// stack it is asked to check the stored item again, with whatever other mods added to it.
 	internal static class SoldPatch
 	{
+		static bool again;
+
 		static void Postfix(PlayerStore __instance, GameItem __0, StoreClient __1)
 		{
+			if (again) return;
 			try
 			{
 				if (__0 == null || !Drawer.enabled) return;
+				again = true;
 				// The stacks of every drawer in what was sold, the sold drawer's own among them.
 				foreach (GameItem stored in __0.FindAllChildItems())
 				{
-					if (!Drawer.Inert(stored) || stored.IsTag("ITEM_BEHIND_LOCK_TAG")) continue;
-					for (int further = stored.unitCount - 1; further > 0; further--)
-					{
-						StoreReputation.CheckSoldNaloxgone(stored);
-						__instance.secData.CheckSoldContraband(stored, __1);
-						__instance.secData.CheckSoldEndangermentItem(stored, __1);
-					}
+					if (!Drawer.Inert(stored) || stored.IsTag(LockHelper.ITEM_BEHIND_LOCK_TAG)) continue;
+					for (int further = stored.unitCount - 1; further > 0; further--) __instance.PerformOnSoldCheck(stored, __1);
 				}
 			}
 			catch (Exception e) { Mod.Fail("sold", e); }
+			finally { again = false; }
 		}
 	}
 
