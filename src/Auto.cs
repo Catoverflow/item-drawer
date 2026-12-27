@@ -17,6 +17,9 @@ namespace ItemDrawer
 		// Set while a drawer is being emptied by the player: what comes out stays out.
 		public static bool releasing;
 
+		// Set while the game takes an item out of a pack (TakeOutPatch): see Takes.
+		public static bool placing;
+
 		// What has just come out of a drawer is left alone until the next frame.
 		public static void Released(GameItem item)
 		{
@@ -187,6 +190,17 @@ namespace ItemDrawer
 		// few; this bounds the odd case.
 		const int PER_ITEM = 24;
 
+		// A machine whose products are looked for where they lie: the chem finisher (Pen's batch
+		// pressing counts the items in its output and refunds a press that added none) and the
+		// auto butcher (MachineAutoButcher.PlaceAll: a cut that lies nowhere means a full tray).
+		static bool Judged(GameInventory grid)
+		{
+			GameItem owner = grid != null ? grid.GetParentItem() : null;
+			return owner != null && (owner.identifier == FINISHER || owner.IsTag(MachineAutoButcher.AUTO_BUTCHER_TAG));
+		}
+
+		const string FINISHER = "chem_finisher";
+
 		// Join at delivery: the game's slot search asks the items in a grid whether the delivery
 		// may pass through into them, and a drawer says yes to its own kind.
 		public static bool Takes(Box box, GameItem incoming)
@@ -194,11 +208,11 @@ namespace ItemDrawer
 			try
 			{
 				if (!active || releasing || incoming == null || !Drawer.enabled || Drawer.Holding(incoming) == box || ItemPinHelper.IsPinned(incoming)) return false;
-				// TEMPORARY (2026-12-08), to be removed once callers judge a placement by the units
-				// placed: an item just made by code (no parent yet) lands loose and joins next frame.
-				// Taken in here it has no parent, and MaterialCompactorHelper.TakeOneOut and Pen's chem
-				// batch then count it as not placed and duplicate it. Harvests check the result.
-				if (incoming.parentInventory == null && !PlantHarvest.isHarvesting) return false;
+				// TEMPORARY (2026-12-08; since 2026-12-27 only where it is known to matter), until
+				// these judge a placement by the units placed: an item just made by code (no parent
+				// yet) lands loose and joins next frame. Taken in here it lies nowhere, its maker
+				// counts it as not placed, and the player has it for nothing.
+				if (incoming.parentInventory == null && (placing || !Patches.Has(Patches.TAKE_OUT) || Judged(box.drawer.parentInventory))) return false;
 				return Drawer.Fits(box, incoming);
 			}
 			catch (Exception e)

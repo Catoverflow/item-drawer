@@ -22,6 +22,7 @@ can target = GameItem.CanTarget(GameItem) : System.Boolean
 target = GameItem.Target(GameItem) : System.Void
 accept all = GraphUtils.TryAcceptAll(GraphNodeStorage, GameItem, System.Int32) : System.Int32 static
 arrive = GameGridInventory.UncheckedAccept(GameItem) : System.Boolean
+take out = MaterialCompactorHelper.TakeOneOut(GameItem) : System.Void static
 buying = StoreClient.IsClientBuyingThisItem(GameItem, System.Boolean) : System.Boolean
 refusing = StoreClient.IsClientRefusingItem(GameItem, System.Boolean) : System.Boolean
 will accept = StoreClient.get_willAcceptItem() : System.Func`2[GameItem,System.Boolean]

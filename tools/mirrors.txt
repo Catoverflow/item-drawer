@@ -24,3 +24,5 @@ SlotMarker::StackItemUnchecked | 83649b683f2ab00f | SpentPatch: what is left of 
 GameGridInventory::TryFindOneValidInventorySlot | b9e61ba8b34909e0 | Unpack.Along: the order in which cells are tried
 HopperHelper::RunUnguarded | 1a02b82398200d2a | Hoppers.Send, Hoppers.Flush: what a hopper does before and at a delivery
 HopperHelper::TryRouteOverflow | b325601a3bfaf5e4 | Hoppers.Send
+MaterialCompactorHelper::TakeOneOut | dc49ba3aa21a4720 | Auto.Takes, TakeOutPatch: still judges by where the new item lies; once it does not, the patch can go
+MachineAutoButcher::PlaceAll | e1edafe964d4fc0d | Auto.Judged: still judges by where a cut lies; once it does not, the butcher can leave the rule

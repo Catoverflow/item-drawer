@@ -18,6 +18,23 @@ namespace ItemDrawer
 		}
 	}
 
+	// MaterialCompactorHelper.TakeOneOut(compacted): one item out of a pack. The game lowers the
+	// pack's count only if the new item lies somewhere afterwards; taken into a drawer it lies
+	// nowhere, and the pack gave it for nothing. During the call drawers take in nothing new
+	// (Auto.Takes). Without this patch they never do.
+	internal static class TakeOutPatch
+	{
+		static void Prefix()
+		{
+			Auto.placing = true;
+		}
+
+		static void Finalizer()
+		{
+			Auto.placing = false;
+		}
+	}
+
 	// GraphUtils.TryAcceptAll(currentNode, item, amount).
 	internal static class AcceptAllPatch
 	{
