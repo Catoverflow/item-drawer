@@ -1087,16 +1087,18 @@ namespace ItemDrawer
 		internal const string DUST = "dream_dust";
 		internal static bool reading;
 
+		// The game's customers who bear the handler's name. That name is in the language the game
+		// had when they were made, so they are known by id; another mod's by the name.
+		static readonly string[] HANDLERS = { "cartelIntro", "cartelSecSnitched", "cartelHandlerCheckin", "cartelHandlerWeekly" };
+
 		// The cartel's man is at the counter. A mod that collects in its own way reads the counters
-		// itself (Wild's Network Expanded: its weekly quota, supplies and purchases). Known by his
-		// id: his name is in the language the game had when he was made.
+		// itself (Wild's Network Expanded: its weekly quota, supplies and purchases).
 		internal static bool Handler()
 		{
 			StoreClientInstance client = PlayerStore.HasInstance ? PlayerStore.Instance.currentClientInstance : null;
 			StoreClient blueprint = client != null ? client.GetClientBlueprint() : null;
 			if (blueprint == null) return false;
-			return (blueprint.identifier ?? "").IndexOf("cartel", StringComparison.OrdinalIgnoreCase) >= 0
-				|| blueprint.displayName == LocHelper.GetLocalizedClientName("name_cartel_handler");
+			return Array.IndexOf(HANDLERS, blueprint.identifier) >= 0 || blueprint.displayName == LocHelper.GetLocalizedClientName("name_cartel_handler");
 		}
 
 		// The choice is a nameless method: the one CreateCartelHandlerWeekly refers to that reads the counters.
