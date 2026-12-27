@@ -139,11 +139,11 @@ namespace ItemDrawer
 			drawer.name = Mod.Text("drawer_name", "");
 			drawer.shortDescription = Mod.Text("drawer_desc");
 			drawer.unitValue = 0L;
-			drawer.EnableTag("IMPORTANT_TAG");
+			drawer.EnableTag(GeneralHelper.IMPORTANT_TAG);
 			// A container to the game, but one that may go into storage and other containers.
-			drawer.EnableTag("CONTAINER_TAG");
-			drawer.EnableTag("NESTABLE_DEVICE_TAG");
-			drawer.EnableTag("STORABLE_PACKAGE_TAG");
+			drawer.EnableTag(ContainerHelper.CONTAINER_TAG);
+			drawer.EnableTag(ContainerHelper.NESTABLE_DEVICE_TAG);
+			drawer.EnableTag(ContainerHelper.STORABLE_PACKAGE_TAG);
 			// The game's right-click menu: Open shows the stack (for taking part of it out),
 			// Unload empties the drawer into the place it lies in and, emptied, removes it.
 			drawer.onUnloadChildItemFunc = (self, child) => Guard("unload", () => Gestures.Unload(box, child));
@@ -194,7 +194,7 @@ namespace ItemDrawer
 			GameItem kind = Stored(box) ?? box.template;
 			if (kind == null || Gone(kind) || kind.getItemSpriteModifierForItemFunc == null) return null;
 			try { return kind.getItemSpriteModifierForItemFunc(kind); }
-			catch (Exception) { return null; }
+			catch (Exception e) { Mod.Fail("overlays", e); return null; }
 		}
 
 		// Whether an item is the same as what the drawer holds or, empty, remembers. False for a
@@ -234,14 +234,14 @@ namespace ItemDrawer
 				GameItem owner = grid.GetParentItem();
 				if (owner == null) return true;
 				// Such a mod knows a drawer in a cage by its tag, which the twin has as well.
-				if (owner.IsTag("CAGE_TAG")) return false;
+				if (owner.IsTag(AnimalCage.CAGE_TAG)) return false;
 				Func<GameItem, GameInventory, bool> rule = grid.mayInventoryAddItemFunc;
 				if (rule == null) return true;
 				if (box.twin == null) box.twin = new Twin();
 				return rule.InvokeAllReduce(box.twin.Of(box.drawer), grid, InvokeFuncExtensions.BoolReduceOR);
 			}
 			// Another mod's rule that cannot deal with the twin: the grid's own answer decides.
-			catch (Exception) { return true; }
+			catch (Exception e) { Mod.Fail("twin rule", e); return true; }
 		}
 
 		// Stands in for a drawer when a grid is asked about it: the same tags and types, but no

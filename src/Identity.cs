@@ -46,9 +46,9 @@ namespace ItemDrawer
 			if (item is GameCharacterItem || HopperHelper.IsHopper(item)) return "why_kind";
 			if (!GeneralHelper.IsItemOwned(item)) return "why_owned";
 			// Animals, fish and eggs live: they eat, age, breed and die one by one.
-			if (item.IsTag("ANIMAL_ITEM_TAG") || item.IsTag("FISH_ROE_TAG") || AquacultureHelper.IsFish(item)) return "why_alive";
+			if (item.IsTag(HusbandryHelper.ANIMAL_ITEM_TAG) || item.IsTag(AquacultureHelper.FISH_ROE_TAG) || AquacultureHelper.IsFish(item)) return "why_alive";
 			// Liquid containers, by the game's own flag (taken off a bottle once wine ferments in it).
-			if (item.IsTag("LIQUID_CONTAINER_TAG")) return "why_liquid";
+			if (item.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) return "why_liquid";
 			// Nothing that holds other things: containers, machines, weapons with parts.
 			if (item.contentWindow != null || GraphUtils.FindChildrenType<GameInventory>(item).Count > 0) return "why_inventory";
 			return null;
@@ -218,7 +218,7 @@ namespace ItemDrawer
 		// that only repeat what is compared anyway, written on some items and not others.
 		static readonly HashSet<string> ignored = new HashSet<string>
 		{
-			"PINNED_TAG",
+			ItemPinHelper.PINNED_TAG,
 			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
 			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",
 		};
@@ -359,7 +359,8 @@ namespace ItemDrawer
 		}
 
 		// An item's lasting modifiers as text: equal text, equal modifiers. Check warns when the
-		// game's class has a field this does not know.
+		// game's class has a field this does not know. Saved in an empty drawer's tag (Kind.Pack):
+		// a change to this text needs a new version there, or such drawers no longer know their item.
 		public static string Features(GameItem item)
 		{
 			string known;
@@ -422,9 +423,10 @@ namespace ItemDrawer
 		// One line per kind of item and reason, for when a pair that looks identical is refused.
 		static readonly HashSet<string> told = new HashSet<string>();
 
-		public static void Tell(GameItem item, string reason)
+		// what: the kind of reason, without the values that differ.
+		public static void Tell(GameItem item, string reason, string what)
 		{
-			if (told.Add(item.identifier + ": " + reason)) Mod.log.Log(item.identifier + " not paired: " + reason);
+			if (told.Add(item.identifier + ": " + what)) Mod.log.Log(item.identifier + " not paired: " + reason);
 		}
 
 		// Why this item will not go with that one, in the player's language; null when it would

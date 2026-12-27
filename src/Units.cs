@@ -16,9 +16,23 @@ namespace ItemDrawer
 		// the ISSUE_ tags and the condition modifier, which are still compared.
 		// BERRY_VISUAL_VARIANT_INT: a berry's random picture (0-2); the quality is BERRY_CONDITION_INT.
 		// MEAT_TYPE_TAG: the fish a fillet was cut from (see Ignored).
-		static readonly string[] TAGS = { "PRINTED_MATERIALS_STRING", "INJECTOR_SERIAL", "BERRY_VISUAL_VARIANT_INT", MEAT };
+		static readonly string[] TAGS = { MachinePrinter.PRINTED_MATERIALS_STRING, InsInjectorHelper.INJECTOR_SERIAL, WineHelper.BERRY_VISUAL_VARIANT_INT, MEAT };
 
-		const string MEAT = "MEAT_TYPE_TAG";
+		const string MEAT = HusbandryHelper.MEAT_TYPE_TAG;
+
+		// While the game is asked about a stack as one item. One gives what All needs to put the
+		// count back; zero stands for nothing to put back.
+		public static int One(GameItem stack)
+		{
+			int state = stack.unitCount + 1;
+			stack.unitCount = 1;
+			return state;
+		}
+
+		public static void All(GameItem stack, int state)
+		{
+			if (state != 0) stack.unitCount = state - 1;
+		}
 
 		// One entry per unit, separated by ';', the last leaves first; an entry's values by ','.
 		public const string TAG = "ITEM_DRAWER_UNITS_STRING";

@@ -205,9 +205,7 @@ namespace ItemDrawer
 					if (((Func<GameItem, GameInventory, SlotMarker, int>)one)(item, inventory, slot) > 1) return true;
 				}
 			}
-			catch (Exception)
-			{
-			}
+			catch (Exception e) { Mod.Fail("slot rule", e); }
 			return false;
 		}
 

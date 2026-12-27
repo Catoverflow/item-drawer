@@ -79,10 +79,10 @@ namespace ItemDrawer
 		}
 
 		// A fault in the mod's own code, somewhere the game must carry on regardless. Written
-		// to the log once per place: these sit on paths that run every frame.
+		// to the log once per place and kind of fault: these sit on paths that run every frame.
 		public static void Fail(string where, Exception e)
 		{
-			if (failed.Add(where) && log != null) log.Error(where + ": " + e);
+			if (failed.Add(where + " " + e.GetType().Name) && log != null) log.Error(where + ": " + e);
 		}
 	}
 

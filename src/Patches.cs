@@ -391,16 +391,11 @@ namespace ItemDrawer
 
 		// Worked out for one item and then multiplied: a mod that stacks the item itself
 		// (可叠钥匙卡, Item Stacking) multiplies by the count too, and the drawer was worth its square.
-		// __state: the count plus one; zero is no stored item.
+		// __state: for Units.All; zero is no stored item.
 		static void Prefix(GameItem __instance, out int __state)
 		{
 			__state = 0;
-			try
-			{
-				if (Drawer.Holding(__instance) == null) return;
-				__state = __instance.unitCount + 1;
-				__instance.unitCount = 1;
-			}
+			try { if (Drawer.Holding(__instance) != null) __state = Units.One(__instance); }
 			catch (Exception e) { Mod.Fail("value", e); }
 		}
 
@@ -409,12 +404,11 @@ namespace ItemDrawer
 		static void Finalizer(GameItem __instance, int __state, bool __1, ref long __result)
 		{
 			if (__state == 0) return;
-			int count = __state - 1;
-			__instance.unitCount = count;
+			Units.All(__instance, __state);
 			try
 			{
 				if (HopperHelper.IsHopper(__instance)) __result = 0L;
-				else if (!one || !__1) __result *= count;
+				else if (!one || !__1) __result *= __instance.unitCount;
 			}
 			catch (Exception e) { Mod.Fail("value", e); }
 		}
@@ -427,18 +421,13 @@ namespace ItemDrawer
 		static void Prefix(GameItem __instance, out int __state)
 		{
 			__state = 0;
-			try
-			{
-				if (!Drawer.Inert(__instance)) return;
-				__state = __instance.unitCount + 1;
-				__instance.unitCount = 1;
-			}
+			try { if (Drawer.Inert(__instance)) __state = Units.One(__instance); }
 			catch (Exception e) { Mod.Fail("negotiated", e); }
 		}
 
 		static void Finalizer(GameItem __instance, int __state)
 		{
-			if (__state != 0) __instance.unitCount = __state - 1;
+			Units.All(__instance, __state);
 		}
 	}
 
@@ -828,18 +817,13 @@ namespace ItemDrawer
 		static void Prefix(GameItemElement __instance, out int __state)
 		{
 			__state = 0;
-			try
-			{
-				if (__instance.unitCount < 2 || !Drawer.Inert(__instance)) return;
-				__state = __instance.unitCount;
-				__instance.unitCount = 1;
-			}
+			try { if (__instance.unitCount > 1 && Drawer.Inert(__instance)) __state = Units.One(__instance); }
 			catch (Exception e) { Mod.Fail("tooltip count", e); }
 		}
 
 		static void Finalizer(GameItemElement __instance, int __state)
 		{
-			if (__state > 0) __instance.unitCount = __state;
+			Units.All(__instance, __state);
 		}
 	}
 
@@ -1305,7 +1289,7 @@ namespace ItemDrawer
 				if (__result) return;
 				foreach (GameItem stored in Showcase.Stored())
 				{
-					if (stored.IsTag("CONTRABAND_ITEM_TAG")) { __result = true; return; }
+					if (stored.IsTag(ContrabandHelper.CONTRABAND_ITEM_TAG)) { __result = true; return; }
 				}
 			}
 			catch (Exception e) { Mod.Fail("contraband", e); }
@@ -1323,7 +1307,7 @@ namespace ItemDrawer
 				if (__result) return;
 				foreach (GameItem stored in Showcase.Stored())
 				{
-					if (stored.IsTag("STOLEN_TAG") && RNG.Roll(StolenHelper.GetFoundChance(stored)))
+					if (stored.IsTag(StolenHelper.STOLEN_TAG) && RNG.Roll(StolenHelper.GetFoundChance(stored)))
 					{
 						StolenHelper.SetHeat(stored, 100);
 						__result = true;

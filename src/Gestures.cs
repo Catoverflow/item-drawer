@@ -26,13 +26,15 @@ namespace ItemDrawer
 			if (!Drawer.enabled || target == null || target.unitCount != 1 || source.identifier != target.identifier) return false;
 			if (!(target.parentInventory is GameGridInventory) || Drawer.Holding(target) != null || Drawer.IsDrawer(target) || HopperHelper.IsHopper(target)) return false;
 			string reason = (loose ? Identity.Refusal(source) : null) ?? Identity.Refusal(target);
+			string what = reason;
 			if (reason == null)
 			{
 				Diff diff = Identity.Difference(source, target, true);
 				if (diff == null) return true;
 				reason = diff.log;
+				what = diff.kind + " " + diff.tag;
 			}
-			Identity.Tell(source, reason);
+			Identity.Tell(source, reason, what);
 			return false;
 		}
 
@@ -105,11 +107,10 @@ namespace ItemDrawer
 			if (stored == null) return false;
 			// Asked as the one item that would come out (Apply): what takes single items only, such
 			// as an Artisan Workshop pack counted by cells, refuses the whole stack.
-			int count = stored.unitCount;
 			loose++;
-			stored.unitCount = 1;
+			int count = Units.One(stored);
 			try { return stored.MayTarget(target) && stored.CanTarget(target); }
-			finally { stored.unitCount = count; loose--; }
+			finally { Units.All(stored, count); loose--; }
 		}
 
 		// An item used on a drawer whose item it can be used on (a gun part on a drawer of gun
@@ -123,15 +124,13 @@ namespace ItemDrawer
 			// One of its own kind goes into the drawer.
 			if (inside == null || used == null || !inside.MayRemove() || Drawer.Fits(Drawer.Of(target), used)) return false;
 			// Both asked as single items (see Applies).
-			int count = inside.unitCount, uses = used.unitCount;
 			loose++;
-			inside.unitCount = 1;
-			if (used != source) used.unitCount = 1;
+			int count = Units.One(inside), uses = used != source ? Units.One(used) : 0;
 			try { return used.MayTarget(inside) && used.CanTarget(inside); }
 			finally
 			{
-				inside.unitCount = count;
-				used.unitCount = uses;
+				Units.All(used, uses);
+				Units.All(inside, count);
 				loose--;
 			}
 		}
