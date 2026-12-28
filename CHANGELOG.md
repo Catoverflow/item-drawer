@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Several items joining drawers in the same frame (a batch of products from a machine) redraw their container once instead of once per item.
+
 ## 0.9.28
 
 - With Wild's Network Expanded, the cartel handler who collects dream dust from a drawer on the counter is recognised by his id. He was recognised by his name, which no longer matched once the game's language was changed while he was on his way.

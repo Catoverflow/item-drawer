@@ -40,6 +40,11 @@ namespace ItemDrawer
 			arrived.Add(item);
 		}
 
+		// How many arrivals wait for this frame's Run, and from how many on their grids are held
+		// still meanwhile (Runner): one redraw at the end costs about as much as one arrival's.
+		public const int SEVERAL = 3;
+		public static int Waiting { get { return arrived.Count; } }
+
 		// Once a frame: place this frame's arrivals.
 		public static void Run()
 		{
@@ -108,6 +113,7 @@ namespace ItemDrawer
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
 			if (grid == null || Drawer.Of(grid) != null || ItemPinHelper.IsPinned(item)) return;
+			if (Still.On) Still.Hold(grid);
 			if (Drawer.IsDrawer(item))
 			{
 				Merge(item, grid);

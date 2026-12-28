@@ -18,6 +18,8 @@ namespace ItemDrawer
 		static List<GameInventory> grids = new List<GameInventory>();
 		static List<GameItemElement> items = new List<GameItemElement>();
 
+		public static bool On { get { return depth > 0; } }
+
 		public static void Begin()
 		{
 			depth++;

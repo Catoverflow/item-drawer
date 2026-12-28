@@ -95,8 +95,20 @@ namespace ItemDrawer
 	{
 		void LateUpdate()
 		{
+			// Several arrivals in one frame (a batch of products): their grids are redrawn once.
+			int arrivals = Auto.Waiting;
+			if (arrivals < Auto.SEVERAL)
+			{
+				try { Drawer.Tidy(); }
+				catch (Exception e) { Mod.Fail("tidy", e); }
+				return;
+			}
+			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+			Still.Begin();
 			try { Drawer.Tidy(); }
 			catch (Exception e) { Mod.Fail("tidy", e); }
+			finally { Still.End(); }
+			if (arrivals >= 20) Mod.log.Log(arrivals + " arrivals placed in " + watch.ElapsedMilliseconds + " ms");
 		}
 	}
 }
