@@ -97,12 +97,6 @@ namespace ItemDrawer
 			return ContainerHelper.IsNestableDevice(item) || ContainerHelper.IsStorablePackage(item);
 		}
 
-		// Liquid in it, or an item in one of its grids.
-		public static bool Filled(GameItem item)
-		{
-			return !WaterHelper.IsEmpty(item) || Contents.Any(item);
-		}
-
 		// ---- The scalar fields ----
 		sealed class Field
 		{

@@ -99,29 +99,6 @@ namespace ItemDrawer
 			return true;
 		}
 
-		// The liquid amounts of one put on the other (null: none).
-		public static void Pour(GameItem from, GameItem to)
-		{
-			List<string> names = new List<string>();
-			foreach (KeyValuePair<string, TagState> pair in to.state.dict)
-			{
-				if (pair.Value != null && Identity.IsLiquidAmount(pair.Key)) names.Add(pair.Key);
-			}
-			if (from != null)
-			{
-				foreach (KeyValuePair<string, TagState> pair in from.state.dict)
-				{
-					if (pair.Value != null && pair.Value.GetInt() != 0 && Identity.IsLiquidAmount(pair.Key) && !names.Contains(pair.Key)) names.Add(pair.Key);
-				}
-			}
-			foreach (string name in names)
-			{
-				TagState theirs = null;
-				int amount = from != null && from.state.dict.TryGetValue(name, out theirs) && theirs != null ? theirs.GetInt() : 0;
-				if (to.state.GetTag(name).GetInt() != amount) Identity.SetTag(to, name, tag => tag.Enable().SetInt(amount));
-			}
-		}
-
 		// A copy of each item in one's grids goes into the other's, where it lay.
 		public static void Fill(GameItem from, GameItem to)
 		{

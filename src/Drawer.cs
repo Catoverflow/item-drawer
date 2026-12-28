@@ -32,7 +32,7 @@ namespace ItemDrawer
 		public GameItem shut;       // the stored item whose own grids are locked while it lies here (see Seal)
 		public readonly List<GameInventory> locked = new List<GameInventory>();
 		public GameItem stuck;      // a stored container that is no longer as it came and found no place outside (see Spill)
-		public GameItem model;      // what each unit of a stored container holds: a copy kept apart; null: nothing (see Model)
+		public GameItem model;      // what each unit of a stored container is: a copy kept apart (see Model)
 		public GameItem modelOf;    // the stored item the model was made for
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
@@ -331,15 +331,15 @@ namespace ItemDrawer
 		// ---- What a stored container holds ----
 		// Every unit holds the same: nothing, or (experimental, see Identity.Refusal) what the
 		// container held when it came. The stored item is one of them, and can change where it
-		// lies, so what the others hold is kept apart: the model, a copy that lies nowhere,
-		// made when it is first asked for. Every item split off is filled as the model is.
+		// lies, so what the others are is kept apart: the model, a copy that lies nowhere,
+		// made when it is first asked for.
 		static GameItem Model(Box box)
 		{
 			GameItem stored = box.shut;
 			if (box.modelOf == stored || SaveManager.IsDecoding) return box.model;
 			Forget(box);
 			box.modelOf = stored;
-			if (stored == null || !Holds(box, stored) || !Identity.Filled(stored)) return null;
+			if (stored == null || !Holds(box, stored)) return null;
 			GameItem model = DirectoryMaster.Item(stored.identifier);
 			Identity.Copy(stored, model);
 			Contents.Fill(stored, model);
@@ -361,21 +361,26 @@ namespace ItemDrawer
 			return box.locked.Count > 0 || stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG);
 		}
 
-		// A copy of the stored item (SplitPatch) gets what the model holds.
+		// A copy of the stored item (SplitPatch) holds what the model holds. Where the stored
+		// one has changed and is not out yet (Spill), the copy is the model through and
+		// through: liquid changes a bottle's value, type and purity with it.
 		public static void Restore(Box box, GameItem stored, GameItem copy)
 		{
-			if (box.shut != stored || !Holds(box, stored)) return;
-			GameItem model = Model(box);
-			if (stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) Contents.Pour(model, copy);
-			if (model != null) Contents.Fill(model, copy);
+			GameItem model = box.shut == stored && Holds(box, stored) ? Model(box) : null;
+			if (model == null) return;
+			if (Differs(stored, model)) Identity.Copy(model, copy);
+			Contents.Fill(model, copy);
 		}
 
 		// Whether the stored container no longer holds what the model does.
 		static bool Strayed(Box box, GameItem stored)
 		{
-			if (box.shut != stored || !Holds(box, stored)) return false;
-			GameItem model = Model(box);
-			if (model == null) return Identity.Filled(stored);
+			GameItem model = box.shut == stored && Holds(box, stored) ? Model(box) : null;
+			return model != null && Differs(stored, model);
+		}
+
+		static bool Differs(GameItem stored, GameItem model)
+		{
 			return !Contents.SameLiquid(stored, model) || Contents.Difference(stored, model) != null;
 		}
 
