@@ -554,6 +554,7 @@ namespace ItemDrawer
 					Mod.log.Warning(item.identifier + " turned up in a drawer of " + keep.identifier + ", moved out");
 					if (home != null) GraphUtils.TryAcceptAll(home, item);
 					if (item.parentInventory == box.grid) GraphUtils.EmporiumTryAdd(item);
+					if (item.parentInventory != box.grid) Auto.Landed(item);
 				}
 				box.count = keep.unitCount;
 			}

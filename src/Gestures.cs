@@ -157,7 +157,7 @@ namespace ItemDrawer
 			// No room, or nothing came of it: back in. Changed: it stays out, as any arrival.
 			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) GraphUtils.TryAcceptAll(box.grid, one);
 			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
-			else if (!Drawer.Gone(one) && one.parentInventory is GameGridInventory) Auto.Arrived((GameGridInventory)one.parentInventory, one);
+			else Auto.Landed(one);
 		}
 
 		static bool Allowed(GameItem source, GameItem target)

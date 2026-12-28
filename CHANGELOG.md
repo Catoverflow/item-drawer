@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.30
+
+- **Fix**: an item that turned into something else inside a drawer and was moved out next to it was passed over by the automatic drawers. It now joins or makes a drawer like any item that arrives.
+
 ## 0.9.29
 
 - Several items joining drawers in the same frame (a batch of products from a machine) redraw their container once instead of once per item.

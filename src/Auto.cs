@@ -32,6 +32,15 @@ namespace ItemDrawer
 			released.Remove(item);
 		}
 
+		// An item that came out of a drawer changed, or was put out because it had changed,
+		// and lies in a grid now: an arrival like any other.
+		public static void Landed(GameItem item)
+		{
+			Used(item);
+			GameGridInventory grid = Drawer.Gone(item) ? null : item.parentInventory as GameGridInventory;
+			if (grid != null) Arrived(grid, item);
+		}
+
 		// An item has been set down in a grid.
 		public static void Arrived(GameGridInventory grid, GameItem item)
 		{
