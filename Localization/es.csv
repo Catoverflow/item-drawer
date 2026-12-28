@@ -15,7 +15,7 @@ why_features,Propiedades distintas ({0} / {1})
 why_tag,{0} difiere ({1} / {2})
 why_owned,No es tuyo
 why_alive,Los seres vivos no van en cajones
-why_liquid,Los recipientes de líquido no van en cajones
+why_full,Solo los recipientes vacíos van en cajones
 why_inventory,Los objetos que contienen cosas no van en cajones
 why_kind,Este tipo de objeto no va en cajones
 cfg_direct,Dividir cajones al arrastrar

@@ -15,7 +15,7 @@ why_features,Propriedades diferentes ({0} / {1})
 why_tag,{0} é diferente ({1} / {2})
 why_owned,Não é seu
 why_alive,Seres vivos não vão em gavetas
-why_liquid,Recipientes de líquido não vão em gavetas
+why_full,Só recipientes vazios vão em gavetas
 why_inventory,Itens que guardam outros itens não vão em gavetas
 why_kind,Este tipo de item não vai em gavetas
 cfg_direct,Dividir gavetas ao arrastar

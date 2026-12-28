@@ -29,6 +29,9 @@ namespace ItemDrawer
 		public string templateBad;  // the remembered item that could not be read, so it is tried once
 		public Drawer.Twin twin;    // asked in the drawer's place whether a grid takes it (see Enters)
 		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
+		public GameItem shut;       // the stored item whose own grids are locked while it lies here (see Seal)
+		public readonly List<GameInventory> locked = new List<GameInventory>();
+		public GameItem stuck;      // a stored container that is no longer empty and found no place outside (see Spill)
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
 		public GameItem pictureOf;                 // the item the drawer's picture was last asked of (see PicturePatch)
@@ -204,6 +207,8 @@ namespace ItemDrawer
 			GameItem kind = Kind.Of(box);
 			if (kind == null) return false;
 			if (kind == item) return true;
+			// Asked of every drawer in a grid for every item that looks for a place there.
+			if (kind.identifier != item.identifier) return false;
 			return (Holding(item) != null || Identity.Storable(item)) && Identity.Same(kind, item);
 		}
 
@@ -292,11 +297,64 @@ namespace ItemDrawer
 			return null;
 		}
 
+		// ---- A stored container ----
+		// It stands for all of its units, so nothing goes into it while it lies here: its grids
+		// are locked against adding (the game's own lock, the first thing a grid asks) and
+		// opened again when it leaves. A grid someone else has locked is left as it is.
+		static void Seal(Box box, GameItem item)
+		{
+			if (box.shut == item) return;
+			foreach (GameInventory grid in box.locked) grid.overrideLockInsert = false;
+			box.locked.Clear();
+			box.shut = item;
+			if (item == null) return;
+			foreach (GameInventory grid in GraphUtils.FindChildrenType<GameInventory>(item))
+			{
+				if (grid.overrideLockInsert) continue;
+				grid.overrideLockInsert = true;
+				box.locked.Add(grid);
+			}
+		}
+
+		// Whether the stored container would take the item once it is out of the drawer.
+		public static bool WouldTake(Box box, GameItem item)
+		{
+			if (box == null || box.shut == null || box.locked.Count == 0 || !GeneralHelper.MayPlayerInsertInto(box.shut)) return false;
+			foreach (GameInventory grid in box.locked) grid.overrideLockInsert = false;
+			try { return box.shut.MayHaveValidInventorySlot(item); }
+			finally { foreach (GameInventory grid in box.locked) grid.overrideLockInsert = true; }
+		}
+
+		// A stored container that is no longer empty (a machine filled it where it lay, or
+		// code that asks no grid put something in): that one comes out as it is, set down as
+		// anything that leaves a drawer (Gestures.SetDown), and the others stay, empty: a copy
+		// of a container is always an empty one (Identity.Copy).
+		static void Spill(Box box, GameItem filled)
+		{
+			GameItem rest = filled.unitCount > 1 ? filled.GetSplitItem(filled.unitCount - 1) : null;
+			if (Gestures.SetDown(filled, box.drawer.parentInventory))
+			{
+				Mod.log.Warning("a stored " + filled.identifier + " was no longer empty, taken out of its drawer");
+				if (rest != null && !box.grid.UncheckedAccept(rest)) Gestures.SetDown(rest, box.drawer.parentInventory);
+				return;
+			}
+			// Nowhere to go: as it was, and looked at again tomorrow.
+			if (rest != null) SlotMarker.StackItemUnchecked(rest, filled, rest.unitCount);
+			box.stuck = filled;
+			Mod.log.Warning("a stored " + filled.identifier + " is no longer empty and found no place outside its drawer");
+		}
+
+		static bool Filled(Box box, GameItem stored)
+		{
+			return (box.locked.Count > 0 || stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) && Identity.Filled(stored);
+		}
+
 		static void Added(Box box, GameItem item)
 		{
 			if (HopperHelper.IsHopper(item)) Hoppers.Adopt(box, item);
 			else
 			{
+				Seal(box, Stored(box));
 				// The grid is exactly the stored item's size.
 				Size(box, item.modifiedShape.globalWidth, item.modifiedShape.globalHeight);
 				if (enabled && !SaveManager.IsDecoding)
@@ -310,6 +368,7 @@ namespace ItemDrawer
 
 		static void Removed(Box box, GameItem item)
 		{
+			Seal(box, Stored(box));
 			if (enabled && !HopperHelper.IsHopper(item) && !SaveManager.IsDecoding)
 			{
 				if (item.unitCount > 0)
@@ -374,6 +433,9 @@ namespace ItemDrawer
 			if (stored == null || Gone(drawer) || !stored.MayRemove()) return null;
 			amount = Math.Min(amount, stored.MaxNumRemove());
 			if (amount < 1) return null;
+			// A container that was filled where it lay stays behind, for Spill: the others are empty.
+			Box box = Of(drawer);
+			if (amount >= stored.unitCount && amount > 1 && Filled(box, stored)) amount--;
 			// Part of the stack is a copy of the stored item (SplitPatch); all of it is the item itself.
 			if (amount < stored.unitCount) return stored.GetSplitItem(amount);
 			stored.parentInventory.Expel(stored);
@@ -486,7 +548,11 @@ namespace ItemDrawer
 			{
 				Box box = every[i].Target as Box;
 				if (box == null || Gone(box.drawer)) every.RemoveAt(i);
-				else Recheck(box);
+				else
+				{
+					box.stuck = null;
+					Recheck(box);
+				}
 			}
 		}
 
@@ -536,10 +602,17 @@ namespace ItemDrawer
 				else extra.Add(item);
 			}
 			box.count = keep != null ? keep.unitCount : 0;
+			Seal(box, keep);
 			if (!enabled)
 			{
 				// Frozen or switched off: show what is there and change nothing.
 				if (keep != null) Show(box, keep);
+				return;
+			}
+			if (keep != null && keep != box.stuck && Filled(box, keep))
+			{
+				// The moves put the drawer back on the list.
+				Spill(box, keep);
 				return;
 			}
 			if (extra != null)
@@ -552,8 +625,7 @@ namespace ItemDrawer
 					// Anything else was put here by the game itself (it never asks the drawer):
 					// what an item turned into, say. It goes next to the drawer.
 					Mod.log.Warning(item.identifier + " turned up in a drawer of " + keep.identifier + ", moved out");
-					if (home != null) GraphUtils.TryAcceptAll(home, item);
-					if (item.parentInventory == box.grid) GraphUtils.EmporiumTryAdd(item);
+					if (!Gestures.SetDown(item, home) && item.parentInventory == box.grid) GraphUtils.EmporiumTryAdd(item);
 					if (item.parentInventory != box.grid) Auto.Landed(item);
 				}
 				box.count = keep.unitCount;
@@ -628,7 +700,7 @@ namespace ItemDrawer
 			Thrown.Drop(box);
 			drawer.Destroy();
 			stored.modifiedShape = place;
-			if (!home.UncheckedAccept(stored)) GraphUtils.EmporiumTryAdd(stored);
+			if (!home.UncheckedAccept(stored) && !Gestures.SetDown(stored, home)) GraphUtils.EmporiumTryAdd(stored);
 			return true;
 		}
 	}

@@ -38,6 +38,14 @@ namespace ItemDrawer
 			return false;
 		}
 
+		// Two loose empty liquid containers of a kind. The game's own answer to that drop is to
+		// pour, which moves nothing: they become a drawer (TargetPatch).
+		public static bool Dry(GameItem source, GameItem target)
+		{
+			if (target == null || !source.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG) || !target.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) return false;
+			return WaterHelper.IsEmpty(source) && WaterHelper.IsEmpty(target) && Pairs(source, target);
+		}
+
 		// A drawer dropped on a drawer of the same item empties into it.
 		public static bool Merges(GameItem source, GameItem target)
 		{
@@ -114,8 +122,9 @@ namespace ItemDrawer
 		}
 
 		// An item used on a drawer whose item it can be used on (a gun part on a drawer of gun
-		// frames): one comes out next to the drawer, and the item is used on that one. The item
-		// may itself come out of a drawer.
+		// frames), or dragged onto a drawer of empty containers that take it (berries on wine
+		// bottles): one comes out next to the drawer, and the item is used on that one or put
+		// into it. The item may itself come out of a drawer.
 		static bool Receives(GameItem source, GameItem target)
 		{
 			if (!Drawer.enabled || source == null || source == target || !Drawer.IsDrawer(target) || Drawer.Holding(source) != null || HopperHelper.IsHopper(source)) return false;
@@ -123,6 +132,7 @@ namespace ItemDrawer
 			GameItem used = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
 			// One of its own kind goes into the drawer.
 			if (inside == null || used == null || !inside.MayRemove() || Drawer.Fits(Drawer.Of(target), used)) return false;
+			if (Dragging() && Drawer.WouldTake(Drawer.Of(target), used)) return true;
 			// Both asked as single items (see Applies).
 			loose++;
 			int count = Units.One(inside), uses = used != source ? Units.One(used) : 0;
@@ -145,8 +155,13 @@ namespace ItemDrawer
 			// It has to lie somewhere: what is made of it (a gun of its frame) is put there.
 			if (SetDown(one, drawer.parentInventory))
 			{
-				if (Drawer.IsDrawer(source)) Apply(source, one);
-				else
+				// As the game's drop on an item: first into it, then used on it.
+				if (Dragging()) Insert(source, one);
+				if (Drawer.IsDrawer(source))
+				{
+					if (Applies(source, one)) Apply(source, one);
+				}
+				else if (Allowed(source, one))
 				{
 					ItemBehaviourManager.current?.Target(source, one);
 					if (!Drawer.Gone(source) && !Drawer.Gone(one) && Allowed(source, one)) source.Target(one);
@@ -160,6 +175,24 @@ namespace ItemDrawer
 			else Auto.Landed(one);
 		}
 
+		// As much of the dragged item as is on the mouse and fits; of a drawer, of what it holds.
+		static void Insert(GameItem source, GameItem into)
+		{
+			GameItem item = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
+			if (item != null && Takes(into, item)) GraphUtils.TryAcceptAll(into, item, Carried(item));
+		}
+
+		static readonly System.Reflection.FieldInfo carriedItem = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentItem");
+		static readonly System.Reflection.FieldInfo carriedCount = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentRemove");
+
+		// How many of the item the game has on the mouse (Alt one, Shift half); else all of it.
+		static int Carried(GameItem item)
+		{
+			ItemMouseDragHandler drag = ItemMouseDragHandler.current;
+			if (drag == null || !drag.IsDraggingItem || carriedItem == null || carriedCount == null || carriedItem.GetValue(drag) != item) return item.unitCount;
+			return Math.Min(item.unitCount, Math.Max(1, (int)carriedCount.GetValue(drag)));
+		}
+
 		static bool Allowed(GameItem source, GameItem target)
 		{
 			loose++;
@@ -167,24 +200,38 @@ namespace ItemDrawer
 			finally { loose--; }
 		}
 
-		// In this place, or else where the game puts what finds no room. False if there is none.
-		static bool SetDown(GameItem item, GameInventory home)
+		// Where what comes out of a drawer is set down: the grid the drawer lies in, else the
+		// grid that one's owner lies in, and so on outwards, at last where the game puts what
+		// finds no room in the store. False if there is none: the item is where it was.
+		public static bool SetDown(GameItem item, GameInventory home)
 		{
-			// No drawer there takes it in.
+			GameInventory from = item.parentInventory;
+			// No drawer on the way takes it in.
 			Auto.releasing = true;
 			try
 			{
-				if (home != null) GraphUtils.TryAcceptAll(home, item);
-				if (Left(item))
+				GameInventory grid = home;
+				for (int i = 0; i < 16 && grid != null && Waits(item, from); i++)
+				{
+					GraphUtils.TryAcceptAll(grid, item);
+					GameItem owner = grid.GetParentItem();
+					grid = owner != null ? owner.parentInventory : null;
+				}
+				if (Waits(item, from))
 				{
 					foreach (GraphNodeStorage place in GraphUtils.GetStoreSpillChain())
 					{
-						if (place != null && Left(item)) GraphUtils.TryAcceptAll(place, item);
+						if (place != null && Waits(item, from)) GraphUtils.TryAcceptAll(place, item);
 					}
 				}
 			}
 			finally { Auto.releasing = false; }
-			return !Drawer.Gone(item) && item.parentInventory != null;
+			return !Drawer.Gone(item) && item.parentInventory != null && item.parentInventory != from;
+		}
+
+		static bool Waits(GameItem item, GameInventory from)
+		{
+			return !Drawer.Gone(item) && item.unitCount > 0 && item.parentInventory == from;
 		}
 
 		// Whether the drawer may be equipped or used (the menu's Equip and Use). An item that
@@ -225,7 +272,7 @@ namespace ItemDrawer
 			if (Left(one) && box != null && !Drawer.Gone(drawer)) GraphUtils.TryAcceptAll(box.grid, one);
 			Auto.Used(one);
 			if (Left(one) && home != null) GraphUtils.TryAcceptAll(home, one);
-			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
+			if (Left(one) && !SetDown(one, home)) GraphUtils.EmporiumTryAdd(one);
 			// Used up by count rather than destroyed: nothing holds it any more.
 			if (!Drawer.Gone(one) && one.parentInventory == null && one.unitCount < 1) one.Destroy();
 		}

@@ -15,7 +15,7 @@ why_features,Proprietà diverse ({0} / {1})
 why_tag,{0} è diverso ({1} / {2})
 why_owned,Non è tuo
 why_alive,Gli esseri viventi non vanno nei cassetti
-why_liquid,I contenitori di liquidi non vanno nei cassetti
+why_full,Solo i contenitori vuoti vanno nei cassetti
 why_inventory,Gli oggetti che possono contenere altri oggetti non vanno nei cassetti
 why_kind,Questo tipo di oggetto non va nei cassetti
 cfg_direct,Dividi i cassetti trascinando

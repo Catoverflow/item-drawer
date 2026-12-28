@@ -51,8 +51,9 @@ namespace ItemDrawer
 		{
 			try
 			{
-				if (!Gestures.Asked(__instance, __0)) return true;
-				Gestures.Use(__instance, __0);
+				if (Gestures.Asked(__instance, __0)) Gestures.Use(__instance, __0);
+				else if (Gestures.Dry(__instance, __0)) Gestures.Make(__instance, __0);
+				else return true;
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("target", e); return false; }

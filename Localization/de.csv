@@ -15,7 +15,7 @@ why_features,Andere Eigenschaften ({0} / {1})
 why_tag,{0} weicht ab ({1} / {2})
 why_owned,Gehört nicht dir
 why_alive,Lebewesen kommen nicht in Schubladen
-why_liquid,Flüssigkeitsbehälter kommen nicht in Schubladen
+why_full,Nur leere Behälter kommen in Schubladen
 why_inventory,Gegenstände mit eigenem Inventar kommen nicht in Schubladen
 why_kind,Diese Art Gegenstand kommt nicht in Schubladen
 cfg_direct,Schubladen durch Ziehen teilen

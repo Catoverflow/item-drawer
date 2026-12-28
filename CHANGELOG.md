@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Empty containers go in drawers: empty bottles, wine bottles, and any other item that holds things, as long as it is empty and the game lets it into a container itself (so no crates, backpacks or machines). Drag an item onto such a drawer (berries onto wine bottles, a pitcher onto empty bottles) and one container comes out next to the drawer with the item in it. While a container is in a drawer nothing can be put into it. Two empty bottles dragged onto each other make a drawer, as other items do.
 - With Visible Item Durability | 物品耐久显示, a drawer of used items (filters, perfumes, compacted materials) shows the greyed picture those items show, as do the copies behind it.
 - A drawer stays a drawer down to its last item, and goes when it is empty. Until now a drawer of one turned back into the item, so an equipped drawer used down to its last item was no longer in hand. Unload still leaves the last item in the drawer's place.
 - **Fix**: a drawer turned while it is dragged and redrawn before it is dropped showed its copies a cell away from the picture on the mouse.

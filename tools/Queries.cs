@@ -18,6 +18,9 @@ public static class QueryCheck
     static GameItem stored, nestedSource, nestedTarget;
     static bool hasStored, throwInFeed, nestInFeed, pair, nestedResult;
     static int slots, slotMode, passed;
+    // slotMode 2: an item takes others into its grids when the test says so.
+    static bool holds;
+    public static bool Would(ref bool __result) { __result = holds; return false; }
 
     static MethodInfo Method(string type, string name)
     {
@@ -81,7 +84,8 @@ public static class QueryCheck
     public static bool Slot(GameItem __instance, GameItem item, ref bool __result)
     {
         slots++;
-        if (slotMode == 0) __result = true;
+        if (slotMode == 2) __result = holds;
+        else if (slotMode == 0) __result = true;
         else if (slots > 32) __result = false; // Bound the unfixed reproduction, never overflow the host.
         else
         {
@@ -250,6 +254,9 @@ public static class QueryCheck
         var receives = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Receives");
         var receive = Bind<Action<GameItem, GameItem>>("Gestures", "Receive");
         var part = Item("gun_part"); part.unitCount = 1; frame = Item("frame"); frame.unitCount = 30;
+        // A gun frame takes nothing into itself.
+        Stub(h, Method("Drawer", "WouldTake"), "Would");
+        int slotModeBefore = slotMode; slotMode = 2; holds = false;
         hasStored = true; stored = frame; usable2 = true; fits = false;
         Check(receives(part, drawer) && asOne && frame.unitCount == 30, "asked as one frame, and the count is as before");
         usable2 = false; Check(!receives(part, drawer), "an item that cannot be used on a frame gets none");
@@ -265,6 +272,12 @@ public static class QueryCheck
         fits = false; receive(part, drawer); Check(uses == 3 && putBack == 1, "one that has changed stays out");
         single.parentInventory = null; room = false; fits = true;
         receive(part, drawer); Check(uses == 3 && putBack == 2, "no room: not used, back in the drawer");
+        // A drawer of empty containers: what is dragged onto it goes into the one that comes out.
+        holds = true; usable2 = false; room = true; fits = false; single = Item("bottle"); single.unitCount = 1; uses = 0; putBack = 0;
+        Check(receives(part, drawer), "an item dragged onto a drawer of empty containers that take it gets one");
+        receive(part, drawer); Check(putBack == 1 && uses == 0, "it goes into the container that came out, which is not used on it");
+        holds = false; Check(!receives(part, drawer), "containers that do not take it give none");
+        usable2 = true; slotMode = slotModeBefore;
         h.Unpatch(Method("Drawer", "Fits"), HarmonyPatchType.All, h.Id);
 
         // Whether a drawer stays a drawer: Settle acts on it and withdraw reports it. The links,

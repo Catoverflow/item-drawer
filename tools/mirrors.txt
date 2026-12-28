@@ -25,3 +25,5 @@ GameGridInventory::TryFindOneValidInventorySlot | b9e61ba8b34909e0 | Unpack.Alon
 HopperHelper::RunUnguarded | 1a02b82398200d2a | Hoppers.Send, Hoppers.Flush: what a hopper does before and at a delivery
 HopperHelper::TryRouteOverflow | b325601a3bfaf5e4 | Hoppers.Send
 MaterialCompactorHelper::TakeOneOut | dc49ba3aa21a4720 | Auto.Takes, TakeOutPatch: still judges by where the new item lies; once it does not, the patch can go
+ContainerHelper::CanContainerStoredItem | dc24938add25e9f3 | Identity.Nests: what the game lets into a container
+GameInventory::IsInsertLocked | cf25175d38966e1d | Drawer.Seal: the lock that closes a stored container's grids

@@ -15,7 +15,7 @@ why_features,Inne właściwości ({0} / {1})
 why_tag,{0} różni się ({1} / {2})
 why_owned,Nie należy do ciebie
 why_alive,Żywych istot nie wkłada się do szuflad
-why_liquid,Pojemników na płyny nie wkłada się do szuflad
+why_full,Do szuflad wkłada się tylko puste pojemniki
 why_inventory,Przedmiotów z własnym schowkiem nie wkłada się do szuflad
 why_kind,Tego rodzaju przedmiotów nie wkłada się do szuflad
 cfg_direct,Dzielenie szuflad przeciąganiem
