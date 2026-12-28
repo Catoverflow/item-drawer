@@ -147,6 +147,13 @@ namespace ItemDrawer
 
 		static void Receive(GameItem source, GameItem drawer)
 		{
+			Fill(source, drawer, 0);
+		}
+
+		// only: of a drawer dragged with a split key, so many of its items go into the one that
+		// comes out, and nothing is used on it.
+		static void Fill(GameItem source, GameItem drawer, int only)
+		{
 			Box box = Drawer.Of(drawer);
 			GameItem one = Drawer.Take(drawer, 1);
 			if (one == null) return;
@@ -155,16 +162,20 @@ namespace ItemDrawer
 			// It has to lie somewhere: what is made of it (a gun of its frame) is put there.
 			if (SetDown(one, drawer.parentInventory))
 			{
-				// As the game's drop on an item: first into it, then used on it.
-				if (Dragging()) Insert(source, one);
-				if (Drawer.IsDrawer(source))
+				if (only > 0) Insert(source, one, only);
+				else
 				{
-					if (Applies(source, one)) Apply(source, one);
-				}
-				else if (Allowed(source, one))
-				{
-					ItemBehaviourManager.current?.Target(source, one);
-					if (!Drawer.Gone(source) && !Drawer.Gone(one) && Allowed(source, one)) source.Target(one);
+					// As the game's drop on an item: first into it, then used on it.
+					if (Dragging()) Insert(source, one, -1);
+					if (Drawer.IsDrawer(source))
+					{
+						if (Applies(source, one)) Apply(source, one);
+					}
+					else if (Allowed(source, one))
+					{
+						ItemBehaviourManager.current?.Target(source, one);
+						if (!Drawer.Gone(source) && !Drawer.Gone(one) && Allowed(source, one)) source.Target(one);
+					}
 				}
 				Auto.Used(one);
 				if (Drawer.Gone(one) || one.unitCount < 1) return;
@@ -175,22 +186,11 @@ namespace ItemDrawer
 			else Auto.Landed(one);
 		}
 
-		// As much of the dragged item as is on the mouse and fits; of a drawer, of what it holds.
-		static void Insert(GameItem source, GameItem into)
+		// All of the dragged item that fits; of a drawer, of what it holds, or so many (a split key).
+		static void Insert(GameItem source, GameItem into, int count)
 		{
 			GameItem item = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
-			if (item != null && Takes(into, item)) GraphUtils.TryAcceptAll(into, item, Carried(item));
-		}
-
-		static readonly System.Reflection.FieldInfo carriedItem = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentItem");
-		static readonly System.Reflection.FieldInfo carriedCount = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentRemove");
-
-		// How many of the item the game has on the mouse (Alt one, Shift half); else all of it.
-		static int Carried(GameItem item)
-		{
-			ItemMouseDragHandler drag = ItemMouseDragHandler.current;
-			if (drag == null || !drag.IsDraggingItem || carriedItem == null || carriedCount == null || carriedItem.GetValue(drag) != item) return item.unitCount;
-			return Math.Min(item.unitCount, Math.Max(1, (int)carriedCount.GetValue(drag)));
+			if (item != null && Takes(into, item)) GraphUtils.TryAcceptAll(into, item, count);
 		}
 
 		static bool Allowed(GameItem source, GameItem target)
@@ -460,6 +460,8 @@ namespace ItemDrawer
 				{
 					if (into != onItem || !Pack(stored, count, onItem, dragged)) GraphUtils.TryAcceptAll(into, stored, count);
 				}
+				// On a drawer of empty containers that take it: one comes out with that many in it.
+				else if (Drawer.WouldTake(Drawer.Of(onItem), stored)) Fill(dragged, onItem, count);
 				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
 				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
 				return;

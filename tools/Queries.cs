@@ -64,7 +64,8 @@ public static class QueryCheck
     public static bool UseOn(GameItem __0) { uses++; usedOn = __0; if (usedUp) __0.unitCount = 0; return false; }
     public static bool TakeOut(ref GameItem __result) { __result = single; return false; }
     public static bool PutDown(GameItem __0, ref bool __result) { if (room) __0.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = room; return false; }
-    public static bool PutBack(GameItem __1, ref int __result) { putBack++; __1.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = 0; return false; }
+    static int lastAmount;
+    public static bool PutBack(GameItem __1, int __2, ref int __result) { putBack++; lastAmount = __2; __1.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = 0; return false; }
     static bool linked, known, dissolves;
     public static bool IsLinked(ref bool __result) { __result = linked; return false; }
     public static bool IsKnown(ref bool __result) { __result = known; return false; }
@@ -275,7 +276,12 @@ public static class QueryCheck
         // A drawer of empty containers: what is dragged onto it goes into the one that comes out.
         holds = true; usable2 = false; room = true; fits = false; single = Item("bottle"); single.unitCount = 1; uses = 0; putBack = 0;
         Check(receives(part, drawer), "an item dragged onto a drawer of empty containers that take it gets one");
-        receive(part, drawer); Check(putBack == 1 && uses == 0, "it goes into the container that came out, which is not used on it");
+        receive(part, drawer); Check(putBack == 1 && uses == 0 && lastAmount == -1, "all of it goes into the container that came out, which is not used on it");
+        // A drawer dragged with a split key: so many of its items, and no use even where there is one.
+        var fill = Bind<Action<GameItem, GameItem, int>>("Gestures", "Fill");
+        usable2 = true; single = Item("bottle"); single.unitCount = 1; putBack = 0;
+        fill(part, drawer, 3); Check(putBack == 1 && uses == 0 && lastAmount == 3, "with a split key that many go in, and nothing is used");
+        usable2 = false;
         holds = false; Check(!receives(part, drawer), "containers that do not take it give none");
         usable2 = true; slotMode = slotModeBefore;
         h.Unpatch(Method("Drawer", "Fits"), HarmonyPatchType.All, h.Id);
