@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.28
 
 - With Wild's Network Expanded, the cartel handler who collects dream dust from a drawer on the counter is recognised by his id. He was recognised by his name, which no longer matched once the game's language was changed while he was on his way.
 - A newly made item (a machine's product, a purchase) joins a drawer of its kind at once again, also when the container has no free cell left for it. Since 0.9.0 such items first had to land in a free cell and were turned away from a full container. That is now so only where taking them in at once gives items for nothing: in the chem finisher (with Pen的便利性优化's batch pressing) and for an item taken out of a packed material.
