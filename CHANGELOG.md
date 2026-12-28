@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.29
 
 - Several items joining drawers in the same frame (a batch of products from a machine) redraw their container once instead of once per item.
 
