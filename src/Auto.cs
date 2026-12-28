@@ -191,12 +191,11 @@ namespace ItemDrawer
 		const int PER_ITEM = 24;
 
 		// A machine whose products are looked for where they lie: the chem finisher (Pen's batch
-		// pressing counts the items in its output and refunds a press that added none) and the
-		// auto butcher (MachineAutoButcher.PlaceAll: a cut that lies nowhere means a full tray).
+		// pressing counts the items in its output and refunds a press that added none).
 		static bool Judged(GameInventory grid)
 		{
 			GameItem owner = grid != null ? grid.GetParentItem() : null;
-			return owner != null && (owner.identifier == FINISHER || owner.IsTag(MachineAutoButcher.AUTO_BUTCHER_TAG));
+			return owner != null && owner.identifier == FINISHER;
 		}
 
 		const string FINISHER = "chem_finisher";
