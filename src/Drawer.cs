@@ -395,6 +395,7 @@ namespace ItemDrawer
 			{
 				Mod.log.Warning("a stored " + strayed.identifier + " had changed where it lay, taken out of its drawer");
 				if (rest != null && !box.grid.UncheckedAccept(rest)) Gestures.SetDown(rest, box.drawer.parentInventory);
+				Auto.Landed(strayed);
 				return;
 			}
 			// Nowhere to go: as it was, and looked at again tomorrow.
