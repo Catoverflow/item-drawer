@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With Visible Item Durability | 物品耐久显示, a drawer of used items (filters, perfumes, compacted materials) shows the greyed picture those items show, as do the copies behind it.
+
 ## 0.9.30
 
 - **Fix**: an item that turned into something else inside a drawer and was moved out next to it was passed over by the automatic drawers. It now joins or makes a drawer like any item that arrives.

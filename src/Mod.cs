@@ -48,6 +48,8 @@ namespace ItemDrawer
 			ModHook.OnCreateTooltipLate += Tip.Add;
 			ModHook.OnHandlingNightlyServicesLate += Drawer.LookOver;
 			ModHook.OnWakingUpLate += Drawer.LookOver;
+			// Mods loaded after this one are there by now: the patches on their code (Patches.Other).
+			ModHook.OnGameLoadedInit += Patches.Sync;
 			Api.On();
 			if (runner == null)
 			{
@@ -68,6 +70,7 @@ namespace ItemDrawer
 			ModHook.OnCreateTooltipLate -= Tip.Add;
 			ModHook.OnHandlingNightlyServicesLate -= Drawer.LookOver;
 			ModHook.OnWakingUpLate -= Drawer.LookOver;
+			ModHook.OnGameLoadedInit -= Patches.Sync;
 			if (runner != null) UnityEngine.Object.Destroy(runner);
 			runner = null;
 		}
@@ -75,6 +78,7 @@ namespace ItemDrawer
 		static void Register(ModItemDirectory directory)
 		{
 			directory.Add(Drawer.ITEM, Drawer.Create);
+			Patches.Sync();
 		}
 
 		public static string Text(string key, params object[] args)

@@ -21,6 +21,7 @@ namespace ItemDrawer
 		{
 			public string key, what, error;
 			public bool core;
+			public bool other;                  // on another mod's method: nothing is missing while that mod is not there
 			internal Func<MethodBase> target;   // the game's method; null if this game version has none
 			internal Type patch;                // the class below that holds the change
 			internal string[] parts;            // which of Prefix, Postfix and Finalizer it has for this method
@@ -52,6 +53,12 @@ namespace ItemDrawer
 		static void Copy(string key, string what, Func<MethodBase> target, Type patch, string into)
 		{
 			entries.Add(new Entry { key = key, what = what, target = target, patch = patch, parts = new string[0], copy = into });
+		}
+
+		// A change to another mod's own method: put on once that mod is loaded (Sync).
+		static void Other(string key, string what, Func<MethodBase> target, Type patch, params string[] parts)
+		{
+			entries.Add(new Entry { other = true, key = key, what = what, target = target, patch = patch, parts = parts, when = () => target() != null });
 		}
 
 		static void Guards(params string[] keys)
@@ -148,6 +155,12 @@ namespace ItemDrawer
 			Soft("shared key", "the drawer's keys being other options' keys too", () => AccessTools.Method(typeof(GameOptionUIManager), "FindPendingKeyOwner"), typeof(SharedKeyPatch), "Postfix");
 			When(() => Keys.InGame);
 
+			// Other mods that read an item's state themselves. Each name written out in full: the game's
+			// mod scanner refuses a lookup whose name it cannot read.
+			Other("wear", "Visible Item Durability greying a drawer's picture", () => AccessTools.Method("ItemDurabilityBars.DurabilityData:IsSupported"), typeof(WearPatch), "Prefix");
+			Other("wear read", "Visible Item Durability greying a drawer's picture", () => AccessTools.Method("ItemDurabilityBars.DurabilityData:TryRead"), typeof(WearPatch), "Prefix");
+			Other("worn", "the copies behind a drawer's greyed picture", () => AccessTools.Method("ItemDurabilityBars.DurabilityAppearance:LateUpdate"), typeof(WornPatch), "Postfix");
+
 			Guards("destroy", "activate", "toggle", "configure", "select", "click", "open", "unload", "menu", "pin");
 		}
 
@@ -171,8 +184,14 @@ namespace ItemDrawer
 		public static List<Entry> Apply(Harmony with)
 		{
 			applied.Clear();
-			foreach (Entry entry in entries) Put(entry, with);
-			return entries;
+			List<Entry> tried = new List<Entry>();
+			foreach (Entry entry in entries)
+			{
+				if (entry.other && entry.target() == null) continue;
+				Put(entry, with);
+				tried.Add(entry);
+			}
+			return tried;
 		}
 
 		static void Put(Entry entry, Harmony with)
