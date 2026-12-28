@@ -8,7 +8,8 @@ namespace ItemDrawer
 	// stand-in item is built from that to compare with. The stand-in lies nowhere and is never
 	// saved. The tag's text, every part as "length:text" ("-1:" for none): version, id, fields
 	// (version 2: their number, then name and value each; version 1: the seven of V1), types,
-	// tags with their seven values, modifiers as Identity.Features writes them.
+	// tags with their seven values, modifiers as Identity.Features writes them. Version 3 is
+	// version 2 for a container that had items in it: which, is not written (Contents.Open).
 	internal static class Kind
 	{
 		public const string TAG = "ITEM_DRAWER_KIND_STRING";
@@ -92,7 +93,7 @@ namespace ItemDrawer
 		static string Pack(GameItem item)
 		{
 			StringBuilder to = new StringBuilder();
-			Put(to, "2");
+			Put(to, Contents.Any(item) ? "3" : "2");
 			Put(to, item.identifier);
 			List<KeyValuePair<string, string>> values = new List<KeyValuePair<string, string>>(Identity.Values(item));
 			Put(to, values.Count.ToString(Identity.plain));
@@ -131,7 +132,7 @@ namespace ItemDrawer
 		{
 			int at = 0;
 			string version = Take(data, ref at);
-			if (version != "1" && version != "2") throw new FormatException("version " + version);
+			if (version != "1" && version != "2" && version != "3") throw new FormatException("version " + version);
 			GameItem item = DirectoryMaster.Item(Take(data, ref at));
 			try
 			{
@@ -161,6 +162,9 @@ namespace ItemDrawer
 				item.state = state;
 				item.modifiedState = state.Clone();
 				if (at < data.Length) Identity.StandsFor(item, Take(data, ref at));
+				// What the factory put into a container is not what the drawer's had.
+				Contents.Clear(item);
+				if (version == "3") Contents.Open(item);
 				// The drawer has the item's own shape and sprite. (Whether the sprite is a mod's,
 				// the item knows from its factory: see Identity.Look.)
 				item.shape = drawer.shape.Clone();

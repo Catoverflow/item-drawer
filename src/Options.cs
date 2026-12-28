@@ -8,7 +8,7 @@ namespace ItemDrawer
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, direct, whole, ghost, egg;
+		static ConfigEntry<bool> make, join, direct, whole, filled, ghost, egg;
 		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
@@ -29,6 +29,7 @@ namespace ItemDrawer
 			Keys.Define(config);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
+			filled = config.Define("Filled", false, "Drawer", () => Mod.Text("cfg_filled"), () => Mod.Text("cfg_filled_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
@@ -114,5 +115,8 @@ namespace ItemDrawer
 
 		// A customer who buys no item twice takes a drawer of several all the same.
 		public static bool Whole { get { return whole != null && whole.Value; } }
+
+		// Experimental: some containers are stored with what is in them (see Identity.Refusal).
+		public static bool Filled { get { return filled != null && filled.Value; } }
 	}
 }

@@ -51,3 +51,7 @@ cfg_variety_tip,Aus: Sie kaufen nur Schubladen mit einem einzigen Gegenstand.
 loose_tip,Schubladen automatisch anlegen: Aus
 loose_on,{0}: automatisches Anlegen aus
 loose_off,{0}: automatisches Anlegen ein
+why_contents,Anderer Inhalt
+why_try,Zum Stapeln die experimentelle Einstellung in den Mod-Einstellungen einschalten
+cfg_filled,Gefüllte Behälter stapeln (experimentell)
+cfg_filled_tip,"Tabletten- und Teststreifenbehälter, Samentüten, Bierkästen und Chemikalienflaschen kommen mit ihrem Inhalt in Schubladen. Jeder entnommene enthält dasselbe."

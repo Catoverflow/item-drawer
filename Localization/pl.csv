@@ -51,3 +51,7 @@ cfg_variety_tip,Wyłączone: kupują tylko szuflady z jednym przedmiotem.
 loose_tip,Automatycznie twórz szuflady: wył.
 loose_on,{0}: automatyczne tworzenie wyłączone
 loose_off,{0}: automatyczne tworzenie włączone
+why_contents,Inna zawartość
+why_try,"Włącz eksperymentalną opcję w ustawieniach moda, aby je układać"
+cfg_filled,Układaj pełne pojemniki (eksperymentalne)
+cfg_filled_tip,"Pojemniki na tabletki i paski testowe, torebki nasion, skrzynki piwa i butelki chemikaliów trafiają do szuflad razem z zawartością. Każdy wyjęty zawiera to samo."

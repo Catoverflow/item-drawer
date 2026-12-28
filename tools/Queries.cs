@@ -276,7 +276,7 @@ public static class QueryCheck
         // A drawer of empty containers: what is dragged onto it goes into the one that comes out.
         holds = true; usable2 = false; room = true; fits = false; single = Item("bottle"); single.unitCount = 1; uses = 0; putBack = 0;
         Check(receives(part, drawer), "an item dragged onto a drawer of empty containers that take it gets one");
-        receive(part, drawer); Check(putBack == 1 && uses == 0 && lastAmount == -1, "all of it goes into the container that came out, which is not used on it");
+        receive(part, drawer); Check(putBack == 1 && uses == 0 && lastAmount == part.unitCount, "what is on the mouse goes into the container that came out, which is not used on it");
         // A drawer dragged with a split key: so many of its items, and no use even where there is one.
         var fill = Bind<Action<GameItem, GameItem, int>>("Gestures", "Fill");
         usable2 = true; single = Item("bottle"); single.unitCount = 1; putBack = 0;

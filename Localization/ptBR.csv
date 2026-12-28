@@ -51,3 +51,7 @@ cfg_variety_tip,Desativado: só compram gavetas com um único item.
 loose_tip,Criar gavetas automaticamente: Não
 loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada
+why_contents,Conteúdo diferente
+why_try,Ative a opção experimental nas configurações do mod para empilhar
+cfg_filled,Empilhar recipientes cheios (experimental)
+cfg_filled_tip,"Frascos de comprimidos e de tiras de teste, pacotes de sementes, caixas de cerveja e frascos de produtos químicos vão em gavetas com o que têm dentro. Cada um sai com o mesmo conteúdo."

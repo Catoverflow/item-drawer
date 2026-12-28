@@ -51,3 +51,7 @@ cfg_variety_tip,Désactivé : ils n'achètent que les tiroirs contenant un seul 
 loose_tip,Créer des tiroirs automatiquement : non
 loose_on,{0} : création automatique désactivée
 loose_off,{0} : création automatique activée
+why_contents,Contenu différent
+why_try,Activez l'option expérimentale dans les réglages du mod pour les empiler
+cfg_filled,Empiler les récipients pleins (expérimental)
+cfg_filled_tip,"Les boîtes de comprimés et de bandelettes, les sachets de graines, les caisses de bière et les flacons de produits chimiques vont dans un tiroir avec leur contenu. Chacun en ressort avec le même contenu."

@@ -51,3 +51,7 @@ cfg_variety_tip,Off: they only buy drawers with a single item.
 loose_tip,Make drawers automatically: Off
 loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on
+why_contents,Different contents
+why_try,Turn on the experimental setting in the mod's settings to stack these
+cfg_filled,Stack filled containers (experimental)
+cfg_filled_tip,"Tablet and test strip containers, seed packets, beer cases and bottles of chemicals go in drawers with what is in them. Each one taken out holds the same."

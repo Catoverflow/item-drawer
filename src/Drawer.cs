@@ -31,7 +31,9 @@ namespace ItemDrawer
 		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
 		public GameItem shut;       // the stored item whose own grids are locked while it lies here (see Seal)
 		public readonly List<GameInventory> locked = new List<GameInventory>();
-		public GameItem stuck;      // a stored container that is no longer empty and found no place outside (see Spill)
+		public GameItem stuck;      // a stored container that is no longer as it came and found no place outside (see Spill)
+		public GameItem model;      // what each unit of a stored container holds: a copy kept apart; null: nothing (see Model)
+		public GameItem modelOf;    // the stored item the model was made for
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
 		public GameItem pictureOf;                 // the item the drawer's picture was last asked of (see PicturePatch)
@@ -307,6 +309,7 @@ namespace ItemDrawer
 			foreach (GameInventory grid in box.locked) grid.overrideLockInsert = false;
 			box.locked.Clear();
 			box.shut = item;
+			Forget(box);
 			if (item == null) return;
 			foreach (GameInventory grid in GraphUtils.FindChildrenType<GameInventory>(item))
 			{
@@ -325,28 +328,74 @@ namespace ItemDrawer
 			finally { foreach (GameInventory grid in box.locked) grid.overrideLockInsert = true; }
 		}
 
-		// A stored container that is no longer empty (a machine filled it where it lay, or
-		// code that asks no grid put something in): that one comes out as it is, set down as
-		// anything that leaves a drawer (Gestures.SetDown), and the others stay, empty: a copy
-		// of a container is always an empty one (Identity.Copy).
-		static void Spill(Box box, GameItem filled)
+		// ---- What a stored container holds ----
+		// Every unit holds the same: nothing, or (experimental, see Identity.Refusal) what the
+		// container held when it came. The stored item is one of them, and can change where it
+		// lies, so what the others hold is kept apart: the model, a copy that lies nowhere,
+		// made when it is first asked for. Every item split off is filled as the model is.
+		static GameItem Model(Box box)
 		{
-			GameItem rest = filled.unitCount > 1 ? filled.GetSplitItem(filled.unitCount - 1) : null;
-			if (Gestures.SetDown(filled, box.drawer.parentInventory))
+			GameItem stored = box.shut;
+			if (box.modelOf == stored || SaveManager.IsDecoding) return box.model;
+			Forget(box);
+			box.modelOf = stored;
+			if (stored == null || !Holds(box, stored) || !Identity.Filled(stored)) return null;
+			GameItem model = DirectoryMaster.Item(stored.identifier);
+			Identity.Copy(stored, model);
+			Contents.Fill(stored, model);
+			GameItemElement element = model as GameItemElement;
+			if (element != null && element.handler != null) element.handler.gameObject.SetActive(false);
+			box.model = model;
+			return model;
+		}
+
+		static void Forget(Box box)
+		{
+			if (box.model != null && !Gone(box.model)) box.model.Destroy();
+			box.model = null;
+			box.modelOf = null;
+		}
+
+		static bool Holds(Box box, GameItem stored)
+		{
+			return box.locked.Count > 0 || stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG);
+		}
+
+		// A copy of the stored item (SplitPatch) gets what the model holds.
+		public static void Restore(Box box, GameItem stored, GameItem copy)
+		{
+			if (box.shut != stored || !Holds(box, stored)) return;
+			GameItem model = Model(box);
+			if (stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) Contents.Pour(model, copy);
+			if (model != null) Contents.Fill(model, copy);
+		}
+
+		// Whether the stored container no longer holds what the model does.
+		static bool Strayed(Box box, GameItem stored)
+		{
+			if (box.shut != stored || !Holds(box, stored)) return false;
+			GameItem model = Model(box);
+			if (model == null) return Identity.Filled(stored);
+			return !Contents.SameLiquid(stored, model) || Contents.Difference(stored, model) != null;
+		}
+
+		// A stored container that has changed where it lay (a machine filled it, something
+		// was taken out of it or put in by code that asks no grid): that one comes out as it
+		// is, set down as anything that leaves a drawer (Gestures.SetDown), and the others
+		// stay as they were.
+		static void Spill(Box box, GameItem strayed)
+		{
+			GameItem rest = strayed.unitCount > 1 ? strayed.GetSplitItem(strayed.unitCount - 1) : null;
+			if (Gestures.SetDown(strayed, box.drawer.parentInventory))
 			{
-				Mod.log.Warning("a stored " + filled.identifier + " was no longer empty, taken out of its drawer");
+				Mod.log.Warning("a stored " + strayed.identifier + " had changed where it lay, taken out of its drawer");
 				if (rest != null && !box.grid.UncheckedAccept(rest)) Gestures.SetDown(rest, box.drawer.parentInventory);
 				return;
 			}
 			// Nowhere to go: as it was, and looked at again tomorrow.
-			if (rest != null) SlotMarker.StackItemUnchecked(rest, filled, rest.unitCount);
-			box.stuck = filled;
-			Mod.log.Warning("a stored " + filled.identifier + " is no longer empty and found no place outside its drawer");
-		}
-
-		static bool Filled(Box box, GameItem stored)
-		{
-			return (box.locked.Count > 0 || stored.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) && Identity.Filled(stored);
+			if (rest != null) SlotMarker.StackItemUnchecked(rest, strayed, rest.unitCount);
+			box.stuck = strayed;
+			Mod.log.Warning("a stored " + strayed.identifier + " has changed where it lay and found no place outside its drawer");
 		}
 
 		static void Added(Box box, GameItem item)
@@ -433,9 +482,9 @@ namespace ItemDrawer
 			if (stored == null || Gone(drawer) || !stored.MayRemove()) return null;
 			amount = Math.Min(amount, stored.MaxNumRemove());
 			if (amount < 1) return null;
-			// A container that was filled where it lay stays behind, for Spill: the others are empty.
+			// A container that has changed where it lay stays behind, for Spill.
 			Box box = Of(drawer);
-			if (amount >= stored.unitCount && amount > 1 && Filled(box, stored)) amount--;
+			if (amount >= stored.unitCount && amount > 1 && Strayed(box, stored)) amount--;
 			// Part of the stack is a copy of the stored item (SplitPatch); all of it is the item itself.
 			if (amount < stored.unitCount) return stored.GetSplitItem(amount);
 			stored.parentInventory.Expel(stored);
@@ -609,7 +658,7 @@ namespace ItemDrawer
 				if (keep != null) Show(box, keep);
 				return;
 			}
-			if (keep != null && keep != box.stuck && Filled(box, keep))
+			if (keep != null && keep != box.stuck && Strayed(box, keep))
 			{
 				// The moves put the drawer back on the list.
 				Spill(box, keep);

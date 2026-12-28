@@ -50,38 +50,57 @@ namespace ItemDrawer
 			// What holds liquid or other things: only what the game lets into a container itself
 			// (no machine, crate or backpack), and only empty. In a drawer it stays so (Drawer.Seal).
 			// A liquid container by the game's own flag (taken off a bottle once wine ferments in it).
-			List<GameInventory> grids = GraphUtils.FindChildrenType<GameInventory>(item);
+			List<GameInventory> grids = Contents.Grids(item);
 			if (grids.Count > 0 || item.contentWindow != null || item.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG))
 			{
 				if (!Nests(item)) return "why_inventory";
-				if (!WaterHelper.IsEmpty(item) || Inside(grids).Count > 0) return "why_full";
+				List<GameItem> inside = Contents.In(grids);
+				if (inside.Count > 0 || !WaterHelper.IsEmpty(item))
+				{
+					// Experimental: the listed ones as they are, holding plain items only.
+					if (!filled.Contains(item.identifier)) return "why_full";
+					if (!Options.Filled) return "why_full" + TRY;
+					foreach (GameItem held in inside)
+					{
+						if (Refusal(held) != null || Contents.Any(held)) return "why_full";
+					}
+				}
 			}
 			return null;
 		}
 
-		// The game's rule for what a container takes (ContainerHelper.CanContainerStoredItem), ownership aside.
+		// After a reason: the experimental setting would let the item in (see Explain).
+		public const string TRY = "+";
+
+		// A reason in the player's language.
+		public static string Explain(string reason)
+		{
+			if (!reason.EndsWith(TRY, StringComparison.Ordinal)) return Mod.Text(reason);
+			return Mod.Text(reason.Substring(0, reason.Length - TRY.Length)) + "\n" + Mod.Text("why_try");
+		}
+
+		// Containers stored with what is in them (Options.Filled): the game's small packs, whose
+		// contents do not change by themselves, and its bottles of one chemical.
+		static readonly HashSet<string> filled = new HashSet<string>
+		{
+			"water_test_container", "water_tablet_container", "nutrient_tablet_container", "nutrifruit_seed_packet", "beerCase",
+			"med_bottle_red", "med_bottle_blue", "med_bottle_violet", "med_bottle_orange", "med_bottle_small_pink",
+			"med_bottle_sulfur", "med_bottle_catalytic_culture", "med_bottle_saltpeter",
+		};
+
+		// The game's rule for what a container takes (ContainerHelper.CanContainerStoredItem,
+		// and IsNestingAllowed for a package such as a seed packet), ownership aside.
 		static bool Nests(GameItem item)
 		{
 			if (item.IsGameItemType("MACHINE")) return false;
-			return !(item.IsTag(ContainerHelper.BACKPACK_TAG) || item.IsTag(ContainerHelper.CONTAINER_TAG)) || ContainerHelper.IsNestableDevice(item);
+			if (!item.IsTag(ContainerHelper.BACKPACK_TAG) && !item.IsTag(ContainerHelper.CONTAINER_TAG)) return true;
+			return ContainerHelper.IsNestableDevice(item) || ContainerHelper.IsStorablePackage(item);
 		}
 
 		// Liquid in it, or an item in one of its grids.
 		public static bool Filled(GameItem item)
 		{
-			return !WaterHelper.IsEmpty(item) || Inside(GraphUtils.FindChildrenType<GameInventory>(item)).Count > 0;
-		}
-
-		// The items lying in these grids.
-		static List<GameItem> Inside(List<GameInventory> grids)
-		{
-			List<GameItem> found = new List<GameItem>();
-			foreach (GameInventory grid in grids)
-			{
-				List<GameItem> held = grid.childItems;
-				if (held != null) found.AddRange(held);
-			}
-			return found;
+			return !WaterHelper.IsEmpty(item) || Contents.Any(item);
 		}
 
 		// ---- The scalar fields ----
@@ -181,7 +200,7 @@ namespace ItemDrawer
 			{
 				if (!b.itemTypes.Contains(a.itemTypes[i])) return new Diff("why_types", "types");
 			}
-			return Uncovered(a.state, b.state, false) ?? Uncovered(b.state, a.state, true);
+			return Uncovered(a.state, b.state, false) ?? Uncovered(b.state, a.state, true) ?? Contents.Difference(a, b);
 		}
 
 		static int Count<T>(List<T> list)
@@ -295,7 +314,7 @@ namespace ItemDrawer
 		static int liquids = -1;
 		static bool listed = true;
 
-		static bool IsLiquidAmount(string name)
+		public static bool IsLiquidAmount(string name)
 		{
 			if (listed)
 			{
@@ -479,7 +498,7 @@ namespace ItemDrawer
 			if (kind == null || kind.identifier != dragged.identifier) return null;
 
 			string refusal = Refusal(dragged) ?? (pairing ? Refusal(kind) : null);
-			if (refusal != null) return refusal == "" ? null : Mod.Text(refusal);
+			if (refusal != null) return refusal == "" ? null : Explain(refusal);
 			Diff diff = Difference(dragged, kind, pairing);
 			if (diff == null || diff.kind == null) return null;
 			string none = Mod.Text("why_none");
@@ -499,15 +518,6 @@ namespace ItemDrawer
 			foreach (KeyValuePair<string, TagState> pair in from.state.dict)
 			{
 				state.dict[pair.Key] = pair.Value != null ? pair.Value.Clone() : null;
-			}
-			// A copy of a container is an empty one, whatever has got into the one it is a copy
-			// of since (Drawer.Spill): no liquid, and below nothing the factory put in.
-			if (from.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG))
-			{
-				foreach (KeyValuePair<string, TagState> pair in state.dict)
-				{
-					if (pair.Value != null && pair.Value.GetInt() != 0 && IsLiquidAmount(pair.Key)) pair.Value.SetInt(0);
-				}
 			}
 			to.state = state;
 			// An item's own two lists do share their tags, as in the game.
@@ -540,11 +550,9 @@ namespace ItemDrawer
 			// its factory ran, perhaps from tags the factory rolled.
 			to.useSpriteFromMod = from.useSpriteFromMod;
 			to.SetSprite(from.spriteAtlasPath, from.spritePath);
-			// What the factory put into a container.
-			foreach (GameItem inside in Inside(GraphUtils.FindChildrenType<GameInventory>(to)))
-			{
-				if (!Drawer.Gone(inside)) inside.Destroy();
-			}
+			// What the factory put into a container. What a copy holds is the drawer's to say
+			// (Drawer.Restore).
+			Contents.Clear(to);
 			Loaded(to);
 		}
 

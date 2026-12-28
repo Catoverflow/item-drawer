@@ -51,3 +51,7 @@ cfg_variety_tip,关闭时，这类顾客只买仅含一件物品的抽屉。
 loose_tip,不自动生成抽屉
 loose_on,{0}：不再自动生成抽屉
 loose_off,{0}：恢复自动生成抽屉
+why_contents,内容物不同
+why_try,在设置里开启实验性功能以堆叠
+cfg_filled,堆叠非空容器（实验性）
+cfg_filled_tip,药片瓶、试纸盒、种子袋、啤酒箱和化学品瓶可以连同内容物放进抽屉，取出的每一个内容相同。

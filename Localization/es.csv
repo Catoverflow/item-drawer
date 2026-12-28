@@ -51,3 +51,7 @@ cfg_variety_tip,Desactivado: solo compran cajones con un único objeto.
 loose_tip,Crear cajones automáticamente: No
 loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada
+why_contents,Contenido distinto
+why_try,Activa la opción experimental en los ajustes del mod para apilarlos
+cfg_filled,Apilar recipientes llenos (experimental)
+cfg_filled_tip,"Los botes de pastillas y de tiras reactivas, los sobres de semillas, las cajas de cerveza y los frascos de productos químicos van en cajones con su contenido. Cada uno sale con el mismo contenido."

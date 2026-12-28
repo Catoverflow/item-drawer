@@ -51,3 +51,7 @@ cfg_variety_tip,Disattivato: comprano solo cassetti con un unico oggetto.
 loose_tip,Crea cassetti automaticamente: No
 loose_on,{0}: creazione automatica disattivata
 loose_off,{0}: creazione automatica attivata
+why_contents,Contenuto diverso
+why_try,Attiva l'opzione sperimentale nelle impostazioni della mod per impilarli
+cfg_filled,Impila contenitori pieni (sperimentale)
+cfg_filled_tip,"Contenitori di compresse e di strisce reattive, bustine di semi, casse di birra e flaconi di sostanze chimiche vanno nei cassetti con il loro contenuto. Ognuno esce con lo stesso contenuto."

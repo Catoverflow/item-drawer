@@ -66,11 +66,16 @@ namespace ItemDrawer
 				{
 					// A stack that left a drawer whole and is split elsewhere. Not the game's own stacks
 					// (not bought yet) nor another mod's (those have a stacking rule of their own).
-					if (__instance.mayStackItemFunc == null && GeneralHelper.IsItemOwned(__instance) && !__instance.IsTag(GameCharacterItem.TAG_NOT_PURCHASED)) Identity.Copy(__instance, __result);
+					if (__instance.mayStackItemFunc == null && GeneralHelper.IsItemOwned(__instance) && !__instance.IsTag(GameCharacterItem.TAG_NOT_PURCHASED))
+					{
+						Identity.Copy(__instance, __result);
+						Contents.Fill(__instance, __result);
+					}
 				}
 				else
 				{
 					Identity.Copy(__instance, __result);
+					Drawer.Restore(box, __instance, __result);
 					Bought.Add(box, -(long)Bought.Of(__instance) * __0);
 					Auto.Released(__result);
 				}

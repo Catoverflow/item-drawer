@@ -186,11 +186,24 @@ namespace ItemDrawer
 			else Auto.Landed(one);
 		}
 
-		// All of the dragged item that fits; of a drawer, of what it holds, or so many (a split key).
+		// As much of the dragged item as is on the mouse and fits; of a drawer, of what it holds,
+		// or so many (a split key).
 		static void Insert(GameItem source, GameItem into, int count)
 		{
 			GameItem item = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
-			if (item != null && Takes(into, item)) GraphUtils.TryAcceptAll(into, item, count);
+			if (item != null && Takes(into, item)) GraphUtils.TryAcceptAll(into, item, count > 0 ? count : Carried(item));
+		}
+
+		static readonly System.Reflection.FieldInfo carriedItem = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentItem");
+		static readonly System.Reflection.FieldInfo carriedCount = HarmonyLib.AccessTools.Field(typeof(ItemMouseDragHandler), "currentRemove");
+
+		// How many of a stack the game has on the mouse (its own keys: left Alt one, left Shift
+		// half); else all of it.
+		static int Carried(GameItem item)
+		{
+			ItemMouseDragHandler drag = ItemMouseDragHandler.current;
+			if (drag == null || !drag.IsDraggingItem || carriedItem == null || carriedCount == null || carriedItem.GetValue(drag) != item) return item.unitCount;
+			return Math.Min(item.unitCount, Math.Max(1, (int)carriedCount.GetValue(drag)));
 		}
 
 		static bool Allowed(GameItem source, GameItem target)
