@@ -7,7 +7,8 @@ cfg_auto_make,Criar gavetas automaticamente
 cfg_auto_make_tip,Um item que chega ao depósito ou à área principal ao lado de um idêntico forma uma gaveta com ele. Também ativa guardar em gavetas. Pode ser desativado para um item específico clicando com o botão direito na gaveta dele.
 why_none,nada
 why_value,Valor diferente ({0} / {1})
-why_name,Nome ou aparência diferente
+why_name,Nome diferente ({0} / {1})
+why_look,Aparência diferente ({0} / {1})
 why_description,Descrição diferente
 why_shape,Formato diferente
 why_types,Tipo diferente
@@ -28,6 +29,7 @@ cfg_frame,Moldura
 cfg_ground,Fundo
 cfg_ghost,Fantasma do item
 cfg_section_drawer,Gaveta
+cfg_section_experimental,Experimental
 cfg_section_appearance,Aparência
 opt_box,Moldura 3D
 opt_flat,Moldura plana
@@ -52,8 +54,10 @@ loose_tip,Criar gavetas automaticamente: Não
 loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada
 why_contents,Conteúdo diferente
+why_listed,Este tipo de recipiente só vai em uma gaveta vazio
+why_held,Contém algo que não vai em gavetas
 why_try,Ative a opção experimental nas configurações do mod para empilhar
 why_not,Não empilha em uma gaveta: {0}
 why_pour,"recipientes parcialmente cheios são despejados; vazios ou cheios empilham"
-cfg_filled,Empilhar recipientes cheios (experimental)
+cfg_filled,Empilhar recipientes cheios
 cfg_filled_tip,"Permite guardar em gavetas alguns recipientes cheios, como um frasco de comprimidos purificadores de água."

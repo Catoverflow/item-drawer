@@ -7,7 +7,8 @@ cfg_auto_make,Automatycznie twórz szuflady
 cfg_auto_make_tip,Przedmiot, który trafia do magazynu lub głównej strefy sklepu obok identycznego, tworzy z nim szufladę. Włącza też odkładanie do szuflad. Można wyłączyć dla konkretnego przedmiotu, klikając jego szufladę PPM.
 why_none,brak
 why_value,Inna wartość ({0} / {1})
-why_name,Inna nazwa lub wygląd
+why_name,Inna nazwa ({0} / {1})
+why_look,Inny wygląd ({0} / {1})
 why_description,Inny opis
 why_shape,Inny kształt
 why_types,Inny typ
@@ -28,6 +29,7 @@ cfg_frame,Ramka
 cfg_ground,Tło
 cfg_ghost,Duch przedmiotu
 cfg_section_drawer,Szuflada
+cfg_section_experimental,Eksperymentalne
 cfg_section_appearance,Wygląd
 opt_box,Ramka 3D
 opt_flat,Płaska ramka
@@ -52,8 +54,10 @@ loose_tip,Automatycznie twórz szuflady: wył.
 loose_on,{0}: automatyczne tworzenie wyłączone
 loose_off,{0}: automatyczne tworzenie włączone
 why_contents,Inna zawartość
+why_listed,Ten rodzaj pojemnika trafia do szuflady tylko pusty
+why_held,Zawiera coś, co nie trafia do szuflad
 why_try,"Włącz eksperymentalną opcję w ustawieniach moda, aby je układać"
 why_not,Nie trafia do szuflady: {0}
 why_pour,"częściowo napełnione pojemniki są przelewane; puste lub pełne trafiają do szuflady"
-cfg_filled,Układaj pełne pojemniki (eksperymentalne)
+cfg_filled,Układaj pełne pojemniki
 cfg_filled_tip,"Pozwala wkładać do szuflad niektóre pełne pojemniki, np. butelkę tabletek do uzdatniania wody."

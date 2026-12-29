@@ -7,7 +7,8 @@ cfg_auto_make,自动生成抽屉
 cfg_auto_make_tip,物品进入储藏区或商店主区域时，若已有完全相同的物品，则自动合成为抽屉。同时启用自动并入抽屉。右键其抽屉可为特定物品关闭自动生成。
 why_none,无
 why_value,价值不同（{0} / {1}）
-why_name,名称或外观不同
+why_name,名称不同（{0} / {1}）
+why_look,外观不同（{0} / {1}）
 why_description,说明不同
 why_shape,形状不同
 why_types,类型不同
@@ -28,6 +29,7 @@ cfg_frame,边框
 cfg_ground,背景
 cfg_ghost,物品重影
 cfg_section_drawer,抽屉
+cfg_section_experimental,实验性
 cfg_section_appearance,外观
 opt_box,立体边框
 opt_flat,平边框
@@ -52,8 +54,10 @@ loose_tip,不自动生成抽屉
 loose_on,{0}：不再自动生成抽屉
 loose_off,{0}：恢复自动生成抽屉
 why_contents,内容物不同
+why_listed,这种容器只有空的才能放进抽屉
+why_held,里面有不能放进抽屉的物品
 why_try,在设置里开启实验性功能以堆叠
 why_not,不能叠进抽屉：{0}
 why_pour,未装满的容器拖到一起是倒液体，全空或全满才叠成抽屉
-cfg_filled,堆叠非空容器（实验性）
+cfg_filled,堆叠非空容器
 cfg_filled_tip,允许部分非空容器进入抽屉，例如净水药片瓶。

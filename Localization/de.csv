@@ -7,7 +7,8 @@ cfg_auto_make,Schubladen automatisch anlegen
 cfg_auto_make_tip,Ein Gegenstand, der im Lager oder im Hauptbereich neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das Einsortieren ein. Kann per Rechtsklick auf eine Schublade für deren Gegenstand deaktiviert werden.
 why_none,nichts
 why_value,Anderer Wert ({0} / {1})
-why_name,Anderer Name oder anderes Aussehen
+why_name,Anderer Name ({0} / {1})
+why_look,Anderes Aussehen ({0} / {1})
 why_description,Andere Beschreibung
 why_shape,Andere Form
 why_types,Anderer Typ
@@ -28,6 +29,7 @@ cfg_frame,Rahmen
 cfg_ground,Hintergrund
 cfg_ghost,Geisterbild des Gegenstands
 cfg_section_drawer,Schublade
+cfg_section_experimental,Experimentell
 cfg_section_appearance,Aussehen
 opt_box,3D-Rahmen
 opt_flat,Flacher Rahmen
@@ -52,8 +54,10 @@ loose_tip,Schubladen automatisch anlegen: Aus
 loose_on,{0}: automatisches Anlegen aus
 loose_off,{0}: automatisches Anlegen ein
 why_contents,Anderer Inhalt
+why_listed,Diese Art Behälter kommt nur leer in eine Schublade
+why_held,Er enthält etwas, das nicht in Schubladen kommt
 why_try,Zum Stapeln die experimentelle Einstellung in den Mod-Einstellungen einschalten
 why_not,Nicht in einer Schublade gestapelt: {0}
 why_pour,"teilweise gefüllte Behälter werden umgegossen; leere oder volle werden gestapelt"
-cfg_filled,Gefüllte Behälter stapeln (experimentell)
+cfg_filled,Gefüllte Behälter stapeln
 cfg_filled_tip,"Lässt einige gefüllte Behälter in Schubladen, etwa eine Flasche mit Wasserreinigungstabletten."

@@ -7,7 +7,8 @@ cfg_auto_make,Créer des tiroirs automatiquement
 cfg_auto_make_tip,Un objet qui arrive dans la réserve ou la zone principale à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement dans les tiroirs. Peut être désactivé pour un objet précis via un clic droit sur son tiroir.
 why_none,aucun
 why_value,Valeur différente ({0} / {1})
-why_name,Nom ou apparence différents
+why_name,Nom différent ({0} / {1})
+why_look,Apparence différente ({0} / {1})
 why_description,Description différente
 why_shape,Forme différente
 why_types,Type différent
@@ -28,6 +29,7 @@ cfg_frame,Cadre
 cfg_ground,Fond
 cfg_ghost,Fantôme de l'objet
 cfg_section_drawer,Tiroir
+cfg_section_experimental,Expérimental
 cfg_section_appearance,Apparence
 opt_box,Cadre 3D
 opt_flat,Cadre plat
@@ -52,8 +54,10 @@ loose_tip,Créer des tiroirs automatiquement : non
 loose_on,{0} : création automatique désactivée
 loose_off,{0} : création automatique activée
 why_contents,Contenu différent
+why_listed,Ce type de récipient ne va dans un tiroir que vide
+why_held,Il contient quelque chose qui ne va pas dans les tiroirs
 why_try,Activez l'option expérimentale dans les réglages du mod pour les empiler
 why_not,Non empilé dans un tiroir : {0}
 why_pour,"les récipients à moitié pleins sont versés ; vides ou pleins, ils s'empilent"
-cfg_filled,Empiler les récipients pleins (expérimental)
+cfg_filled,Empiler les récipients pleins
 cfg_filled_tip,"Permet de ranger certains récipients pleins dans un tiroir, par exemple un tube de tablettes assainissantes."

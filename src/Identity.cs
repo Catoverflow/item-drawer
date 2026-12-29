@@ -57,12 +57,13 @@ namespace ItemDrawer
 				List<GameItem> inside = Contents.In(grids);
 				if (inside.Count > 0 || !WaterHelper.IsEmpty(item))
 				{
-					// Experimental: the listed ones as they are, holding plain items only.
-					if (!filled.Contains(item.identifier)) return "why_full";
+					// Experimental: the listed ones as they are, holding plain items only. With the
+					// setting on, "only empty ones" is no longer the whole truth: said as it is.
+					if (!filled.Contains(item.identifier)) return Options.Filled ? "why_listed" : "why_full";
 					if (!Options.Filled) return "why_full" + TRY;
 					foreach (GameItem held in inside)
 					{
-						if (Refusal(held) != null || Contents.Any(held)) return "why_full";
+						if (Refusal(held) != null || Contents.Any(held)) return "why_held";
 					}
 				}
 			}
@@ -140,8 +141,8 @@ namespace ItemDrawer
 			new Field("name", "why_name", null, i => i.name, (i, v) => i.name = v),
 			new Field("shortDescription", "why_description", null, i => i.shortDescription, (i, v) => i.shortDescription = v),
 			new Field("flavorText", "why_description", null, i => i.flavorText, (i, v) => i.flavorText = v),
-			new Field("spritePath", "why_name", null, i => i.spritePath, null),
-			new Field("spriteAtlasPath", "why_name", null, i => i.spriteAtlasPath, null),
+			new Field("spritePath", "why_look", null, i => i.spritePath, null),
+			new Field("spriteAtlasPath", "why_look", null, i => i.spriteAtlasPath, null),
 		};
 
 		// For writing an item down and reading it back (see Kind): name and value of each field
@@ -171,6 +172,20 @@ namespace ItemDrawer
 			return Difference(a, b, false) == null;
 		}
 
+		// A picture's path as shown to the player: the file's name, where that tells the two apart.
+		static string Tail(string path)
+		{
+			return string.IsNullOrEmpty(path) ? path : path.Substring(path.LastIndexOfAny(new[] { '/', '\\' }) + 1);
+		}
+
+		const int BRIEF = 40;
+
+		static string Brief(string text)
+		{
+			if (string.IsNullOrEmpty(text)) return null;
+			return text.Length <= BRIEF ? text : text.Substring(0, BRIEF) + "…";
+		}
+
 		// What tells two items apart, or null if nothing does.
 		public static Diff Difference(GameItem a, GameItem b, bool shape)
 		{
@@ -179,8 +194,11 @@ namespace ItemDrawer
 			foreach (Field field in fields)
 			{
 				if (field.Equal(a, b)) continue;
-				bool value = field.kind == "why_value";
-				return new Diff(field.kind, field.name, value ? field.Read(a) : null, value ? field.Read(b) : null);
+				// Shown with both values, but for the descriptions: too long for a line by the mouse.
+				if (field.kind == "why_description") return new Diff(field.kind, field.name);
+				string mine = field.Read(a), other = field.Read(b);
+				bool look = field.kind == "why_look" && Tail(mine) != Tail(other);
+				return new Diff(field.kind, field.name, Brief(look ? Tail(mine) : mine), Brief(look ? Tail(other) : other));
 			}
 			if (shape && (a.shape.width != b.shape.width || a.shape.height != b.shape.height)) return new Diff("why_shape", "shape");
 			if (Count(a.itemFeatures) > 0 || Count(b.itemFeatures) > 0)

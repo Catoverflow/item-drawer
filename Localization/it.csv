@@ -7,7 +7,8 @@ cfg_auto_make,Crea cassetti automaticamente
 cfg_auto_make_tip,Un oggetto che arriva nel magazzino o nell'area principale accanto a uno identico forma un cassetto con esso. Attiva anche il riporre nei cassetti. Può essere disattivato per un singolo oggetto facendo clic destro sul suo cassetto.
 why_none,nessuno
 why_value,Valore diverso ({0} / {1})
-why_name,Nome o aspetto diverso
+why_name,Nome diverso ({0} / {1})
+why_look,Aspetto diverso ({0} / {1})
 why_description,Descrizione diversa
 why_shape,Forma diversa
 why_types,Tipo diverso
@@ -28,6 +29,7 @@ cfg_frame,Cornice
 cfg_ground,Sfondo
 cfg_ghost,Fantasma dell'oggetto
 cfg_section_drawer,Cassetto
+cfg_section_experimental,Sperimentale
 cfg_section_appearance,Aspetto
 opt_box,Cornice 3D
 opt_flat,Cornice piatta
@@ -52,8 +54,10 @@ loose_tip,Crea cassetti automaticamente: No
 loose_on,{0}: creazione automatica disattivata
 loose_off,{0}: creazione automatica attivata
 why_contents,Contenuto diverso
+why_listed,Questo tipo di contenitore va in un cassetto solo se vuoto
+why_held,Contiene qualcosa che non va nei cassetti
 why_try,Attiva l'opzione sperimentale nelle impostazioni della mod per impilarli
 why_not,Non impilato in un cassetto: {0}
 why_pour,"i contenitori pieni a metà vengono versati; vuoti o pieni si impilano"
-cfg_filled,Impila contenitori pieni (sperimentale)
+cfg_filled,Impila contenitori pieni
 cfg_filled_tip,"Consente di mettere nei cassetti alcuni contenitori pieni, come un flacone di compresse per purificare l'acqua."

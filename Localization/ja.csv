@@ -7,7 +7,8 @@ cfg_auto_make,引き出しを自動作成
 cfg_auto_make_tip,倉庫や店のメインエリアに同一のアイテムがあると、一緒に引き出しになります。自動収納も有効になります。引き出しを右クリックすると、そのアイテムだけ自動作成をオフにできます。
 why_none,なし
 why_value,価値が異なります（{0} / {1}）
-why_name,名前または見た目が異なります
+why_name,名前が異なります（{0} / {1}）
+why_look,見た目が異なります（{0} / {1}）
 why_description,説明が異なります
 why_shape,形が異なります
 why_types,種類が異なります
@@ -28,6 +29,7 @@ cfg_frame,枠
 cfg_ground,背景
 cfg_ghost,アイテムの残像
 cfg_section_drawer,引き出し
+cfg_section_experimental,実験的
 cfg_section_appearance,外観
 opt_box,立体枠
 opt_flat,平面枠
@@ -52,8 +54,10 @@ loose_tip,引き出しを自動作成しない
 loose_on,{0}：自動作成オフ
 loose_off,{0}：自動作成オン
 why_contents,中身が異なります
+why_listed,この種類の容器は空のときだけ引き出しに入れられます
+why_held,引き出しに入れられないものが入っています
 why_try,設定で実験的機能を有効にするとスタックできます
 why_not,引き出しにスタックできません：{0}
 why_pour,中身が半端な容器は注がれます。空か満杯ならスタックします
-cfg_filled,中身入りの容器をスタック（実験的）
+cfg_filled,中身入りの容器をスタック
 cfg_filled_tip,中身入りの容器の一部を引き出しに入れられます（例：浄水タブレット入れ）。

@@ -7,7 +7,8 @@ cfg_auto_make,서랍 자동 생성
 cfg_auto_make_tip,보관 구역이나 상점 주 구역에 동일한 아이템이 있으면 함께 서랍이 됩니다. 자동 보관도 함께 켜집니다. 서랍을 우클릭하면 해당 아이템의 자동 생성을 끌 수 있습니다.
 why_none,없음
 why_value,가치가 다릅니다 ({0} / {1})
-why_name,이름 또는 외형이 다릅니다
+why_name,이름이 다릅니다 ({0} / {1})
+why_look,외형이 다릅니다 ({0} / {1})
 why_description,설명이 다릅니다
 why_shape,모양이 다릅니다
 why_types,종류가 다릅니다
@@ -28,6 +29,7 @@ cfg_frame,테두리
 cfg_ground,배경
 cfg_ghost,아이템 잔상
 cfg_section_drawer,서랍
+cfg_section_experimental,실험적
 cfg_section_appearance,외관
 opt_box,입체 테두리
 opt_flat,평면 테두리
@@ -52,8 +54,10 @@ loose_tip,서랍을 자동 생성하지 않음
 loose_on,{0}: 서랍 자동 생성 끔
 loose_off,{0}: 서랍 자동 생성 켬
 why_contents,내용물이 다릅니다
+why_listed,이 종류의 용기는 비어 있을 때만 서랍에 넣을 수 있습니다
+why_held,서랍에 넣을 수 없는 것이 들어 있습니다
 why_try,설정에서 실험적 기능을 켜면 쌓을 수 있습니다
 why_not,서랍에 쌓을 수 없음: {0}
 why_pour,"덜 찬 용기는 붓게 됩니다. 비었거나 가득 찬 것만 쌓입니다"
-cfg_filled,내용물이 든 용기 쌓기 (실험적)
+cfg_filled,내용물이 든 용기 쌓기
 cfg_filled_tip,"내용물이 든 일부 용기를 서랍에 넣을 수 있습니다. 예: 정수 알약 병."

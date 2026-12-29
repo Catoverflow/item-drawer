@@ -7,7 +7,8 @@ cfg_auto_make,Make drawers automatically
 cfg_auto_make_tip,An item that arrives in a storage bay or the store's main area next to an identical one makes a drawer with it. Also turns on adding to drawers. Can be disabled for a specific item by right-clicking its drawer.
 why_none,none
 why_value,Different value ({0} / {1})
-why_name,Different name or look
+why_name,Different name ({0} / {1})
+why_look,Different look ({0} / {1})
 why_description,Different description
 why_shape,Different shape
 why_types,Different type
@@ -28,6 +29,7 @@ cfg_frame,Frame
 cfg_ground,Background
 cfg_ghost,Item ghost
 cfg_section_drawer,Drawer
+cfg_section_experimental,Experimental
 cfg_section_appearance,Appearance
 opt_box,3D frame
 opt_flat,Flat frame
@@ -52,8 +54,10 @@ loose_tip,Make drawers automatically: Off
 loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on
 why_contents,Different contents
+why_listed,This kind of container goes in a drawer only when empty
+why_held,It holds something that does not go in drawers
 why_try,Turn on the experimental setting in the mod's settings to stack these
 why_not,Not stacked in a drawer: {0}
 why_pour,"partly filled containers are poured; empty or full ones stack"
-cfg_filled,Stack filled containers (experimental)
+cfg_filled,Stack filled containers
 cfg_filled_tip,"Lets some filled containers into drawers, such as a bottle of water purification tablets."

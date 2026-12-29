@@ -29,7 +29,7 @@ namespace ItemDrawer
 			Keys.Define(config);
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
-			filled = config.Define("Filled", false, "Drawer", () => Mod.Text("cfg_filled"), () => Mod.Text("cfg_filled_tip"), false);
+			filled = config.Define("Filled", false, "Experimental", () => Mod.Text("cfg_filled"), () => Mod.Text("cfg_filled_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
@@ -80,7 +80,7 @@ namespace ItemDrawer
 		// A section's name in the player's language.
 		public static string Section(string section)
 		{
-			return section == "Drawer" ? Mod.Text("cfg_section_drawer") : section == "Appearance" ? Mod.Text("cfg_section_appearance") : section;
+			return section == "Drawer" ? Mod.Text("cfg_section_drawer") : section == "Experimental" ? Mod.Text("cfg_section_experimental") : section == "Appearance" ? Mod.Text("cfg_section_appearance") : section;
 		}
 
 		// An item that arrives next to an identical loose one makes a drawer with it.

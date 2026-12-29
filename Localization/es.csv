@@ -7,7 +7,8 @@ cfg_auto_make,Crear cajones automáticamente
 cfg_auto_make_tip,Un objeto que llega al almacén o a la zona principal junto a otro idéntico forma un cajón con él. También activa guardar en cajones. Se puede desactivar para un objeto concreto haciendo clic derecho en su cajón.
 why_none,nada
 why_value,Valor distinto ({0} / {1})
-why_name,Nombre o aspecto distinto
+why_name,Nombre distinto ({0} / {1})
+why_look,Aspecto distinto ({0} / {1})
 why_description,Descripción distinta
 why_shape,Forma distinta
 why_types,Tipo distinto
@@ -28,6 +29,7 @@ cfg_frame,Marco
 cfg_ground,Fondo
 cfg_ghost,Fantasma del objeto
 cfg_section_drawer,Cajón
+cfg_section_experimental,Experimental
 cfg_section_appearance,Apariencia
 opt_box,Marco 3D
 opt_flat,Marco plano
@@ -52,8 +54,10 @@ loose_tip,Crear cajones automáticamente: No
 loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada
 why_contents,Contenido distinto
+why_listed,Este tipo de recipiente solo va en un cajón si está vacío
+why_held,Contiene algo que no va en cajones
 why_try,Activa la opción experimental en los ajustes del mod para apilarlos
 why_not,No se apila en un cajón: {0}
 why_pour,"los recipientes a medio llenar se vierten; los vacíos o llenos se apilan"
-cfg_filled,Apilar recipientes llenos (experimental)
+cfg_filled,Apilar recipientes llenos
 cfg_filled_tip,"Permite guardar en cajones algunos recipientes llenos, como un bote de pastillas potabilizadoras."
