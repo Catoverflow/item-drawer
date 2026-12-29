@@ -477,7 +477,10 @@ namespace ItemDrawer
 
 		// Why this item will not go with that one, in the player's language; null when it would
 		// (or when the two are not even the same kind of thing, which needs no explaining).
-		public static string WhyNot(GameItem dragged, GameItem hovered)
+		// offered: the game has a use for the drop (one bottle poured into another) and the
+		// reason goes under that. A container refused for what it holds is then explained only
+		// to a player who stacks filled ones: to anyone else it is a pour and nothing more.
+		public static string WhyNot(GameItem dragged, GameItem hovered, bool offered = false)
 		{
 			if (!Drawer.enabled || dragged == null || hovered == null || dragged == hovered) return null;
 			if (Drawer.IsDrawer(dragged) || Drawer.Inert(dragged)) return null;
@@ -495,7 +498,7 @@ namespace ItemDrawer
 			if (kind == null || kind.identifier != dragged.identifier) return null;
 
 			string refusal = Refusal(dragged) ?? (pairing ? Refusal(kind) : null);
-			if (refusal != null) return refusal == "" ? null : Explain(refusal);
+			if (refusal != null) return refusal == "" || (offered && !Options.Filled && refusal.StartsWith("why_full", StringComparison.Ordinal)) ? null : Explain(refusal);
 			Diff diff = Difference(dragged, kind, pairing);
 			if (diff == null || diff.kind == null) return null;
 			string none = Mod.Text("why_none");

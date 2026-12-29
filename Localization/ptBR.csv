@@ -53,5 +53,6 @@ loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada
 why_contents,Conteúdo diferente
 why_try,Ative a opção experimental nas configurações do mod para empilhar
+why_not,Não empilha em uma gaveta: {0}
 cfg_filled,Empilhar recipientes cheios (experimental)
 cfg_filled_tip,"Permite guardar em gavetas alguns recipientes cheios, como um frasco de comprimidos purificadores de água."

@@ -131,6 +131,7 @@ namespace ItemDrawer
 			Soft("backdrop", "the drawer's backdrop", () => AccessTools.Method(typeof(GameItemElement), "ValidateSelectLocked"), typeof(BackdropPatch), "Postfix");
 			Soft("carry", "the drawer's look while it is dragged", () => AccessTools.Method(typeof(GameItemElement), nameof(GameItemElement.ToggleFakeBackground), new Type[] { typeof(bool), typeof(UnityEngine.Vector4) }), typeof(CarryPatch), "Postfix");
 			Soft("why", "the reason for a refused drop", () => AccessTools.Method(typeof(MachineDnaManipulator), nameof(MachineDnaManipulator.GetIncompatibleDragTarget)), typeof(WhyPatch), "Postfix");
+			Soft("hint", "the reason under an offered use", () => AccessTools.Method(typeof(RichTextGenerator), nameof(RichTextGenerator.UseItemOnOtherItem)), typeof(HintPatch), "Postfix");
 			Soft("exchange", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.FindPayment)), typeof(ExchangePatch), "Prefix");
 			Soft("exchange accept", "offering a drawer's items in the black market", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Prefix", "Finalizer");
 			Copy(GAME_TRADE, "a trade with a drawer made ahead of another mod's", () => AccessTools.Method(typeof(ExchangeBarter), nameof(ExchangeBarter.TryAccept)), typeof(ExchangeAcceptPatch), "Game");

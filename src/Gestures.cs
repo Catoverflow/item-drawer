@@ -38,12 +38,14 @@ namespace ItemDrawer
 			return false;
 		}
 
-		// Two loose empty liquid containers of a kind. The game's own answer to that drop is to
-		// pour, which moves nothing: they become a drawer (TargetPatch).
-		public static bool Dry(GameItem source, GameItem target)
+		// Two loose liquid containers that are a pair. The game's own answer to that drop is to
+		// pour, so the mod is never asked (MayTargetPatch): they become a drawer all the same
+		// (TargetPatch). Between two empty ones a pour moves nothing; two that hold the same are
+		// a pair only where the player has chosen to stack such (Identity.Refusal).
+		public static bool Bottles(GameItem source, GameItem target)
 		{
 			if (target == null || !source.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG) || !target.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) return false;
-			return WaterHelper.IsEmpty(source) && WaterHelper.IsEmpty(target) && Pairs(source, target);
+			return Pairs(source, target);
 		}
 
 		// A drawer dropped on a drawer of the same item empties into it.

@@ -53,5 +53,6 @@ loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on
 why_contents,Different contents
 why_try,Turn on the experimental setting in the mod's settings to stack these
+why_not,Not stacked in a drawer: {0}
 cfg_filled,Stack filled containers (experimental)
 cfg_filled_tip,"Lets some filled containers into drawers, such as a bottle of water purification tablets."

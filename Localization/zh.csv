@@ -53,5 +53,6 @@ loose_on,{0}：不再自动生成抽屉
 loose_off,{0}：恢复自动生成抽屉
 why_contents,内容物不同
 why_try,在设置里开启实验性功能以堆叠
+why_not,不能叠进抽屉：{0}
 cfg_filled,堆叠非空容器（实验性）
 cfg_filled_tip,允许部分非空容器进入抽屉，例如净水药片瓶。

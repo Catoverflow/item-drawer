@@ -46,6 +46,7 @@ picture = GameItemElement.ResolveItemSprite() : UnityEngine.Sprite
 backdrop = GameItemElement.ValidateSelectLocked(System.Boolean) : System.Void
 carry = GameItemElement.ToggleFakeBackground(System.Boolean, UnityEngine.Vector4) : System.Void
 why = MachineDnaManipulator.GetIncompatibleDragTarget(GameItem, GameItem, GameInventory, System.String&) : GameItem static
+hint = RichTextGenerator.UseItemOnOtherItem(GameItem, GameItem, SlotMarker, System.Boolean, RichTextBuilder) : RichText static
 exchange = ExchangeBarter.FindPayment(System.Boolean) : ExchangeBarter+Payment
 exchange accept = ExchangeBarter.TryAccept(System.Boolean) : System.Boolean
 exchange game = ExchangeBarter.TryAccept(System.Boolean) : System.Boolean

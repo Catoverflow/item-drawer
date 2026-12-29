@@ -53,5 +53,6 @@ loose_on,{0}: 서랍 자동 생성 끔
 loose_off,{0}: 서랍 자동 생성 켬
 why_contents,내용물이 다릅니다
 why_try,설정에서 실험적 기능을 켜면 쌓을 수 있습니다
+why_not,서랍에 쌓을 수 없음: {0}
 cfg_filled,내용물이 든 용기 쌓기 (실험적)
 cfg_filled_tip,"내용물이 든 일부 용기를 서랍에 넣을 수 있습니다. 예: 정수 알약 병."

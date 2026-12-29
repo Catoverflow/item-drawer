@@ -53,5 +53,6 @@ loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada
 why_contents,Contenido distinto
 why_try,Activa la opción experimental en los ajustes del mod para apilarlos
+why_not,No se apila en un cajón: {0}
 cfg_filled,Apilar recipientes llenos (experimental)
 cfg_filled_tip,"Permite guardar en cajones algunos recipientes llenos, como un bote de pastillas potabilizadoras."

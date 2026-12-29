@@ -52,7 +52,7 @@ namespace ItemDrawer
 			try
 			{
 				if (Gestures.Asked(__instance, __0)) Gestures.Use(__instance, __0);
-				else if (Gestures.Dry(__instance, __0)) Gestures.Make(__instance, __0);
+				else if (Gestures.Bottles(__instance, __0)) Gestures.Make(__instance, __0);
 				else return true;
 				return false;
 			}
@@ -75,6 +75,26 @@ namespace ItemDrawer
 				__3 = why;
 			}
 			catch (Exception e) { Mod.Fail("why", e); }
+		}
+	}
+
+	// RichTextGenerator.UseItemOnOtherItem(source, target, slot, canInsert, builder): the text by
+	// the mouse over an item the dragged one can be used on. The reason of WhyPatch is not shown
+	// then (one bottle over another: the game offers to pour), so it goes on a line below.
+	internal static class HintPatch
+	{
+		static void Postfix(GameItem __0, GameItem __1, RichTextBuilder __4, ref RichText __result)
+		{
+			try
+			{
+				if (__4 == null || __0 == null || __1 == null) return;
+				string why = Identity.WhyNot(__0, __1, true);
+				if (why == null) return;
+				__4.NextLine();
+				__4.Add(Mod.Text("why_not", why), RenderHandler.ColorPalette.LightRed);
+				__result = __4.Build();
+			}
+			catch (Exception e) { Mod.Fail("hint", e); }
 		}
 	}
 
