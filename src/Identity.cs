@@ -169,12 +169,28 @@ namespace ItemDrawer
 			return string.IsNullOrEmpty(path) ? path : path.Substring(path.LastIndexOfAny(new[] { '/', '\\' }) + 1);
 		}
 
-		const int BRIEF = 40;
+		const int BRIEF = 40, LEAD = 12;
 
-		static string Brief(string text)
+		static string Brief(string text, int from = 0)
 		{
 			if (string.IsNullOrEmpty(text)) return null;
-			return text.Length <= BRIEF ? text : text.Substring(0, BRIEF) + "…";
+			if (from > text.Length) from = text.Length;
+			return (from > 0 ? "…" : "") + (text.Length - from <= BRIEF ? text.Substring(from) : text.Substring(from, BRIEF) + "…");
+		}
+
+		// Two values cut short for the player. Long ones that begin alike (another mod's record
+		// of what a pack holds) are shown from a little before where they first differ.
+		static void Apart(ref string a, ref string b)
+		{
+			int from = 0;
+			if (a != null && b != null && (a.Length > BRIEF || b.Length > BRIEF))
+			{
+				int most = Math.Min(a.Length, b.Length);
+				while (from < most && a[from] == b[from]) from++;
+				from = Math.Max(0, from - LEAD);
+			}
+			a = Brief(a, from);
+			b = Brief(b, from);
 		}
 
 		// What tells two items apart, or null if nothing does.
@@ -188,8 +204,9 @@ namespace ItemDrawer
 				// Shown with both values, but for the descriptions: too long for a line by the mouse.
 				if (field.kind == "why_description") return new Diff(field.kind, field.name);
 				string mine = field.Read(a), other = field.Read(b);
-				bool look = field.kind == "why_look" && Tail(mine) != Tail(other);
-				return new Diff(field.kind, field.name, Brief(look ? Tail(mine) : mine), Brief(look ? Tail(other) : other));
+				if (field.kind == "why_look" && Tail(mine) != Tail(other)) { mine = Tail(mine); other = Tail(other); }
+				Apart(ref mine, ref other);
+				return new Diff(field.kind, field.name, mine, other);
 			}
 			if (shape && (a.shape.width != b.shape.width || a.shape.height != b.shape.height)) return new Diff("why_shape", "shape");
 			if (Count(a.itemFeatures) > 0 || Count(b.itemFeatures) > 0)
@@ -259,7 +276,9 @@ namespace ItemDrawer
 					|| !Close(tag.valueFloat, match.valueFloat) || !Close(tag.valueDouble, match.valueDouble) || tag.valueBool != match.valueBool
 					|| (tag.GetString() ?? "") != (match.GetString() ?? ""))
 				{
-					return new Diff("why_tag", "tag " + pair.Key + " (" + Dump(tag) + " against " + Dump(match) + ")", Short(swapped ? match : tag), Short(swapped ? tag : match), pair.Key);
+					string mine = Short(swapped ? match : tag), theirs = Short(swapped ? tag : match);
+					Apart(ref mine, ref theirs);
+					return new Diff("why_tag", "tag " + pair.Key + " (" + Dump(tag) + " against " + Dump(match) + ")", mine, theirs, pair.Key);
 				}
 			}
 			return null;
@@ -483,7 +502,13 @@ namespace ItemDrawer
 		// what: the kind of reason, without the values that differ.
 		public static void Tell(GameItem item, string reason, string what)
 		{
-			if (told.Add(item.identifier + ": " + what)) Mod.log.Log(item.identifier + " not paired: " + reason);
+			Note(item.identifier + ": " + what, item.identifier + " not paired: " + reason);
+		}
+
+		// A line the log gets once.
+		public static void Note(string key, string line)
+		{
+			if (told.Add(key)) Mod.log.Log(line);
 		}
 
 		// Why this item will not go with that one, in the player's language; null when it would

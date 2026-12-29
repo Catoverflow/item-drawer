@@ -115,12 +115,31 @@ namespace ItemDrawer
 		// A drop on it. True if anything went in.
 		public static bool Feed(GameItem source, GameInventory target)
 		{
-			if (!Feeds(source, target)) return false;
+			if (!Feeds(source, target))
+			{
+				if (target != null) Idle(source, target.GetParentItem(), target);
+				return false;
+			}
 			Box box = Drawer.Of(source);
 			GameItem stored = Drawer.Stored(box);
 			int before = stored.unitCount;
 			GraphUtils.TryAcceptAll(target, stored);
-			return Drawer.Gone(stored) || stored.parentInventory != box.grid || stored.unitCount < before;
+			bool fed = Drawer.Gone(stored) || stored.parentInventory != box.grid || stored.unitCount < before;
+			if (!fed) Idle(source, target.GetParentItem(), target, true);
+			return fed;
+		}
+
+		// For the log, once per pair of kinds: a drawer brought to a machine that got nothing of
+		// it, with the answers that decided so.
+		static void Idle(GameItem source, GameItem machine, GraphNodeStorage asked, bool offered = false)
+		{
+			GameItem stored = Drawer.enabled ? Drawer.StoredIn(source) : null;
+			if (stored == null || machine == null || asked == null || !machine.IsGameItemType("MACHINE")) return;
+			string where = asked == machine ? "" : " (a grid of it)";
+			Identity.Note("idle " + stored.identifier + " " + machine.identifier + where + offered,
+				"a drawer of " + stored.identifier + " on " + machine.identifier + where + ": " + (offered ? "offered, nothing went in" : "nothing to do")
+				+ "; takes the drawer " + asked.MayHaveValidInventorySlot(source) + ", takes the item " + asked.MayHaveValidInventorySlot(stored)
+				+ ", room for the item " + (asked.TryFindOneValidInventorySlot(stored) != null));
 		}
 
 		// A drawer used on something its item can be used on (scrap metal on a toolbox), by a
@@ -341,6 +360,7 @@ namespace ItemDrawer
 			// another mod's answer there can ask MayTarget again (Artisan Workshop's packaging
 			// machine did so for every pack). TargetQueries ends what is left of such a circle.
 			if (Drawer.StoredIn(source) != null && !Takes(target, source) && Applies(source, target)) return Deed.Apply;
+			Idle(source, target, target);
 			return Deed.None;
 		}
 
@@ -385,7 +405,10 @@ namespace ItemDrawer
 					Move(target, source);
 					break;
 				case Deed.Feed:
-					Move(Drawer.StoredIn(source), Fed(source, target));
+					GameItem fed = Drawer.StoredIn(source);
+					int had = fed.unitCount;
+					Move(fed, Fed(source, target));
+					if (!Drawer.Gone(fed) && Drawer.Holding(fed) != null && fed.unitCount == had) Idle(source, target, Fed(source, target), true);
 					break;
 				case Deed.Link:
 					Hoppers.Link(source, target);
