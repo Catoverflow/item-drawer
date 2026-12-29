@@ -54,5 +54,6 @@ loose_off,{0}: creazione automatica attivata
 why_contents,Contenuto diverso
 why_try,Attiva l'opzione sperimentale nelle impostazioni della mod per impilarli
 why_not,Non impilato in un cassetto: {0}
+why_pour,"i contenitori pieni a metà vengono versati; vuoti o pieni si impilano"
 cfg_filled,Impila contenitori pieni (sperimentale)
 cfg_filled_tip,"Consente di mettere nei cassetti alcuni contenitori pieni, come un flacone di compresse per purificare l'acqua."

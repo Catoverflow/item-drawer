@@ -54,5 +54,6 @@ loose_off,{0} : création automatique activée
 why_contents,Contenu différent
 why_try,Activez l'option expérimentale dans les réglages du mod pour les empiler
 why_not,Non empilé dans un tiroir : {0}
+why_pour,"les récipients à moitié pleins sont versés ; vides ou pleins, ils s'empilent"
 cfg_filled,Empiler les récipients pleins (expérimental)
 cfg_filled_tip,"Permet de ranger certains récipients pleins dans un tiroir, par exemple un tube de tablettes assainissantes."

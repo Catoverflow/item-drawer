@@ -54,5 +54,6 @@ loose_off,{0}: automatisches Anlegen ein
 why_contents,Anderer Inhalt
 why_try,Zum Stapeln die experimentelle Einstellung in den Mod-Einstellungen einschalten
 why_not,Nicht in einer Schublade gestapelt: {0}
+why_pour,"teilweise gefüllte Behälter werden umgegossen; leere oder volle werden gestapelt"
 cfg_filled,Gefüllte Behälter stapeln (experimentell)
 cfg_filled_tip,"Lässt einige gefüllte Behälter in Schubladen, etwa eine Flasche mit Wasserreinigungstabletten."

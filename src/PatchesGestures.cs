@@ -80,7 +80,8 @@ namespace ItemDrawer
 
 	// RichTextGenerator.UseItemOnOtherItem(source, target, slot, canInsert, builder): the text by
 	// the mouse over an item the dragged one can be used on. The reason of WhyPatch is not shown
-	// then (one bottle over another: the game offers to pour), so it goes on a line below.
+	// then (one bottle over another: the game offers to pour), so it goes on a line below; as
+	// does the word that a pair of partly filled bottles is poured and not stacked.
 	internal static class HintPatch
 	{
 		static void Postfix(GameItem __0, GameItem __1, RichTextBuilder __4, ref RichText __result)
@@ -88,7 +89,7 @@ namespace ItemDrawer
 			try
 			{
 				if (__4 == null || __0 == null || __1 == null) return;
-				string why = Identity.WhyNot(__0, __1, true);
+				string why = Identity.WhyNot(__0, __1, true) ?? (Gestures.Poured(__0, __1) ? Mod.Text("why_pour") : null);
 				if (why == null) return;
 				__4.NextLine();
 				__4.Add(Mod.Text("why_not", why), RenderHandler.ColorPalette.LightRed);

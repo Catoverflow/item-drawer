@@ -54,5 +54,6 @@ loose_off,{0}: automatyczne tworzenie włączone
 why_contents,Inna zawartość
 why_try,"Włącz eksperymentalną opcję w ustawieniach moda, aby je układać"
 why_not,Nie trafia do szuflady: {0}
+why_pour,"częściowo napełnione pojemniki są przelewane; puste lub pełne trafiają do szuflady"
 cfg_filled,Układaj pełne pojemniki (eksperymentalne)
 cfg_filled_tip,"Pozwala wkładać do szuflad niektóre pełne pojemniki, np. butelkę tabletek do uzdatniania wody."

@@ -38,14 +38,30 @@ namespace ItemDrawer
 			return false;
 		}
 
-		// Two loose liquid containers that are a pair. The game's own answer to that drop is to
-		// pour, so the mod is never asked (MayTargetPatch): they become a drawer all the same
-		// (TargetPatch). Between two empty ones a pour moves nothing; two that hold the same are
-		// a pair only where the player has chosen to stack such (Identity.Refusal).
+		// Two loose liquid containers that are a pair, both empty or both full. The game's own
+		// answer to that drop is to pour, so the mod is never asked (MayTargetPatch); between
+		// these a pour moves nothing, and they become a drawer (TargetPatch). Two that are
+		// partly filled are poured, alike or not. (Full ones are a pair only where the player
+		// has chosen to stack such: Identity.Refusal.)
 		public static bool Bottles(GameItem source, GameItem target)
 		{
-			if (target == null || !source.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG) || !target.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG)) return false;
-			return Pairs(source, target);
+			return Liquid(source, target) && Still(source, target) && Pairs(source, target);
+		}
+
+		// A pair that the drop pours all the same, being partly filled: said under the game's hint (HintPatch).
+		public static bool Poured(GameItem source, GameItem target)
+		{
+			return Liquid(source, target) && !Still(source, target) && Pairs(source, target);
+		}
+
+		static bool Liquid(GameItem source, GameItem target)
+		{
+			return target != null && source.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG) && target.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG);
+		}
+
+		static bool Still(GameItem source, GameItem target)
+		{
+			return (WaterHelper.IsEmpty(source) && WaterHelper.IsEmpty(target)) || (WaterHelper.IsFull(source) && WaterHelper.IsFull(target));
 		}
 
 		// A drawer dropped on a drawer of the same item empties into it.
