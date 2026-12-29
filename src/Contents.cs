@@ -104,7 +104,8 @@ namespace ItemDrawer
 		public sealed class Part
 		{
 			public Identity.Cast cast;
-			public int count, number;
+			// number: Identity.Fingerprint; plain: the same without what a fridge leaves on an item.
+			public int count, number, plain;
 		}
 
 		// What is in an item's grids, grid by grid; null for an item without a window. keep: as
@@ -119,7 +120,7 @@ namespace ItemDrawer
 				List<GameItem> held = grid.childItems;
 				if (held != null)
 				{
-					foreach (GameItem item in held) parts.Add(new Part { cast = Identity.Take(item, keep), count = item.unitCount, number = keep ? Identity.Fingerprint(item) : 0 });
+					foreach (GameItem item in held) parts.Add(new Part { cast = Identity.Take(item, keep), count = item.unitCount, number = keep ? Identity.Fingerprint(item) : 0, plain = keep ? Identity.Fingerprint(item, false) : 0 });
 				}
 				all.Add(parts);
 			}
@@ -154,19 +155,20 @@ namespace ItemDrawer
 		// many of each. What was kept is no item to compare with, so an item in a grid is
 		// told by its number, the one the automatic settings find twins by: all that tells
 		// items apart, fractions aside.
-		public static bool Holds(GameItem item, List<List<Part>> kept)
+		public static bool Holds(GameItem item, List<List<Part>> kept, bool plain = false)
 		{
 			if (kept == null) return true;
 			List<GameInventory> grids = Grids(item);
 			if (grids.Count != kept.Count) return false;
 			for (int i = 0; i < grids.Count; i++)
 			{
-				if (!Alike(grids[i].childItems, kept[i], kin)) return false;
+				if (!Alike(grids[i].childItems, kept[i], plain ? bare : kin)) return false;
 			}
 			return true;
 		}
 
 		static readonly Func<GameItem, Part, bool> kin = (item, part) => item.unitCount == part.count && Identity.Fingerprint(item) == part.number;
+		static readonly Func<GameItem, Part, bool> bare = (item, part) => item.unitCount == part.count && Identity.Fingerprint(item, false) == part.plain;
 
 		// Whatever is in its grids is destroyed (what a factory puts into a new item).
 		public static void Clear(GameItem item)

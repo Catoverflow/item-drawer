@@ -233,6 +233,23 @@ namespace ItemDrawer
 		// share a number and Difference tells them apart.
 		public static int Fingerprint(GameItem item)
 		{
+			return Fingerprint(item, true);
+		}
+
+		// What a fridge leaves on an item: its price modifiers, and the marks of the night it sets.
+		static readonly HashSet<string> coldFeatures = new HashSet<string>
+		{
+			MachineFridge.CHILLED_FEATURE_ID, MachineFridge.FROZEN_FEATURE_ID, MachineFridge.ICE_COLD_FEATURE_ID, MachineFridge.LEGACY_FROZEN_DESSERT_FEATURE_ID,
+		};
+		static readonly HashSet<string> coldMarks = new HashSet<string>
+		{
+			MachineFridge.CHILLED_KEPT_COLD_TAG, MachineFridge.FROZEN_KEPT_FROZEN_TAG, MachineFridge.ICE_COLD_KEPT_TAG,
+		};
+
+		// cold: with what a fridge leaves on it. Without, for what a stored container holds
+		// (Drawer.Differs): chilled or not, it is the same thing in there.
+		public static int Fingerprint(GameItem item, bool cold)
+		{
 			unchecked
 			{
 				int number = item.identifier.GetHashCode();
@@ -246,7 +263,7 @@ namespace ItemDrawer
 					TagState tag = pair.Value;
 					bool value;
 					// A tag that holds only fractions may be absent from an equal item (near 0).
-					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value)) continue;
+					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value) || (!cold && coldMarks.Contains(pair.Key))) continue;
 					int one = pair.Key.GetHashCode();
 					one = one * 31 + (value ? 0 : (tag.valueEnabled ? 1 : 2));
 					one = one * 31 + tag.valueInt;
@@ -256,7 +273,7 @@ namespace ItemDrawer
 					tags += one;
 				}
 				number = number * 31 + tags;
-				string features = Count(item.itemFeatures) > 0 ? Features(item) : "";
+				string features = Count(item.itemFeatures) > 0 ? Features(item, cold) : "";
 				return number * 31 + features.GetHashCode();
 			}
 		}
@@ -439,13 +456,18 @@ namespace ItemDrawer
 		// a change to this text needs a new version there, or such drawers no longer know their item.
 		public static string Features(GameItem item)
 		{
+			return Features(item, true);
+		}
+
+		static string Features(GameItem item, bool cold)
+		{
 			string known;
 			if (standIn.TryGetValue(item, out known)) return known;
 			if (Count(item.itemFeatures) == 0) return "";
 			List<string> parts = new List<string>();
 			foreach (ItemFeature feature in item.itemFeatures)
 			{
-				if (!Lasting(feature)) continue;
+				if (!Lasting(feature) || (!cold && coldFeatures.Contains(feature.identifier))) continue;
 				text.Length = 0;
 				text.Append(feature.identifier).Append('/').Append(feature.category).Append('/').Append((int)feature.featureType)
 					.Append('/').Append((int)feature.valueStage).Append('/').Append(feature.IsExposed() ? 1 : 0)
@@ -534,6 +556,9 @@ namespace ItemDrawer
 			if (kind == null || kind.identifier != dragged.identifier) return null;
 
 			string refusal = Refusal(dragged) ?? (pairing ? Refusal(kind) : null);
+			// What is never stored for its kind (a machine, a crate, a hopper) needs no word: one
+			// dropped on another was not meant for a drawer (a fridge on a fridge is put into it).
+			if (refusal == "why_kind" || refusal == "why_inventory") return null;
 			if (refusal != null) return refusal == "" || (offered && !Options.Filled && refusal.StartsWith("why_full", StringComparison.Ordinal)) ? null : Explain(refusal);
 			Diff diff = Difference(dragged, kind, pairing);
 			if (diff == null || diff.kind == null) return null;

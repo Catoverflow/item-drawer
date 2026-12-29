@@ -134,11 +134,12 @@ namespace ItemDrawer
 		static void Idle(GameItem source, GameItem machine, GraphNodeStorage asked, bool offered = false)
 		{
 			GameItem stored = Drawer.enabled ? Drawer.StoredIn(source) : null;
-			if (stored == null || machine == null || asked == null || !machine.IsGameItemType("MACHINE")) return;
+			// Not where the drawer itself goes in: that is an ordinary drop.
+			if (stored == null || machine == null || asked == null || !machine.IsGameItemType("MACHINE") || asked.MayHaveValidInventorySlot(source)) return;
 			string where = asked == machine ? "" : " (a grid of it)";
 			Identity.Note("idle " + stored.identifier + " " + machine.identifier + where + offered,
 				"a drawer of " + stored.identifier + " on " + machine.identifier + where + ": " + (offered ? "offered, nothing went in" : "nothing to do")
-				+ "; takes the drawer " + asked.MayHaveValidInventorySlot(source) + ", takes the item " + asked.MayHaveValidInventorySlot(stored)
+				+ "; takes the item " + asked.MayHaveValidInventorySlot(stored)
 				+ ", room for the item " + (asked.TryFindOneValidInventorySlot(stored) != null));
 		}
 

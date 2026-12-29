@@ -17,8 +17,6 @@ why_tag,{0} diffère ({1} / {2})
 why_owned,Ne vous appartient pas
 why_alive,Les êtres vivants ne vont pas dans un tiroir
 why_full,Seuls les récipients vides vont dans un tiroir
-why_inventory,Les objets pouvant contenir d'autres objets ne vont pas dans un tiroir
-why_kind,Ce type d'objet ne va pas dans un tiroir
 cfg_direct,Diviser les tiroirs en les glissant
 cfg_direct_tip,Maintenez une touche et faites glisser un tiroir pour sortir un objet ou la moitié.
 cfg_key_one,Touche : sortir un objet

@@ -383,7 +383,15 @@ namespace ItemDrawer
 
 		static bool Differs(Box box, GameItem stored)
 		{
-			return !Contents.SameLiquid(stored.state, box.model.state) || !Contents.Holds(stored, box.held);
+			if (!Contents.SameLiquid(stored.state, box.model.state)) return true;
+			if (Contents.Holds(stored, box.held)) return false;
+			// What a fridge and the night do to the things in a container (chilled, frozen, ice
+			// cold, and gone again) they do wherever the drawer lies, so to every unit's: no
+			// change to one of them, and the model follows.
+			if (SaveManager.IsDecoding || !Contents.Holds(stored, box.held, true)) return true;
+			box.modelOf = null;
+			Model(box);
+			return false;
 		}
 
 		// What a container's liquid does by itself (the game's reactions, ReactPatch) every

@@ -17,8 +17,6 @@ why_tag,{0} 不同（{1} / {2}）
 why_owned,不是你的物品
 why_alive,活物不能放进抽屉
 why_full,只有空容器才能放进抽屉
-why_inventory,带格子的物品不能放进抽屉
-why_kind,这种物品不能放进抽屉
 cfg_direct,拖动抽屉时拆分
 cfg_direct_tip,按住按键拖动抽屉，取出一个或一半。
 cfg_key_one,取出一个的按键

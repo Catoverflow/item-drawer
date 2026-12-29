@@ -17,8 +17,6 @@ why_tag,{0} difiere ({1} / {2})
 why_owned,No es tuyo
 why_alive,Los seres vivos no van en cajones
 why_full,Solo los recipientes vacíos van en cajones
-why_inventory,Los objetos que contienen cosas no van en cajones
-why_kind,Este tipo de objeto no va en cajones
 cfg_direct,Dividir cajones al arrastrar
 cfg_direct_tip,Mantén una tecla y arrastra un cajón para sacar un objeto o la mitad.
 cfg_key_one,Tecla: sacar uno
