@@ -17,7 +17,7 @@
 
 ## 0.9.30
 
-- **Fix**: an item that turned into something else inside a drawer and was moved out next to it was passed over by the automatic drawers. It now joins or makes a drawer like any item that arrives.
+- **Fix**: items that a drawer puts out take part in automatic merging.
 
 ## 0.9.29
 
