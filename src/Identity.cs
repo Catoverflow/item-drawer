@@ -81,12 +81,15 @@ namespace ItemDrawer
 		}
 
 		// Containers stored with what is in them (Options.Filled): the game's small packs, whose
-		// contents do not change by themselves, and its bottles of one chemical.
+		// contents do not change by themselves, and its bottles: of chemicals, and of water
+		// (WaterHelper.WaterBottleIds). What the liquid in a bottle does by itself is every
+		// stored bottle's (Drawer.Reacts).
 		static readonly HashSet<string> filled = new HashSet<string>
 		{
 			"water_test_container", "water_tablet_container", "nutrient_tablet_container", "nutrifruit_seed_packet", "beerCase",
 			"med_bottle_red", "med_bottle_blue", "med_bottle_violet", "med_bottle_orange", "med_bottle_small_pink",
 			"med_bottle_sulfur", "med_bottle_catalytic_culture", "med_bottle_saltpeter",
+			"mini_bottle", "small_bottled_water", "bottled_water", "large_bottled_water", "water_jug",
 		};
 
 		// The game's rule for what a container takes (ContainerHelper.CanContainerStoredItem,
