@@ -194,7 +194,7 @@ namespace ItemDrawer
 			{
 				if (!b.itemTypes.Contains(a.itemTypes[i])) return new Diff("why_types", "types");
 			}
-			return Uncovered(a.state, b.state, false) ?? Uncovered(b.state, a.state, true) ?? Contents.Difference(a, b);
+			return Uncovered(a, b, false) ?? Uncovered(b, a, true) ?? Contents.Difference(a, b);
 		}
 
 		static int Count<T>(List<T> list)
@@ -220,7 +220,7 @@ namespace ItemDrawer
 					TagState tag = pair.Value;
 					bool value;
 					// A tag that holds only fractions may be absent from an equal item (near 0).
-					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value)) continue;
+					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value) || Idle(item, pair.Key)) continue;
 					int one = pair.Key.GetHashCode();
 					one = one * 31 + (value ? 0 : (tag.valueEnabled ? 1 : 2));
 					one = one * 31 + tag.valueInt;
@@ -237,15 +237,15 @@ namespace ItemDrawer
 
 		// ---- Tags ----
 		// The first tag of one that says something the other does not, or null.
-		static Diff Uncovered(TagSystem one, TagSystem other, bool swapped)
+		static Diff Uncovered(GameItem one, GameItem other, bool swapped)
 		{
-			foreach (KeyValuePair<string, TagState> pair in one.dict)
+			foreach (KeyValuePair<string, TagState> pair in one.state.dict)
 			{
 				TagState tag = pair.Value;
 				bool value;
-				if (!Counts(pair.Key, tag, out value)) continue;
+				if (!Counts(pair.Key, tag, out value) || (Idle(one, pair.Key) && Idle(other, pair.Key))) continue;
 				TagState match;
-				other.dict.TryGetValue(pair.Key, out match);
+				other.state.dict.TryGetValue(pair.Key, out match);
 				if (match == null || (!value && tag.valueEnabled != match.valueEnabled) || tag.valueInt != match.valueInt || tag.valueLong != match.valueLong
 					|| !Close(tag.valueFloat, match.valueFloat) || !Close(tag.valueDouble, match.valueDouble) || tag.valueBool != match.valueBool
 					|| (tag.GetString() ?? "") != (match.GetString() ?? ""))
@@ -254,6 +254,14 @@ namespace ItemDrawer
 				}
 			}
 			return null;
+		}
+
+		// The temperature of a container with no liquid in it says nothing: the game cools only
+		// what holds liquid, and the next liquid poured in brings its own temperature. Its own
+		// emptying sets it back to the room's; other ways of emptying (a mod's pour) leave it.
+		static bool Idle(GameItem item, string name)
+		{
+			return name == ChemicalHelper.CONTAINER_TEMP_TAG && WaterHelper.IsEmpty(item);
 		}
 
 		// Tags that are no difference, the one list of them. A pin: pinned items merged by hand lose
