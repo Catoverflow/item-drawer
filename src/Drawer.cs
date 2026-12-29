@@ -380,6 +380,24 @@ namespace ItemDrawer
 			return !Contents.SameLiquid(stored.state, box.model.state) || !Contents.Holds(stored, box.held);
 		}
 
+		// What a container's liquid does by itself (the game's reactions, ReactPatch) every
+		// unit would have done alike: that is no change to one of them, and the model follows.
+		// Before it: the drawer whose stored item this is, if the item is still what the
+		// model says; a change from elsewhere that has not been dealt with stays one.
+		public static Box Reacts(GameItem container)
+		{
+			Box box = Holding(container);
+			return box != null && box.shut == container && Holds(box, container) && Model(box) && !Differs(box, container) ? box : null;
+		}
+
+		// After it: the model is taken anew.
+		public static void Reacted(Box box, GameItem container)
+		{
+			if (box.shut != container || !Differs(box, container)) return;
+			box.modelOf = null;
+			Model(box);
+		}
+
 		// A stored container that has changed where it lay (a machine filled it, something
 		// was taken out of it or put in by code that asks no grid): that one comes out as it
 		// is, set down as anything that leaves a drawer (Gestures.SetDown), and the others

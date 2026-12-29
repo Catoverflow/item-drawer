@@ -38,6 +38,7 @@ namespace ItemDrawer
 			Carry(config);
 			make.OnChanged += _ => Patches.Sync();
 			join.OnChanged += _ => Patches.Sync();
+			filled.OnChanged += _ => Patches.Sync();
 			frame.OnChanged += _ => Drawer.Redraw();
 			ground.OnChanged += _ => Drawer.Redraw();
 			ghost.OnChanged += _ => Drawer.Redraw();

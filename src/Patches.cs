@@ -79,6 +79,9 @@ namespace ItemDrawer
 			Core("stack", "stacking onto a drawer's item", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MayStack)), typeof(StackPatch), "Postfix");
 			Soft("room", "filling a drawer with items another mod stacks", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.MaxNumAdd), new Type[] { typeof(SlotMarker) }), typeof(RoomPatch), "Postfix");
 			Core("split", "taking items off a stack", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetSplitItem)), typeof(SplitPatch), "Prefix", "Postfix");
+			// Only with filled containers in drawers: a patch on this method makes Pa's optimizer leave its chemistry as it is.
+			Soft("react", "a stored bottle's own reactions counting for every bottle in its drawer", () => AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction)), typeof(ReactPatch), "Prefix", "Postfix");
+			When(() => Options.Filled);
 			Core("spent", "clearing away what was stacked", () => AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), typeof(SpentPatch), "Prefix", "Postfix");
 			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Prefix", "Finalizer");
 			Soft("negotiated", "the price of one item in a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetNegociatedValue), Type.EmptyTypes), typeof(NegotiatedPatch), "Prefix", "Finalizer");

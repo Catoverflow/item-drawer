@@ -44,6 +44,25 @@ namespace ItemDrawer
 		}
 	}
 
+	// ChemicalHelper.HandleTemperatureReaction(container): the reactions of the liquid in a
+	// container, run by the container's own once-a-second function. In a stored container
+	// they are every unit's (Drawer.Reacts).
+	internal static class ReactPatch
+	{
+		static void Prefix(GameItem __0, out Box __state)
+		{
+			__state = null;
+			try { if (Drawer.enabled) __state = Drawer.Reacts(__0); }
+			catch (Exception e) { Mod.Fail("react", e); }
+		}
+
+		static void Postfix(GameItem __0, Box __state)
+		{
+			try { if (__state != null) Drawer.Reacted(__state, __0); }
+			catch (Exception e) { Mod.Fail("react", e); }
+		}
+	}
+
 	// GameItem.GetSplitItem(requestedAmount). What comes off the stack is a copy of the stored
 	// item, not a fresh one built from its id.
 	internal static class SplitPatch
