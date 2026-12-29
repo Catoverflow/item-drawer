@@ -3,6 +3,7 @@
 ## Unreleased
 
 - With Visible Item Durability | 物品耐久显示, a drawer of used items (filters, perfumes, compacted materials) shows the greyed picture those items show, as do the copies behind it.
+- **Fix**: a drawer turned while it is dragged and redrawn before it is dropped showed its copies a cell away from the picture on the mouse.
 
 ## 0.9.30
 

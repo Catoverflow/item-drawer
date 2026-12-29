@@ -142,7 +142,7 @@ namespace ItemDrawer
 				RectTransform from = picture.rectTransform;
 				Vector2 room = from.rect.size, solid;
 				Solid(picture.image, sprite, room, out solid, out off);
-				centre = (Vector2)from.localPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - from.pivot, room);
+				centre = Middle(from);
 				lay = Plan(room, solid, off, ghost, px);
 				// The node is scaled about its pivot, a corner of the item, which would pull the
 				// picture towards that corner: moved back so that the picture shrinks about its
@@ -166,7 +166,7 @@ namespace ItemDrawer
 			// Part of the stack may be on the mouse (an Alt or Shift drag): the cell shows the rest.
 			int dragged = Gestures.partialOf == drawer ? Gestures.partialCount : 0;
 			int wanted = ghost && visible ? Mathf.Clamp(box.count - dragged - 1, 0, 2) : 0;
-			Carry(box, drawer, ghost, dragged > 0 ? dragged : box.count, centre, lay);
+			Carry(box, drawer, ghost, dragged > 0 ? dragged : box.count, lay);
 			if (wanted == 0)
 			{
 				if (box.laid.copies != 0) Backdrop.Hide(box.copies, 0);
@@ -189,11 +189,14 @@ namespace ItemDrawer
 		// The copies behind the picture on the mouse, while the drawer or part of it is dragged
 		// (the game shows that picture only then). It is drawn at full size, not shrunk into
 		// cells: the copies lie at the same distances, unscaled, tinted as the game tints it.
-		static void Carry(Box box, GameItemElement drawer, bool ghost, int count, Vector2 centre, Lay lay)
+		// About that picture's own middle: turned while it is dragged, its node no longer lies
+		// in its parent where the picture in the cells lies in its own.
+		static void Carry(Box box, GameItemElement drawer, bool ghost, int count, Lay lay)
 		{
 			TreeNodeRender held = drawer.fakeBackground;
 			bool shown = ghost && held != null && held.image != null && held.image.enabled && held.image.sprite != null && drawer.fakeRotator != null;
 			int wanted = shown ? Mathf.Clamp(count - 1, 0, 2) : 0;
+			Vector2 centre = shown ? Middle(held.rectTransform) : Vector2.zero;
 			for (int i = 0; i < wanted; i++)
 			{
 				Color tint = held.image.color;
@@ -201,6 +204,12 @@ namespace ItemDrawer
 				Place(Copy(box.carried, drawer.fakeRotator, i), held, centre + Offset(lay, drawer.uniqueId, i), new Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a));
 			}
 			Backdrop.Hide(box.carried, wanted);
+		}
+
+		// The middle of a picture's rectangle, in its parent.
+		static Vector2 Middle(RectTransform picture)
+		{
+			return (Vector2)picture.localPosition + Vector2.Scale(new Vector2(0.5f, 0.5f) - picture.pivot, picture.rect.size);
 		}
 
 		static void Place(TreeNodeRender copy, TreeNodeRender picture, Vector2 middle, Color colour)
