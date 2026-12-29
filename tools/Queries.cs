@@ -65,6 +65,8 @@ public static class QueryCheck
     public static bool TakeOut(ref GameItem __result) { __result = single; return false; }
     public static bool PutDown(GameItem __0, ref bool __result) { if (room) __0.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = room; return false; }
     static int lastAmount;
+    static bool dragging = true;
+    public static bool IsDragging(ref bool __result) { __result = dragging; return false; }
     public static bool PutBack(GameItem __1, int __2, ref int __result) { putBack++; lastAmount = __2; __1.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = 0; return false; }
     static bool linked, known, dissolves;
     public static bool IsLinked(ref bool __result) { __result = linked; return false; }
@@ -114,7 +116,7 @@ public static class QueryCheck
         Stub(h, Method("Gestures", "Merges"), "No");
         Stub(h, Method("Gestures", "Pairs"), "Pair");
         Stub(h, Method("Gestures", "Applies"), "Yes");
-        Stub(h, Method("Gestures", "Dragging"), "Yes");
+        Stub(h, Method("Gestures", "Dragging"), "IsDragging");
         Stub(h, Method("Drawer", "Inert"), "No");
         Stub(h, Method("Drawer", "StoredIn"), "Stored");
         Stub(h, typeof(GeneralHelper).GetMethod("MayPlayerInsertInto", new[] { typeof(GameItem) }), "Yes");
@@ -277,6 +279,10 @@ public static class QueryCheck
         holds = true; usable2 = false; room = true; fits = false; single = Item("bottle"); single.unitCount = 1; uses = 0; putBack = 0;
         Check(receives(part, drawer), "an item dragged onto a drawer of empty containers that take it gets one");
         receive(part, drawer); Check(putBack == 1 && uses == 0 && lastAmount == part.unitCount, "what is on the mouse goes into the container that came out, which is not used on it");
+        // A click with the item equipped: one goes in, however many there are.
+        dragging = false; single = Item("bottle"); single.unitCount = 1; putBack = 0; int all = part.unitCount; part.unitCount = 5;
+        receive(part, drawer); Check(putBack == 1 && lastAmount == 1, "equipped and clicked, one goes into the container that came out");
+        dragging = true; part.unitCount = all;
         // A drawer dragged with a split key: so many of its items, and no use even where there is one.
         var fill = Bind<Action<GameItem, GameItem, int>>("Gestures", "Fill");
         usable2 = true; single = Item("bottle"); single.unitCount = 1; putBack = 0;

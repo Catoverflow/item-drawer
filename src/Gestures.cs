@@ -166,8 +166,8 @@ namespace ItemDrawer
 				else
 				{
 					// As the game's drop on an item: first into it, then used on it. A click with
-					// the item equipped puts it in as well, where the game's own click only uses.
-					Insert(source, one, -1);
+					// the item equipped puts one in as well, where the game's own click only uses.
+					Insert(source, one, Dragging() ? -1 : 1);
 					if (Drawer.IsDrawer(source))
 					{
 						if (Applies(source, one)) Apply(source, one);
@@ -188,7 +188,7 @@ namespace ItemDrawer
 		}
 
 		// As much of the dragged item as is on the mouse and fits; of a drawer, of what it holds,
-		// or so many (a split key).
+		// or so many (a split key, or the one of a click with the item equipped).
 		static void Insert(GameItem source, GameItem into, int count)
 		{
 			GameItem item = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
