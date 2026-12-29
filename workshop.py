@@ -70,7 +70,7 @@ DESCRIPTION = (
     "Right-click a drawer to equip it, then click an item, container, machine or another drawer to use the items inside on it. Mod items are supported too.\n"
     "[h2]Stack filled containers (experimental)[/h2]\n"
     "[gallery:9-react]\n"
-    "With the experimental setting \"Stack filled containers\" on, liquid containers with a chemical reaction going on in them can be stacked.\n"
+    "When the experimental setting \"Stack filled containers\" is on, liquid containers with ongoing chemical reactions can be stacked.\n"
     "[h2]Selling[/h2]\n"
     "[gallery:4-sell]\n"
     "A drawer can be sold as a single item for the combined value of its contents. When placed in a display case, its value is calculated based on all items inside. Variety customer can buy the drawers if allowed in the mod settings.\n"
