@@ -54,7 +54,6 @@ loose_tip,Criar gavetas automaticamente: Não
 loose_on,{0}: criação automática desativada
 loose_off,{0}: criação automática ativada
 why_contents,Conteúdo diferente
-why_listed,Este tipo de recipiente só vai em uma gaveta vazio
 why_held,Contém algo que não vai em gavetas
 why_try,Ative a opção experimental nas configurações do mod para empilhar
 why_not,Não empilha em uma gaveta: {0}

@@ -54,7 +54,6 @@ loose_tip,Schubladen automatisch anlegen: Aus
 loose_on,{0}: automatisches Anlegen aus
 loose_off,{0}: automatisches Anlegen ein
 why_contents,Anderer Inhalt
-why_listed,Diese Art Behälter kommt nur leer in eine Schublade
 why_held,Er enthält etwas, das nicht in Schubladen kommt
 why_try,Zum Stapeln die experimentelle Einstellung in den Mod-Einstellungen einschalten
 why_not,Nicht in einer Schublade gestapelt: {0}

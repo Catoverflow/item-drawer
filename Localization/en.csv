@@ -54,7 +54,6 @@ loose_tip,Make drawers automatically: Off
 loose_on,{0}: making drawers automatically is off
 loose_off,{0}: making drawers automatically is on
 why_contents,Different contents
-why_listed,This kind of container goes in a drawer only when empty
 why_held,It holds something that does not go in drawers
 why_try,Turn on the experimental setting in the mod's settings to stack these
 why_not,Not stacked in a drawer: {0}

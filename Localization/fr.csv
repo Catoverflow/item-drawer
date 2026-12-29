@@ -54,7 +54,6 @@ loose_tip,Créer des tiroirs automatiquement : non
 loose_on,{0} : création automatique désactivée
 loose_off,{0} : création automatique activée
 why_contents,Contenu différent
-why_listed,Ce type de récipient ne va dans un tiroir que vide
 why_held,Il contient quelque chose qui ne va pas dans les tiroirs
 why_try,Activez l'option expérimentale dans les réglages du mod pour les empiler
 why_not,Non empilé dans un tiroir : {0}

@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 namespace ItemDrawer
 {
 	// The items in a container's own grids (liquid is in its tags): compared, copied and
-	// cleared here. Experimental (Options.Filled): only for the containers Identity lists.
+	// cleared here. A container goes in a drawer with them only where the player chose so (Options.Filled).
 	internal static class Contents
 	{
 		// An empty drawer's stand-in for a container that had items in it (see Kind): what was

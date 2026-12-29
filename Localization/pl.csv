@@ -54,7 +54,6 @@ loose_tip,Automatycznie twórz szuflady: wył.
 loose_on,{0}: automatyczne tworzenie wyłączone
 loose_off,{0}: automatyczne tworzenie włączone
 why_contents,Inna zawartość
-why_listed,Ten rodzaj pojemnika trafia do szuflady tylko pusty
 why_held,Zawiera coś, co nie trafia do szuflad
 why_try,"Włącz eksperymentalną opcję w ustawieniach moda, aby je układać"
 why_not,Nie trafia do szuflady: {0}

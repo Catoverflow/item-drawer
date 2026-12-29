@@ -54,7 +54,6 @@ loose_tip,서랍을 자동 생성하지 않음
 loose_on,{0}: 서랍 자동 생성 끔
 loose_off,{0}: 서랍 자동 생성 켬
 why_contents,내용물이 다릅니다
-why_listed,이 종류의 용기는 비어 있을 때만 서랍에 넣을 수 있습니다
 why_held,서랍에 넣을 수 없는 것이 들어 있습니다
 why_try,설정에서 실험적 기능을 켜면 쌓을 수 있습니다
 why_not,서랍에 쌓을 수 없음: {0}

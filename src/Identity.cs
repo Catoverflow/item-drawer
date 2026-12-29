@@ -48,7 +48,8 @@ namespace ItemDrawer
 			// Animals, fish and eggs live: they eat, age, breed and die one by one.
 			if (item.IsTag(HusbandryHelper.ANIMAL_ITEM_TAG) || item.IsTag(AquacultureHelper.FISH_ROE_TAG) || AquacultureHelper.IsFish(item)) return "why_alive";
 			// What holds liquid or other things: only what the game lets into a container itself
-			// (no machine, crate or backpack), and only empty. In a drawer it stays so (Drawer.Seal).
+			// (no machine, crate or backpack), and only empty unless the player chose otherwise.
+			// In a drawer it stays as it went in (Drawer.Seal).
 			// A liquid container by the game's own flag (taken off a bottle once wine ferments in it).
 			List<GameInventory> grids = Contents.Grids(item);
 			if (grids.Count > 0 || item.contentWindow != null || item.IsTag(LiquidContainerHelper.LIQUID_CONTAINER_TAG))
@@ -57,14 +58,13 @@ namespace ItemDrawer
 				List<GameItem> inside = Contents.In(grids);
 				if (inside.Count > 0 || !WaterHelper.IsEmpty(item))
 				{
-					// Experimental: the listed ones as they are, holding plain items only. With the
-					// setting on, "only empty ones" is no longer the whole truth: said as it is.
-					if (!filled.Contains(item.identifier)) return Options.Filled ? "why_listed" : "why_full";
-					if (!Options.Filled) return "why_full" + TRY;
+					// Experimental (Options.Filled): as they are, holding liquid and plain items only,
+					// not a container that holds something itself.
 					foreach (GameItem held in inside)
 					{
-						if (Refusal(held) != null || Contents.Any(held)) return "why_held";
+						if (Refusal(held) != null || Contents.Any(held)) return Options.Filled ? "why_held" : "why_full";
 					}
+					if (!Options.Filled) return "why_full" + TRY;
 				}
 			}
 			return null;
@@ -79,18 +79,6 @@ namespace ItemDrawer
 			if (!reason.EndsWith(TRY, StringComparison.Ordinal)) return Mod.Text(reason);
 			return Mod.Text(reason.Substring(0, reason.Length - TRY.Length)) + "\n" + Mod.Text("why_try");
 		}
-
-		// Containers stored with what is in them (Options.Filled): the game's small packs, whose
-		// contents do not change by themselves, and its bottles: of chemicals, and of water
-		// (WaterHelper.WaterBottleIds). What the liquid in a bottle does by itself is every
-		// stored bottle's (Drawer.Reacts).
-		static readonly HashSet<string> filled = new HashSet<string>
-		{
-			"water_test_container", "water_tablet_container", "nutrient_tablet_container", "nutrifruit_seed_packet", "beerCase",
-			"med_bottle_red", "med_bottle_blue", "med_bottle_violet", "med_bottle_orange", "med_bottle_small_pink",
-			"med_bottle_sulfur", "med_bottle_catalytic_culture", "med_bottle_saltpeter",
-			"mini_bottle", "small_bottled_water", "bottled_water", "large_bottled_water", "water_jug",
-		};
 
 		// The game's rule for what a container takes (ContainerHelper.CanContainerStoredItem,
 		// and IsNestingAllowed for a package such as a seed packet), ownership aside.

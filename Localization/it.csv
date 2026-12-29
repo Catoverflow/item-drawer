@@ -54,7 +54,6 @@ loose_tip,Crea cassetti automaticamente: No
 loose_on,{0}: creazione automatica disattivata
 loose_off,{0}: creazione automatica attivata
 why_contents,Contenuto diverso
-why_listed,Questo tipo di contenitore va in un cassetto solo se vuoto
 why_held,Contiene qualcosa che non va nei cassetti
 why_try,Attiva l'opzione sperimentale nelle impostazioni della mod per impilarli
 why_not,Non impilato in un cassetto: {0}

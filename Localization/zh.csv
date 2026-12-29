@@ -54,7 +54,6 @@ loose_tip,不自动生成抽屉
 loose_on,{0}：不再自动生成抽屉
 loose_off,{0}：恢复自动生成抽屉
 why_contents,内容物不同
-why_listed,这种容器只有空的才能放进抽屉
 why_held,里面有不能放进抽屉的物品
 why_try,在设置里开启实验性功能以堆叠
 why_not,不能叠进抽屉：{0}

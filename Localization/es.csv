@@ -54,7 +54,6 @@ loose_tip,Crear cajones automáticamente: No
 loose_on,{0}: creación automática desactivada
 loose_off,{0}: creación automática activada
 why_contents,Contenido distinto
-why_listed,Este tipo de recipiente solo va en un cajón si está vacío
 why_held,Contiene algo que no va en cajones
 why_try,Activa la opción experimental en los ajustes del mod para apilarlos
 why_not,No se apila en un cajón: {0}
