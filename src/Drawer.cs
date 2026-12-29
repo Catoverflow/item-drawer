@@ -562,10 +562,12 @@ namespace ItemDrawer
 			Hoppers.Refresh(box);
 			if (keep != null)
 			{
-				// Not everything fitted outside: it stays a drawer.
+				// Not everything fitted outside: it stays a drawer, unless only the last item of
+				// one the player is unloading is left and can take its place.
+				bool stays = Stays(box, keep);
 				box.closing = false;
 				Kind.Forget(box);
-				if (!Stays(box, keep) && Dissolve(box, keep)) return;
+				if (!stays && Dissolve(box, keep)) return;
 				Show(box, keep);
 				return;
 			}
@@ -585,13 +587,14 @@ namespace ItemDrawer
 		}
 
 		// Whether a drawer holding this (null: nothing) is still a drawer once Settle has looked
-		// at it. Down to the last one, a drawer of one is just the item, unless it is linked or
-		// the item cannot take its place. Empty, a linked drawer stays, so that what feeds it
+		// at it. A drawer of one is a drawer like any other (one that is equipped and used down
+		// to its last item stays in hand); only where the player is unloading it does the last
+		// item take its place, unless it is linked or the item cannot. Empty, a linked drawer stays, so that what feeds it
 		// still has somewhere to send and what it feeds is fed again later; it remembers its
 		// item (see Kind). One the player is unloading goes, links and all.
 		public static bool Stays(Box box, GameItem stored)
 		{
-			if (stored != null) return stored.unitCount != 1 || Hoppers.Linked(box) || !Dissolves(box, stored);
+			if (stored != null) return !box.closing || stored.unitCount != 1 || Hoppers.Linked(box) || !Dissolves(box, stored);
 			return !box.closing && Kind.Known(box) && Hoppers.Linked(box);
 		}
 

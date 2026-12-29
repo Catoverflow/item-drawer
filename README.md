@@ -17,7 +17,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 ## Use
 
 - **Make**: drag an item onto an identical one. Drag more onto the drawer to add them, or drawers together to merge.
-- **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and choose Unload to take everything out and remove the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer down to its last item turns back into the item.
+- **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and choose Unload to take everything out and remove the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer stays a drawer down to its last item and goes when it is empty.
 - **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind.
 - **Use**: drag a drawer onto a machine or container that takes its item, or into its open window, and items go in until it is full. This works with other mods' machines too.
 - **Use as the item**: drag a drawer onto something its item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
@@ -70,7 +70,7 @@ if (inside != null && Wanted(inside))
 
 - `stored(drawer)` gives the item the drawer holds; its `unitCount` is the amount. `null` for anything that is not a drawer and for an empty one. It is the real item: read it, do not move or change it.
 - `withdraw(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `deposit` puts back what you cannot place. The item is `null` if nothing came out (not a drawer, empty, not the player's).
-- `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. Down to one item a drawer turns back into that item, and an empty one disappears, unless it is connected to a hopper. When `stays` is `false`, do not keep the drawer.
+- `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. An empty drawer disappears, unless it is connected to a hopper; so does the drawer of the last item left by Unload, which takes its place. When `stays` is `false`, do not keep the drawer.
 - `deposit(drawer, item)` (since 0.9.26) puts all of `item` into the drawer and gives `true`, or changes nothing and gives `false`: not a drawer, another kind of item, not enough room for all of it, or locked. `item` may lie somewhere or nowhere yet. After `true` do not use `item` any more: it may have become part of the drawer's stack.
 
 A key and its signature do not change. A key that is replaced keeps working for some versions, with a warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.

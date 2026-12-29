@@ -281,13 +281,12 @@ public static class QueryCheck
         berries.unitCount = 2;
         Check(Stays(berries), "a drawer of two stays");
         berries.unitCount = 1;
-        Check(!Stays(berries), "a drawer of one turns into its item");
-        linked = true;
-        Check(Stays(berries), "a linked drawer of one stays");
-        linked = false; dissolves = false;
-        Check(Stays(berries), "a drawer of one whose item cannot take its place stays");
-        closing.SetValue(box, true); dissolves = true;
+        Check(Stays(berries), "a drawer of one stays");
+        closing.SetValue(box, true);
         Check(!Stays(berries), "a drawer of one being unloaded turns into its item");
+        dissolves = false;
+        Check(Stays(berries), "a drawer of one being unloaded whose item cannot take its place stays");
+        dissolves = true;
         linked = true;
         Check(Stays(berries), "a linked drawer of one being unloaded stays until it is empty");
         closing.SetValue(box, false);
