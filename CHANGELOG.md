@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.1
 
 - **Fix**: Unload on a drawer of one did nothing when there was no free cell around it. The item now takes the drawer's place.
 
