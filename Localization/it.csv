@@ -59,4 +59,4 @@ why_try,Attiva l'opzione sperimentale nelle impostazioni della mod per impilarli
 why_not,Non impilato in un cassetto: {0}
 why_pour,"i contenitori pieni a metà vengono versati; vuoti o pieni si impilano"
 cfg_filled,Impila contenitori pieni
-cfg_filled_tip,"Consente di mettere nei cassetti alcuni contenitori pieni, come un flacone di compresse per purificare l'acqua."
+cfg_filled_tip,Consente di impilare i contenitori e alcuni oggetti di stoccaggio.

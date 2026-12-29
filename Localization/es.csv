@@ -59,4 +59,4 @@ why_try,Activa la opción experimental en los ajustes del mod para apilarlos
 why_not,No se apila en un cajón: {0}
 why_pour,"los recipientes a medio llenar se vierten; los vacíos o llenos se apilan"
 cfg_filled,Apilar recipientes llenos
-cfg_filled_tip,"Permite guardar en cajones algunos recipientes llenos, como un bote de pastillas potabilizadoras."
+cfg_filled_tip,Permite apilar recipientes y algunos objetos de almacenamiento.

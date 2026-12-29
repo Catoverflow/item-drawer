@@ -243,6 +243,12 @@ namespace ItemDrawer
 				if (owner == null) return true;
 				// Such a mod knows a drawer in a cage by its tag, which the twin has as well.
 				if (owner.IsTag(AnimalCage.CAGE_TAG)) return false;
+				// The one machine that has a use for a drawer: what it takes, it takes in a drawer too (PatchesFridge).
+				if (owner.IsTag(MachineFridge.FRIDGE_TAG) && grid is GameGridInventory)
+				{
+					GameItem stored = Stored(box);
+					return stored != null && MachineFridge.MayZoneAcceptItem(stored);
+				}
 				Func<GameItem, GameInventory, bool> rule = grid.mayInventoryAddItemFunc;
 				if (rule == null) return true;
 				if (box.twin == null) box.twin = new Twin();

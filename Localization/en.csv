@@ -59,4 +59,4 @@ why_try,Turn on the experimental setting in the mod's settings to stack these
 why_not,Not stacked in a drawer: {0}
 why_pour,"partly filled containers are poured; empty or full ones stack"
 cfg_filled,Stack filled containers
-cfg_filled_tip,"Lets some filled containers into drawers, such as a bottle of water purification tablets."
+cfg_filled_tip,Lets containers and some storage items stack.

@@ -274,6 +274,8 @@ namespace ItemDrawer
 			// A container's temperature: an emptied one keeps that of what was poured out, and a
 			// full one drifts towards the room's. In a drawer all are as warm as the stored one.
 			ChemicalHelper.CONTAINER_TEMP_TAG,
+			// Set on a container by what heats or cools it, for the second that follows.
+			ChemicalHelper.HEATING_TAG,
 			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
 			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",
 		};

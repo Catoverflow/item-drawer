@@ -82,6 +82,9 @@ namespace ItemDrawer
 			// Only with filled containers in drawers: a patch on this method makes Pa's optimizer leave its chemistry as it is.
 			Soft("react", "a stored bottle's own reactions counting for every bottle in its drawer", () => AccessTools.Method(typeof(ChemicalHelper), nameof(ChemicalHelper.HandleTemperatureReaction)), typeof(ReactPatch), "Prefix", "Postfix");
 			When(() => Options.Filled);
+			Soft("fridge takes", "a drawer going into a fridge that takes its item", () => AccessTools.Method(typeof(MachineFridge), nameof(MachineFridge.MayZoneAcceptItem)), typeof(FridgeTakesPatch), "Postfix");
+			Soft("fridge cools", "a fridge cooling the liquid in a drawer's containers", () => AccessTools.Method(typeof(MachineFridge), "CoolZoneContainers"), typeof(FridgeCoolsPatch), "Postfix");
+			Soft("fridge night", "a fridge chilling and freezing what is in a drawer", () => AccessTools.Method(typeof(MachineHelper), nameof(MachineHelper.TryDrawCyclePower)), typeof(FridgeNightPatch), "Postfix");
 			Core("spent", "clearing away what was stacked", () => AccessTools.Method(typeof(SlotMarker), nameof(SlotMarker.StackItemUnchecked)), typeof(SpentPatch), "Prefix", "Postfix");
 			Core("value", "the price of a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetCurrentValue)), typeof(ValuePatch), "Prefix", "Finalizer");
 			Soft("negotiated", "the price of one item in a drawer", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetNegociatedValue), Type.EmptyTypes), typeof(NegotiatedPatch), "Prefix", "Finalizer");

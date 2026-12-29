@@ -59,4 +59,4 @@ why_try,"Włącz eksperymentalną opcję w ustawieniach moda, aby je układać"
 why_not,Nie trafia do szuflady: {0}
 why_pour,"częściowo napełnione pojemniki są przelewane; puste lub pełne trafiają do szuflady"
 cfg_filled,Układaj pełne pojemniki
-cfg_filled_tip,"Pozwala wkładać do szuflad niektóre pełne pojemniki, np. butelkę tabletek do uzdatniania wody."
+cfg_filled_tip,Pozwala układać pojemniki i niektóre przedmioty do przechowywania.
