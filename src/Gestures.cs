@@ -609,11 +609,10 @@ namespace ItemDrawer
 		{
 			if (!Drawer.enabled) return;
 			box.closing = true;
-			if (HopperHelper.IsHopper(child))
-			{
-				Drawer.Recheck(box);
-				return;
-			}
+			// Looked at again even if nothing moves: a last item with no room outside takes the
+			// drawer's place, and an empty drawer has only its hoppers to be asked about.
+			Drawer.Recheck(box);
+			if (HopperHelper.IsHopper(child)) return;
 			GameInventory home = box.drawer.parentInventory;
 			if (home == null) return;
 			// One call, however many there are (see Unpack).

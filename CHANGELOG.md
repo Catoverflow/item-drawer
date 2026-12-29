@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix**: Unload on a drawer of one did nothing when there was no free cell around it. The item now takes the drawer's place.
+
 ## 0.10.0
 
 - Empty containers go in drawers: empty bottles, wine bottles, and any other item that holds things, as long as it is empty and the game lets it into a container itself (so no crates, backpacks or machines). Drag an item onto such a drawer (berries onto wine bottles, a pitcher onto empty bottles) and one container comes out next to the drawer with the item in it, as much of it as fits; a drawer dragged onto it with Alt or Shift puts in one of its items or half. A click on the drawer with the item equipped puts in one. While a container is in a drawer nothing can be put into it. Two empty bottles dragged onto each other make a drawer, as other items do; a container's temperature is no difference between two of them.
