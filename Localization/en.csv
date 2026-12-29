@@ -54,4 +54,4 @@ loose_off,{0}: making drawers automatically is on
 why_contents,Different contents
 why_try,Turn on the experimental setting in the mod's settings to stack these
 cfg_filled,Stack filled containers (experimental)
-cfg_filled_tip,"Tablet and test strip containers, seed packets, beer cases and bottles of chemicals go in drawers with what is in them. Each one taken out holds the same."
+cfg_filled_tip,"Lets some filled containers into drawers, such as a bottle of water purification tablets."

@@ -54,4 +54,4 @@ loose_off,{0}: automatisches Anlegen ein
 why_contents,Anderer Inhalt
 why_try,Zum Stapeln die experimentelle Einstellung in den Mod-Einstellungen einschalten
 cfg_filled,Gefüllte Behälter stapeln (experimentell)
-cfg_filled_tip,"Tabletten- und Teststreifenbehälter, Samentüten, Bierkästen und Chemikalienflaschen kommen mit ihrem Inhalt in Schubladen. Jeder entnommene enthält dasselbe."
+cfg_filled_tip,"Lässt einige gefüllte Behälter in Schubladen, etwa eine Flasche mit Wasserreinigungstabletten."

@@ -54,4 +54,4 @@ loose_off,{0}: criação automática ativada
 why_contents,Conteúdo diferente
 why_try,Ative a opção experimental nas configurações do mod para empilhar
 cfg_filled,Empilhar recipientes cheios (experimental)
-cfg_filled_tip,"Frascos de comprimidos e de tiras de teste, pacotes de sementes, caixas de cerveja e frascos de produtos químicos vão em gavetas com o que têm dentro. Cada um sai com o mesmo conteúdo."
+cfg_filled_tip,"Permite guardar em gavetas alguns recipientes cheios, como um frasco de comprimidos purificadores de água."
