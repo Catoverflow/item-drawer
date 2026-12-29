@@ -122,9 +122,9 @@ namespace ItemDrawer
 		}
 
 		// An item used on a drawer whose item it can be used on (a gun part on a drawer of gun
-		// frames), or dragged onto a drawer of empty containers that take it (berries on wine
-		// bottles): one comes out next to the drawer, and the item is used on that one or put
-		// into it. The item may itself come out of a drawer.
+		// frames), or dropped or clicked (equipped) on a drawer of empty containers that take it
+		// (berries on wine bottles): one comes out next to the drawer, and the item is used on
+		// that one or put into it. The item may itself come out of a drawer.
 		static bool Receives(GameItem source, GameItem target)
 		{
 			if (!Drawer.enabled || source == null || source == target || !Drawer.IsDrawer(target) || Drawer.Holding(source) != null || HopperHelper.IsHopper(source)) return false;
@@ -132,7 +132,7 @@ namespace ItemDrawer
 			GameItem used = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
 			// One of its own kind goes into the drawer.
 			if (inside == null || used == null || !inside.MayRemove() || Drawer.Fits(Drawer.Of(target), used)) return false;
-			if (Dragging() && Drawer.WouldTake(Drawer.Of(target), used)) return true;
+			if (Drawer.WouldTake(Drawer.Of(target), used)) return true;
 			// Both asked as single items (see Applies).
 			loose++;
 			int count = Units.One(inside), uses = used != source ? Units.One(used) : 0;
@@ -165,8 +165,9 @@ namespace ItemDrawer
 				if (only > 0) Insert(source, one, only);
 				else
 				{
-					// As the game's drop on an item: first into it, then used on it.
-					if (Dragging()) Insert(source, one, -1);
+					// As the game's drop on an item: first into it, then used on it. A click with
+					// the item equipped puts it in as well, where the game's own click only uses.
+					Insert(source, one, -1);
 					if (Drawer.IsDrawer(source))
 					{
 						if (Applies(source, one)) Apply(source, one);
