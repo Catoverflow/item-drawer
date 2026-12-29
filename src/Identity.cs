@@ -510,34 +510,66 @@ namespace ItemDrawer
 		// A split builds a fresh item from the id. Make it the stored item's twin.
 		public static void Copy(GameItem from, GameItem to)
 		{
-			// Tag by tag: TagSystem.Clone leaves both lists pointing at the same tags.
-			TagSystem state = new TagSystem();
-			foreach (KeyValuePair<string, TagState> pair in from.state.dict)
+			Put(Take(from, false), to);
+		}
+
+		// What makes one item another's twin, taken off the item: all that Copy copies and
+		// nothing else, so that whatever is kept of an item (Drawer.Model) is what a copy of it gets.
+		public sealed class Cast
+		{
+			public string id;
+			public TagSystem state;
+			public string[] values;     // one for each of fields; null where it cannot be put back
+			public List<string> types;
+			public List<ItemFeature> features;
+			public GridShape shape, modifiedShape;
+			public bool modSprite;
+			public string atlas, sprite;
+		}
+
+		// keep: the cast outlives what the item is now, so it gets copies of its own. Otherwise
+		// it only points at the item's parts, for a Put right away.
+		public static Cast Take(GameItem from, bool keep)
+		{
+			Cast cast = new Cast { id = from.identifier, values = new string[fields.Length], modSprite = from.useSpriteFromMod, atlas = from.spriteAtlasPath, sprite = from.spritePath };
+			for (int i = 0; i < fields.Length; i++)
 			{
-				state.dict[pair.Key] = pair.Value != null ? pair.Value.Clone() : null;
+				if (fields[i].write != null) cast.values[i] = fields[i].Read(from);
 			}
-			to.state = state;
-			// An item's own two lists do share their tags, as in the game.
-			to.modifiedState = state.Clone();
-			foreach (Field field in fields)
-			{
-				if (field.write != null) field.write(to, field.Read(from));
-			}
-			to.itemTypes = from.itemTypes != null ? new List<string>(from.itemTypes) : new List<string>();
-			// The modifiers too, each a copy of its own.
-			if (to.itemFeatures == null) to.itemFeatures = new List<ItemFeature>();
-			to.itemFeatures.Clear();
+			cast.state = keep ? Tags(from.state) : from.state;
+			cast.types = from.itemTypes == null ? null : keep ? new List<string>(from.itemTypes) : from.itemTypes;
+			cast.features = new List<ItemFeature>();
 			if (from.itemFeatures != null)
 			{
 				foreach (ItemFeature feature in from.itemFeatures)
 				{
-					if (!Lasting(feature)) continue;
-					ItemFeature copy = (ItemFeature)shallow(feature);
-					if (copy.fakeCondition != null) copy.fakeCondition = (ItemCondition)shallow(copy.fakeCondition);
-					if (copy.realCondition != null) copy.realCondition = (ItemCondition)shallow(copy.realCondition);
-					copy.parentItemUniqueId = to.GetUniqueID();
-					to.itemFeatures.Add(copy);
+					if (Lasting(feature)) cast.features.Add(keep ? Feature(feature) : feature);
 				}
+			}
+			cast.shape = keep ? from.shape.Clone() : from.shape;
+			cast.modifiedShape = keep ? from.modifiedShape.Clone() : from.modifiedShape;
+			return cast;
+		}
+
+		// Everything written is a copy of its own: one cast serves many items.
+		public static void Put(Cast from, GameItem to)
+		{
+			to.state = Tags(from.state);
+			// An item's own two lists do share their tags, as in the game.
+			to.modifiedState = to.state.Clone();
+			for (int i = 0; i < fields.Length; i++)
+			{
+				if (fields[i].write != null) fields[i].write(to, from.values[i]);
+			}
+			to.itemTypes = from.types != null ? new List<string>(from.types) : new List<string>();
+			// The modifiers too, each a copy of its own.
+			if (to.itemFeatures == null) to.itemFeatures = new List<ItemFeature>();
+			to.itemFeatures.Clear();
+			foreach (ItemFeature feature in from.features)
+			{
+				ItemFeature copy = Feature(feature);
+				copy.parentItemUniqueId = to.GetUniqueID();
+				to.itemFeatures.Add(copy);
 			}
 			// Sized variants (a large dream cap) share an id and differ in sprite and shape.
 			// The slot the copy goes to was measured with the stored item's shape.
@@ -545,12 +577,31 @@ namespace ItemDrawer
 			to.modifiedShape = from.modifiedShape.Clone();
 			// Looked up again even with the same paths: the fresh item's picture was resolved while
 			// its factory ran, perhaps from tags the factory rolled.
-			to.useSpriteFromMod = from.useSpriteFromMod;
-			to.SetSprite(from.spriteAtlasPath, from.spritePath);
+			to.useSpriteFromMod = from.modSprite;
+			to.SetSprite(from.atlas, from.sprite);
 			// What the factory put into a container. What a copy holds is the drawer's to say
 			// (Drawer.Restore).
 			Contents.Clear(to);
 			Loaded(to);
+		}
+
+		// Tag by tag: TagSystem.Clone leaves both lists pointing at the same tags.
+		static TagSystem Tags(TagSystem from)
+		{
+			TagSystem state = new TagSystem();
+			foreach (KeyValuePair<string, TagState> pair in from.dict)
+			{
+				state.dict[pair.Key] = pair.Value != null ? pair.Value.Clone() : null;
+			}
+			return state;
+		}
+
+		static ItemFeature Feature(ItemFeature feature)
+		{
+			ItemFeature copy = (ItemFeature)shallow(feature);
+			if (copy.fakeCondition != null) copy.fakeCondition = (ItemCondition)shallow(copy.fakeCondition);
+			if (copy.realCondition != null) copy.realCondition = (ItemCondition)shallow(copy.realCondition);
+			return copy;
 		}
 
 		// Gives one item the picture of another; true if that changed anything. useSpriteFromMod

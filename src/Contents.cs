@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
@@ -50,13 +51,14 @@ namespace ItemDrawer
 			if (mine.Count != other.Count) return new Diff("why_contents", "contents");
 			for (int i = 0; i < mine.Count; i++)
 			{
-				if (!Alike(mine[i].childItems, other[i].childItems)) return new Diff("why_contents", "contents");
+				if (!Alike(mine[i].childItems, other[i].childItems, twin)) return new Diff("why_contents", "contents");
 			}
 			return null;
 		}
 
-		// A copy is filled in the order of the one it is a copy of: the same place first.
-		static bool Alike(List<GameItem> a, List<GameItem> b)
+		// Each of one list has one of its own in the other. A copy is filled in the order of
+		// the one it is a copy of: the same place first.
+		static bool Alike<A, B>(List<A> a, List<B> b, Func<A, B, bool> same)
 		{
 			int count = a != null ? a.Count : 0;
 			if (count != (b != null ? b.Count : 0)) return false;
@@ -65,10 +67,10 @@ namespace ItemDrawer
 			for (int i = 0; i < count; i++)
 			{
 				int match = -1;
-				if (!taken[i] && Twin(a[i], b[i])) match = i;
+				if (!taken[i] && same(a[i], b[i])) match = i;
 				for (int j = 0; match < 0 && j < count; j++)
 				{
-					if (!taken[j] && Twin(a[i], b[j])) match = j;
+					if (!taken[j] && same(a[i], b[j])) match = j;
 				}
 				if (match < 0) return false;
 				taken[match] = true;
@@ -76,49 +78,95 @@ namespace ItemDrawer
 			return true;
 		}
 
-		static bool Twin(GameItem a, GameItem b)
-		{
-			return a.unitCount == b.unitCount && Identity.Same(a, b);
-		}
+		static readonly Func<GameItem, GameItem, bool> twin = (a, b) => a.unitCount == b.unitCount && Identity.Same(a, b);
 
 		// The amount of each liquid is the same in both.
-		public static bool SameLiquid(GameItem a, GameItem b)
+		public static bool SameLiquid(TagSystem a, TagSystem b)
 		{
 			return Covers(a, b) && Covers(b, a);
 		}
 
-		static bool Covers(GameItem a, GameItem b)
+		static bool Covers(TagSystem a, TagSystem b)
 		{
-			foreach (KeyValuePair<string, TagState> pair in a.state.dict)
+			foreach (KeyValuePair<string, TagState> pair in a.dict)
 			{
 				if (pair.Value == null || !Identity.IsLiquidAmount(pair.Key)) continue;
 				TagState other;
-				int theirs = b.state.dict.TryGetValue(pair.Key, out other) && other != null ? other.GetInt() : 0;
+				int theirs = b.dict.TryGetValue(pair.Key, out other) && other != null ? other.GetInt() : 0;
 				if (pair.Value.GetInt() != theirs) return false;
 			}
 			return true;
 		}
 
+		// ---- Taken off an item ----
+		// One item in a grid as Identity.Take gives it, and how many of it. number: what
+		// Identity.Fingerprint gave for it when it was taken to keep (see Holds).
+		public sealed class Part
+		{
+			public Identity.Cast cast;
+			public int count, number;
+		}
+
+		// What is in an item's grids, grid by grid; null for an item without a window. keep: as
+		// Identity.Take.
+		public static List<List<Part>> Take(GameItem from, bool keep)
+		{
+			if (from.contentWindow == null) return null;
+			List<List<Part>> all = new List<List<Part>>();
+			foreach (GameInventory grid in Grids(from))
+			{
+				List<Part> parts = new List<Part>();
+				List<GameItem> held = grid.childItems;
+				if (held != null)
+				{
+					foreach (GameItem item in held) parts.Add(new Part { cast = Identity.Take(item, keep), count = item.unitCount, number = keep ? Identity.Fingerprint(item) : 0 });
+				}
+				all.Add(parts);
+			}
+			return all;
+		}
+
 		// A copy of each item in one's grids goes into the other's, where it lay.
 		public static void Fill(GameItem from, GameItem to)
 		{
-			if (from.contentWindow == null) return;
-			List<GameInventory> source = Grids(from), target = Grids(to);
-			for (int i = 0; i < source.Count && i < target.Count; i++)
+			Fill(Take(from, false), to);
+		}
+
+		public static void Fill(List<List<Part>> from, GameItem to)
+		{
+			if (from == null) return;
+			List<GameInventory> target = Grids(to);
+			for (int i = 0; i < from.Count && i < target.Count; i++)
 			{
-				List<GameItem> held = source[i].childItems;
-				if (held == null) continue;
-				foreach (GameItem item in held)
+				foreach (Part part in from[i])
 				{
-					GameItem copy = DirectoryMaster.Item(item.identifier);
-					Identity.Copy(item, copy);
-					copy.unitCount = item.unitCount;
+					GameItem copy = DirectoryMaster.Item(part.cast.id);
+					Identity.Put(part.cast, copy);
+					copy.unitCount = part.count;
 					// Not an arrival for the automatic settings.
 					Auto.Released(copy);
 					if (!target[i].UncheckedAccept(copy)) copy.Destroy();
 				}
 			}
 		}
+
+		// Whether an item's grids still hold what was taken off them to keep: grid by grid as
+		// many of each. What was kept is no item to compare with, so an item in a grid is
+		// told by its number, the one the automatic settings find twins by: all that tells
+		// items apart, fractions aside.
+		public static bool Holds(GameItem item, List<List<Part>> kept)
+		{
+			if (kept == null) return true;
+			List<GameInventory> grids = Grids(item);
+			if (grids.Count != kept.Count) return false;
+			for (int i = 0; i < grids.Count; i++)
+			{
+				if (!Alike(grids[i].childItems, kept[i], kin)) return false;
+			}
+			return true;
+		}
+
+		static readonly Func<GameItem, Part, bool> kin = (item, part) => item.unitCount == part.count && Identity.Fingerprint(item) == part.number;
 
 		// Whatever is in its grids is destroyed (what a factory puts into a new item).
 		public static void Clear(GameItem item)

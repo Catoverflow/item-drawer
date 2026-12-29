@@ -32,8 +32,9 @@ namespace ItemDrawer
 		public GameItem shut;       // the stored item whose own grids are locked while it lies here (see Seal)
 		public readonly List<GameInventory> locked = new List<GameInventory>();
 		public GameItem stuck;      // a stored container that is no longer as it came and found no place outside (see Spill)
-		public GameItem model;      // what each unit of a stored container is: a copy kept apart (see Model)
-		public GameItem modelOf;    // the stored item the model was made for
+		public Identity.Cast model; // what each unit of a stored container is, taken off it and kept apart (see Model)
+		public List<List<Contents.Part>> held;  // and what each has in its grids
+		public GameItem modelOf;    // the stored item the model was taken off
 
 		public string shownName, shownSprite, shownTitle;   // as last put on the drawer and its window
 		public GameItem pictureOf;                 // the item the drawer's picture was last asked of (see PicturePatch)
@@ -331,28 +332,25 @@ namespace ItemDrawer
 		// ---- What a stored container holds ----
 		// Every unit holds the same: nothing, or (experimental, see Identity.Refusal) what the
 		// container held when it came. The stored item is one of them, and can change where it
-		// lies, so what the others are is kept apart: the model, a copy that lies nowhere,
-		// made when it is first asked for.
-		static GameItem Model(Box box)
+		// lies, so what the others are is kept apart: the model, all that a copy of the item
+		// takes from it (Identity.Take, Contents.Take), taken when it is first asked for. No
+		// item: one with a window costs milliseconds to make, for every such drawer at each load.
+		static bool Model(Box box)
 		{
 			GameItem stored = box.shut;
-			if (box.modelOf == stored || SaveManager.IsDecoding) return box.model;
+			if (box.modelOf == stored || SaveManager.IsDecoding) return box.model != null;
 			Forget(box);
 			box.modelOf = stored;
-			if (stored == null || !Holds(box, stored)) return null;
-			GameItem model = DirectoryMaster.Item(stored.identifier);
-			Identity.Copy(stored, model);
-			Contents.Fill(stored, model);
-			GameItemElement element = model as GameItemElement;
-			if (element != null && element.handler != null) element.handler.gameObject.SetActive(false);
-			box.model = model;
-			return model;
+			if (stored == null || !Holds(box, stored)) return false;
+			box.model = Identity.Take(stored, true);
+			box.held = Contents.Take(stored, true);
+			return true;
 		}
 
 		static void Forget(Box box)
 		{
-			if (box.model != null && !Gone(box.model)) box.model.Destroy();
 			box.model = null;
+			box.held = null;
 			box.modelOf = null;
 		}
 
@@ -366,22 +364,20 @@ namespace ItemDrawer
 		// through: liquid changes a bottle's value, type and purity with it.
 		public static void Restore(Box box, GameItem stored, GameItem copy)
 		{
-			GameItem model = box.shut == stored && Holds(box, stored) ? Model(box) : null;
-			if (model == null) return;
-			if (Differs(stored, model)) Identity.Copy(model, copy);
-			Contents.Fill(model, copy);
+			if (box.shut != stored || !Holds(box, stored) || !Model(box)) return;
+			if (Differs(box, stored)) Identity.Put(box.model, copy);
+			Contents.Fill(box.held, copy);
 		}
 
 		// Whether the stored container no longer holds what the model does.
 		static bool Strayed(Box box, GameItem stored)
 		{
-			GameItem model = box.shut == stored && Holds(box, stored) ? Model(box) : null;
-			return model != null && Differs(stored, model);
+			return box.shut == stored && Holds(box, stored) && Model(box) && Differs(box, stored);
 		}
 
-		static bool Differs(GameItem stored, GameItem model)
+		static bool Differs(Box box, GameItem stored)
 		{
-			return !Contents.SameLiquid(stored, model) || Contents.Difference(stored, model) != null;
+			return !Contents.SameLiquid(stored.state, box.model.state) || !Contents.Holds(stored, box.held);
 		}
 
 		// A stored container that has changed where it lay (a machine filled it, something
