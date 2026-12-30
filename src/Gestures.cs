@@ -220,7 +220,7 @@ namespace ItemDrawer
 				if (Drawer.Gone(one) || one.unitCount < 1) return;
 			}
 			// No room, or nothing came of it: back in. Changed: it stays out, as any arrival.
-			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) GraphUtils.TryAcceptAll(box.grid, one);
+			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) Drawer.Return(box, one);
 			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
 			else Auto.Landed(one);
 		}

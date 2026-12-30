@@ -525,6 +525,26 @@ namespace ItemDrawer
 			return stored.parentInventory == null ? stored : null;
 		}
 
+		// One that came out to have something used on it (Gestures.Fill) and is still of the
+		// drawer's kind goes back as the stored item itself, the others stacked onto it: what was
+		// used may go on looking at it (a scanner's window follows the liquid, a test strip knows
+		// the bottle it tested by its number), and what that left on it is every unit's. Not
+		// over a stored container that has changed where it lay: that one is still to come out.
+		public static void Return(Box box, GameItem one)
+		{
+			GameItem rest = Stored(box);
+			GameInventory lay = one.parentInventory;
+			if (rest == null || rest == one || lay == null || Strayed(box, rest))
+			{
+				GraphUtils.TryAcceptAll(box.grid, one);
+				return;
+			}
+			SlotMarker.StackItemUnchecked(rest, one, rest.unitCount);
+			// Past the grid's own question (Accepts), which would build the emptied drawer's
+			// remembered item to compare with. No way in: it stays where it lay, all of them.
+			if (lay.Expel(one) && !box.grid.UncheckedAccept(one)) Gestures.SetDown(one, box.drawer.parentInventory);
+		}
+
 		// All of the item into a drawer, or nothing: false (another kind, not enough room, locked)
 		// leaves both as they were. Into this drawer itself, not where its hopper sends on to.
 		public static bool Put(GameItem drawer, GameItem item)

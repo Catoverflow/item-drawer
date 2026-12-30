@@ -73,6 +73,7 @@ namespace ItemDrawer
 		{
 			public GameItem src, dst;
 			public List<string> srcEntries, dstEntries;
+			public double? warmth;   // of every unit of dst afterwards (see Warmth)
 		}
 
 		public static Plan Stacking(GameItem src, GameItem dst, int amount)
@@ -82,17 +83,34 @@ namespace ItemDrawer
 			if (moving <= 0) return null;
 			List<string> from = Of(src), into = Of(dst);
 			// Every stack in the game passes here: nothing is built unless units differ.
-			if (from == null && into == null && Alike(src, dst)) return null;
+			double? warmth = Warmth(src, dst, moving);
+			if (from == null && into == null && Alike(src, dst)) return warmth != null ? new Plan { dst = dst, warmth = warmth } : null;
 			if (from == null) from = Alike(src);
 			if (into == null) into = Alike(dst);
 			int keep = from.Count - moving;
 			into.AddRange(from.GetRange(keep, moving));
-			return new Plan { src = src, dst = dst, srcEntries = from.GetRange(0, keep), dstEntries = into };
+			return new Plan { src = src, dst = dst, srcEntries = from.GetRange(0, keep), dstEntries = into, warmth = warmth };
 		}
+
+		// A container's temperature is no difference (Identity.ignored), and read while it lies in
+		// the drawer: the reactions of the stored one stand for every unit's. So the units share
+		// one, the mean of what each brought, as liquids poured together do. Null: nothing to change.
+		static double? Warmth(GameItem src, GameItem dst, int moving)
+		{
+			TagState mine, theirs;
+			if (!src.state.dict.TryGetValue(TEMP, out mine) || !dst.state.dict.TryGetValue(TEMP, out theirs) || mine == null || theirs == null) return null;
+			if (!mine.valueEnabled || !theirs.valueEnabled || Math.Abs(mine.valueDouble - theirs.valueDouble) <= 0.005) return null;
+			int there = Math.Max(1, dst.unitCount);
+			return (mine.valueDouble * moving + theirs.valueDouble * there) / (moving + there);
+		}
+
+		const string TEMP = ChemicalHelper.CONTAINER_TEMP_TAG;
 
 		public static void Stacked(Plan plan)
 		{
 			if (plan == null) return;
+			if (plan.warmth != null) Identity.SetTag(plan.dst, TEMP, tag => tag.Enable().SetDouble(plan.warmth.Value));
+			if (plan.dstEntries == null) return;
 			if (plan.dst.unitCount == plan.dstEntries.Count) Set(plan.dst, plan.dstEntries);
 			if (plan.src.unitCount > 0 && plan.src.unitCount == plan.srcEntries.Count) Set(plan.src, plan.srcEntries);
 		}

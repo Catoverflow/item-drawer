@@ -308,10 +308,13 @@ namespace ItemDrawer
 		{
 			ItemPinHelper.PINNED_TAG,
 			// A container's temperature: an emptied one keeps that of what was poured out, and a
-			// full one drifts towards the room's. In a drawer all are as warm as the stored one.
+			// full one drifts towards the room's. In a drawer all are as warm as their mean (Units.Warmth).
 			ChemicalHelper.CONTAINER_TEMP_TAG,
 			// Set on a container by what heats or cools it, for the second that follows.
 			ChemicalHelper.HEATING_TAG,
+			// What the water scanner last read off a container, shown on it: of equal liquids it
+			// reads the same, so one that was scanned says it for all (Drawer.Return).
+			WaterHelper.LAST_SCAN_RESULT_TAG,
 			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
 			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",
 		};

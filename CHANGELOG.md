@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The game's scanners work on a drawer of containers: the chemical scanner, the water scanner and the test strip. The container they are used on goes back as the one the drawer keeps, so the scanner's window follows the liquid as it reacts, the water scanner's last reading shows on the drawer's containers, and the strip's label button labels them. Until now the scanned container stayed outside the drawer (water scanner) or the window looked at one that was gone.
+- Containers in a drawer share one temperature, the mean of what each brought. Until now the ones already in the drawer decided, so a cold bottle became hot by being added to a hot one.
+
 ## 0.10.1
 
 - **Fix**: Unload on a drawer of one did nothing when there was no free cell around it. The item now takes the drawer's place.
