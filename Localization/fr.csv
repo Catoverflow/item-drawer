@@ -4,7 +4,7 @@ drawer_desc,Contient n'importe quelle quantité d'un même objet. Déposez le m�
 cfg_auto_join,Ranger automatiquement dans les tiroirs
 cfg_auto_join_tip,Un objet qui arrive dans un conteneur va dans un tiroir de son type qui s'y trouve.
 cfg_auto_make,Créer des tiroirs automatiquement
-cfg_auto_make_tip,Un objet qui arrive dans la réserve ou la zone principale à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement dans les tiroirs. Peut être désactivé pour un objet précis via un clic droit sur son tiroir.
+cfg_auto_make_tip,Un objet qui arrive dans la réserve, la zone principale ou de votre côté du comptoir à côté d'un objet identique forme un tiroir avec lui. Active aussi le rangement dans les tiroirs. Peut être désactivé pour un objet précis via un clic droit sur son tiroir.
 why_none,aucun
 why_value,Valeur différente ({0} / {1})
 why_name,Nom différent ({0} / {1})

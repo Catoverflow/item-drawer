@@ -6,7 +6,8 @@ using UnityEngine;
 namespace ItemDrawer
 {
 	// The two automatic settings. Join works wherever items arrive, drawers included. Make only
-	// in storage and the store's main area: not in a machine, on the counter or in the display case.
+	// in storage, the store's main area and the player's side of the counter: not in a machine,
+	// on the customer's side of the counter or in the display case.
 	internal static class Auto
 	{
 		static readonly List<GameItem> arrived = new List<GameItem>();
@@ -192,13 +193,15 @@ namespace ItemDrawer
 			}
 		}
 
-		// Where drawers may be made without being asked for.
+		// Where drawers may be made without being asked for. The player's side of the counter is
+		// where the game sets down first what is new in the store (GraphUtils.GetStoreSpillChain):
+		// left loose there, what a full drawer no longer takes fills the counter and then the store.
 		static bool MakesIn(GameGridInventory grid)
 		{
 			GameItem owner = grid.GetParentItem();
 			if (owner != null) return owner.IsGameItemType("STORAGE");
 			EmporiumEntry store = EmporiumEntry.Instance;
-			return store != null && grid == store.invElement;
+			return store != null && (grid == store.invElement || grid == store.backInvinvElement);
 		}
 
 		// Items that share a number and still differ (fractions further apart than Identity allows) are

@@ -4,7 +4,7 @@ drawer_desc,Mieści dowolną liczbę jednego przedmiotu. Upuść na nią taki sa
 cfg_auto_join,Automatycznie odkładaj do szuflad
 cfg_auto_join_tip,Przedmiot, który trafia do pojemnika, idzie do znajdującej się tam szuflady swojego rodzaju.
 cfg_auto_make,Automatycznie twórz szuflady
-cfg_auto_make_tip,Przedmiot, który trafia do magazynu lub głównej strefy sklepu obok identycznego, tworzy z nim szufladę. Włącza też odkładanie do szuflad. Można wyłączyć dla konkretnego przedmiotu, klikając jego szufladę PPM.
+cfg_auto_make_tip,Przedmiot, który trafia do magazynu, głównej strefy sklepu lub na twoją stronę lady obok identycznego, tworzy z nim szufladę. Włącza też odkładanie do szuflad. Można wyłączyć dla konkretnego przedmiotu, klikając jego szufladę PPM.
 why_none,brak
 why_value,Inna wartość ({0} / {1})
 why_name,Inna nazwa ({0} / {1})
