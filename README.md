@@ -8,6 +8,8 @@ Install by subscribing there, or build it (below) and copy the `ItemDrawer` fold
 
 ## For mod authors
 
+> `stored`/`withdraw`/`deposit` APIs are stable, tag declarations APIs are new and feedback is welcome. Any changes in API on the drawer side will have a deprecation warning for > 2 weeks in advance.
+
 A mod that looks for items (to stock a counter, to feed a machine) finds a drawer where it expected the item. A drawer is an item with the id `item_drawer`, and it answers three calls through the game's own channel between mods. No reference to this mod's DLL is needed, and the lookups give `null` when the mod is not running.
 
 ```csharp
@@ -15,7 +17,7 @@ var stored   = ModHelper.Lookup<Func<GameItem, GameItem>>("item_drawer", "stored
 var withdraw = ModHelper.Lookup<Func<GameItem, int, (GameItem item, bool stays)>>("item_drawer", "withdraw");
 var deposit  = ModHelper.Lookup<Func<GameItem, GameItem, bool>>("item_drawer", "deposit");
 
-GameItem inside = stored?.Invoke(item);       // what the drawer holds, or null
+GameItem inside = stored?.Invoke(item);       // the drawer's inner item, or null
 if (inside != null && Wanted(inside))
 {
     int have = inside.unitCount;              // how many
@@ -25,14 +27,14 @@ if (inside != null && Wanted(inside))
 }
 ```
 
-- `stored(drawer)` gives the item the drawer holds; its `unitCount` is the amount. `null` for anything that is not a drawer and for an empty one. It is the real item: read it, do not move or change it.
+- `stored(drawer)` gives the drawer's inner item; its `unitCount` is the amount. `null` for anything that is not a drawer and for an empty one. It is the real item: read it, do not move or change it.
 - `withdraw(drawer, amount)` takes up to `amount` out and gives them as one ordinary item that lies nowhere yet, with `unitCount` set to what came out. Placing it is your part; `deposit` puts back what you cannot place. The item is `null` if nothing came out (not a drawer, empty, not the player's).
-- `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. An empty drawer disappears, unless it is connected to a hopper; so does the drawer of the last item left by Unload, which takes its place. When `stays` is `false`, do not keep the drawer.
+  - `stays` tells whether the drawer is still there in the next frame. An empty drawer disappears, unless it is connected to a hopper. When `stays` is `false`, do not keep the drawer.
 - `deposit(drawer, item)` (since 0.9.26) puts all of `item` into the drawer and gives `true`, or changes nothing and gives `false`: not a drawer, another kind of item, not enough room for all of it, or locked. `item` may lie somewhere or nowhere yet. After `true` do not use `item` any more: it may have become part of the drawer's stack.
 
-### Tags your mod writes on items
+### Declare tag effects
 
-Two items share a drawer only when they are the same in every tag. A tag your mod writes on items (who sold it, a cached value, a charge) makes otherwise equal items different, unless you say what the tag means (since 0.11.0):
+Two items share a drawer only when they are the same in every tag. If you want a different behavior, declare compatibility rules with the following steps:
 
 ```csharp
 static void Declare()
@@ -48,25 +50,23 @@ Declare();                                                               // Item
 ModHelper.OnMessage("my_mod_id", "item_drawer:ready", (_, __) => Declare());   // or after you
 ```
 
-| Rule | In a drawer |
-|---|---|
-| `allow` | Items may differ in this tag. Each keeps its own value and has it back when it leaves the drawer. For what matters only once the item is out again. |
-| `ignore` | The value does not matter and is not kept: an item that leaves has the value of the one the drawer keeps. For values that can be worked out again. |
-| `merge_average` | The items share one value: the mean of what each brought. For what your code reads while the item lies in the drawer (a temperature). |
-| `merge_lowest`, `merge_highest` | The same, with the lowest or the highest. |
-| `reject` | An item with this tag switched on does not go into a drawer, and the player is told your mod's name. For items your mod knows one by one (by their unique id, in a list of its own). |
+| Rule | Effect | Tags the mod sets this way itself |
+|---|---|---|
+| `allow` | Drawers ignore the difference in this tag and accept items that only differ on it. The tag is recorded in a stack and recovered when items are withdrawn. | `PRINTED_MATERIALS_STRING`, `INJECTOR_SERIAL`, `BERRY_VISUAL_VARIANT_INT` |
+| `ignore` | Tags are overwritten by the drawer's inner item's value | `PINNED_TAG`, `HEATING_TAG`, `LAST_SCAN_RESULT_TAG`, `WINE_BERRY_QUALITY_BADGES_GRADE_V2` (Wine Berry Quality Badges) |
+| `merge_average` | Drawers store the average of its value and withdrawn items carry the average value | `CONTAINER_TEMP_TAG` |
+| `reject` | Items with this tag shall not be accepted by drawer, a ToolTip will be displayed when this rule takes effect | none yet |
 
-- A rule covers every value a tag holds (number, text, flag). The `merge_` rules work on its numbers.
-- A rule says what one item has: the drawer keeps one real item, whose tags are those of a single item, and a count. For a total, multiply by `unitCount` of what `stored` gives. A mean of whole numbers is rounded; where every unit counts exactly, use `allow`.
-- An item your own mod adds goes by your rules first. For other items, where two mods declare different rules for one tag, the stricter holds (`reject`, then `allow`, the `merge_` rules, `ignore`).
-- A tag without a rule is a difference, as before. The call returns `false` for a rule name it does not know, and the log says so.
-- Items in a drawer have no unique id of their own: the drawer keeps one real item and a count. If your mod remembers items by id, `reject` is the rule.
+- A rule covers every value and every type except `merge_average` only works on numbers and `int` is rounded. The call returns false if a rule cannot be applied.
+- The drawer keeps one inner item and a count. For a total, multiply by `unitCount` from `stored` calls. Use `allow` if the tag should be restored as-is.
+- When multiple rules apply, an item your own mod adds goes by your rules first. Otherwise the strictest declared rule holds (reject > allow > merge_average > ignore), and a declared rule overrides a built-in one.
+- If no tag rule is declared, drawers require exact equivalence to accept items.
+- Items in a drawer have no unique id of their own: the drawer keeps one inner item and a count. If your mod remembers items by id, use `reject`.
+- Reserved tags: `BOUGHT_PRICE_TAG`, `MOD_ID_TAG`, `ITEM_DRAWER_*`.
 
-### The tag on a full drawer
+### Full drawer tag
 
-With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_DRAWER` on the drawer item itself. A hopper whose filter reads tags ([Hopper Tag Filter](https://steamcommunity.com/sharedfiles/filedetails/?id=3843352210)) can list it to send on full drawers and leave the others to fill.
-
-The API is still being tested: feedback is welcome, and it may change. After a change the old key or signature keeps working for two weeks, with a deprecation warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
+Since 0.11.0, with a stack limit set, a full drawer is tagged `ITEM_DRAWER_FULL_DRAWER` on the drawer item itself. A hopper whose filter reads tags ([Hopper Tag Filter](https://steamcommunity.com/sharedfiles/filedetails/?id=3843352210)) can list it to send on full drawers and leave the others to fill.
 
 ## Build
 
