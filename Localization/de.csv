@@ -15,7 +15,7 @@ why_types,Anderer Typ
 why_features,Andere Eigenschaften ({0} / {1})
 why_tag,{0} weicht ab ({1} / {2})
 why_owned,Gehört nicht dir
-why_mod,{0} lässt diesen Gegenstand nicht in Schubladen
+why_mod,{0} verbietet diesen Gegenstand in Schubladen
 why_alive,Lebewesen kommen nicht in Schubladen
 why_full,Nur leere Behälter kommen in Schubladen
 cfg_direct,Schubladen durch Ziehen teilen

@@ -699,7 +699,7 @@ namespace ItemDrawer
 		// Artisan Workshop's full packs do: for hopper filters that read tags (Hopper Tag
 		// Filter), so that an intake which lists the tag sends full drawers on and leaves the
 		// others to fill. With no limit set, no drawer is full.
-		public const string FULL = "ITEM_DRAWER_FULL_TAG";
+		public const string FULL = "ITEM_DRAWER_FULL_DRAWER";
 
 		static void Brim(Box box)
 		{

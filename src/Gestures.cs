@@ -561,6 +561,10 @@ namespace ItemDrawer
 				else if (Drawer.WouldTake(Drawer.Of(onItem), stored)) Fill(dragged, onItem, count);
 				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
 				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
+				// What the whole drawer does there with one of its items (Choose): used on a
+				// drawer's item, or on the thing itself (a gun part on a gun).
+				else if (Receives(dragged, onItem)) Receive(dragged, onItem);
+				else if (Applies(dragged, onItem)) Apply(dragged, onItem);
 				return;
 			}
 			if (onInventory == null || !GeneralHelper.MayPlayerInsertInto(onInventory)) return;

@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
-- With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_TAG`, as Artisan Workshop's full packs carry theirs. A hopper whose filter reads tags (Hopper Tag Filter) can list it to send on full drawers only.
+- With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_DRAWER`, as Artisan Workshop's full packs carry theirs. A hopper whose filter reads tags (Hopper Tag Filter) can list it to send on full drawers only.
 - For mod authors: a mod can say what a tag it writes on items means for stacking, with the new key `tag` (see the README): items may differ in it and each keeps its own (`allow`), it does not matter (`ignore`), the items share one value (`merge_average`, `merge_lowest`, `merge_highest`), or an item with it stays out of drawers (`reject`, and the player is told which mod says so). An item goes by its own mod's rules first. The message `item_drawer:ready` tells mods loaded earlier when to declare.
 - Items that differ only in the seller and price that Probably Personal notes on everything a customer sells share a drawer, and each has its own back when it leaves.
 - Something used on a drawer whose item takes nothing in (a scanner on bottles, a gun part on gun frames) is used on the stored item where it lies. Until now one came out next to the drawer first, and went back in if nothing had changed. So the game's scanners work on a drawer of containers: the chemical scanner's window follows the liquid as it reacts, the water scanner's last reading shows on the drawer's containers, and the test strip's label button labels them. An item the use changes still comes out; what the game makes of it (a gun of its frame) is put next to the drawer.
 - **Fix**: an item dragged out of a drawer with a split key and dropped on a machine's single slot in its window (the heating plate's) did not go in. It did on the machine itself.
+- **Fix**: an item dragged out of a drawer with a split key was not used on what it was dropped on (a gun part on a gun), as it is when the whole drawer is dropped there.
+- The API is still being tested and may change. After a change the old key or signature keeps working for two weeks, with a deprecation warning in the log.
 - Containers in a drawer share one temperature, the mean of what each brought. Until now the ones already in the drawer decided, so a cold bottle became hot by being added to a hot one.
 
 ## 0.10.1

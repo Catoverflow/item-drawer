@@ -15,7 +15,7 @@ why_types,종류가 다릅니다
 why_features,속성이 다릅니다 ({0} / {1})
 why_tag,{0} 값이 다릅니다 ({1} / {2})
 why_owned,내 소유가 아닙니다
-why_mod,{0} 설정으로 서랍에 넣을 수 없습니다
+why_mod,{0}에서 이 아이템을 서랍에 넣는 것을 금지합니다
 why_alive,생물은 서랍에 넣을 수 없습니다
 why_full,빈 용기만 서랍에 넣을 수 있습니다
 cfg_direct,드래그로 서랍 나누기

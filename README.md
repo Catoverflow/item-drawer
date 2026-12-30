@@ -18,7 +18,7 @@ Using this mod in the early game may take away the enjoyment of managing space, 
 
 - **Make**: drag an item onto an identical one. Drag more onto the drawer to add them, or drawers together to merge.
 - **Take out**: Alt-drag a drawer for one item, Shift-drag to split it in half. Right-click and choose Unload to take everything out and remove the drawer, unless it is connected to a hopper. Or double-click the drawer and drag from its window. A drawer stays a drawer down to its last item and goes when it is empty.
-- **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind. With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_TAG`: a hopper whose filter reads tags ([Hopper Tag Filter](https://steamcommunity.com/sharedfiles/filedetails/?id=3843352210)) can send on full drawers and leave the others to fill.
+- **Hoppers**: drag a drawer onto a hopper intake or outlet, or the hopper onto the drawer, to connect them; the same drag again disconnects. A connected drawer is never removed automatically: empty, it stays and keeps its kind. With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_DRAWER`: a hopper whose filter reads tags ([Hopper Tag Filter](https://steamcommunity.com/sharedfiles/filedetails/?id=3843352210)) can send on full drawers and leave the others to fill.
 - **Use**: drag a drawer onto a machine or container that takes its item, or into its open window, and items go in until it is full. This works with other mods' machines too.
 - **Use as the item**: drag a drawer onto something its item can be used on (scrap metal on a toolbox), or pick Equip or Use in its right-click menu and click the target. Each use takes one item from the drawer.
 - **Fill**: drag an item onto a drawer of empty containers that take it (berries onto wine bottles, a pitcher onto empty bottles): one container comes out next to the drawer with the item in it, as much of it as fits. A drawer dragged onto it with Alt or Shift puts in one of its items or half of them; a click on it with the item equipped puts in one. Nothing goes into a container while it is in a drawer.
@@ -78,7 +78,7 @@ if (inside != null && Wanted(inside))
 
 ### Tags your mod writes on items
 
-Two items share a drawer only when they are the same in every tag. A tag your mod writes on items (who sold it, a cached value, a charge) makes otherwise equal items different, unless you say what the tag means:
+Two items share a drawer only when they are the same in every tag. A tag your mod writes on items (who sold it, a cached value, a charge) makes otherwise equal items different, unless you say what the tag means (since 0.11.0):
 
 ```csharp
 static void Declare()
@@ -108,7 +108,7 @@ ModHelper.OnMessage("my_mod_id", "item_drawer:ready", (_, __) => Declare());   /
 - A tag without a rule is a difference, as before. The call returns `false` for a rule name it does not know, and the log says so.
 - Items in a drawer have no unique id of their own: the drawer keeps one real item and a count. If your mod remembers items by id, `reject` is the rule.
 
-A key and its signature do not change. A key that is replaced keeps working for some versions, with a warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
+The API is still being tested: feedback is welcome, and it may change. After a change the old key or signature keeps working for two weeks, with a deprecation warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
 
 ## Removing the mod
 

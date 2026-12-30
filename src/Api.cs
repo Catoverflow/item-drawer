@@ -5,8 +5,8 @@ namespace ItemDrawer
 {
 	// What another mod may ask a drawer, through ModHelper.Lookup("item_drawer", key). Plain
 	// delegates over the game's types, so the asking mod needs no reference to this one. A key
-	// and its signature never change: anything new gets a key of its own, and a key that is
-	// replaced warns in the log for some versions before it goes (take: 0.9.13 to 0.9.27).
+	// or signature that changes keeps working in its old form for two weeks, with a warning in the
+	// log, before it goes (take: 0.9.13 to 0.9.27).
 	internal static class Api
 	{
 		// stored(drawer): the item a drawer holds, whose unitCount is how many; null for
