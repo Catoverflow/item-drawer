@@ -112,7 +112,8 @@ public static class QueryCheck
         mod = Assembly.LoadFrom(args[0]);
         var h = new Harmony("item-drawer-query-check");
         wants = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Wants");
-        asked = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Asked");
+        // The pair the mod has said yes to. (Asked is what CanTarget asks, and may say yes itself.)
+        asked = Bind<Func<GameItem, GameItem, bool>>("Gestures", Method("Gestures", "Mine") != null ? "Mine" : "Asked");
         may = Bind<Postfix>("MayTargetPatch", "Postfix");
         can = Bind<Postfix>("CanTargetPatch", "Postfix");
         // These fixtures avoid Unity native calls and choose which real Which branch runs.
@@ -175,6 +176,16 @@ public static class QueryCheck
             Check(wants(a, b) && nestedResult, "different pairs can make nested successful selections");
             pair = false; hasStored = true; slotMode = 0;
             Check(!wants(a, b), "accepting the whole drawer still takes priority over applying contents");
+            // A drop the game keeps for a use of its own (MayTarget: yes) that it cannot do (CanTarget: no),
+            // one full compacted block on another: a pair is the mod's all the same.
+            var block = Item("block"); var other = Item("block");
+            hasStored = false; pair = true; result = true; may(block, other, ref result);
+            Check(result && !asked(block, other), "a drop the game keeps for itself is not asked of the mod");
+            result = false; can(block, other, ref result);
+            Check(result && asked(block, other), "which the game cannot do: a pair becomes a drawer");
+            pair = false; result = true; may(block, other, ref result); result = false; can(block, other, ref result);
+            Check(!result && !asked(block, other), "and what is no pair stays refused");
+            hasStored = true;
             for (int i = 0; i < 1000; i++) { if (!enter(a, b)) throw new Exception("historical marker"); leave(a, b); }
             Check(!contains(a, b), "1000 sequential queries leave no history");
         }
@@ -306,7 +317,7 @@ public static class QueryCheck
         Stub(h, Method("Gestures", "Joins"), "JoinsKind");
         MethodInfo choose = Method("Gestures", "Choose");
         Func<GameItem, GameItem, int, string> deed = (from, onto, n) => choose.Invoke(null, new object[] { from, onto, n }).ToString();
-        var other = Item("item_drawer");
+        var another = Item("item_drawer");
         usable2 = true; hasStored = true; stored = frame; fits = false; dragging = true; pair = false;
         slotMode = 0;
         Check(deed(drawer, plain, 3) == "Feed", "part of a drawer on what takes the item: that many go in");
@@ -315,7 +326,7 @@ public static class QueryCheck
         Check(deed(drawer, plain, 0) == "Apply", "the whole drawer there is used as its item (taking the item in is stubbed out)");
         joins = false;
         Check(deed(drawer, plain, 3) == "Apply", "part of a drawer on what its item can be used on: one is used, as with the whole drawer");
-        Check(deed(other, drawer, 3) == "Receive" && deed(other, drawer, 0) == "Receive", "part of a drawer on a drawer whose item it can be used on: as with the whole drawer");
+        Check(deed(another, drawer, 3) == "Receive" && deed(another, drawer, 0) == "Receive", "part of a drawer on a drawer whose item it can be used on: as with the whole drawer");
         pair = true;
         Check(deed(drawer, plain, 3) == "Apply" && deed(plain, plain, 0) == "Pair", "what only a whole item does (a pair, a link, taking in) is not asked of part of a drawer");
         pair = false;

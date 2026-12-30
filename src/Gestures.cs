@@ -460,7 +460,19 @@ namespace ItemDrawer
 			askedTarget = yes ? target : null;
 		}
 
+		// CanTarget's question, put only where the game's own answer is no (CanTargetPatch): the
+		// mod's yes to the pair; or a pair the game keeps for a use of its own (MayTarget) that
+		// cannot be done between the two as they are, one full compacted block on another. The
+		// drop would do nothing: they become a drawer.
 		public static bool Asked(GameItem source, GameItem target)
+		{
+			if (Mine(source, target)) return true;
+			if (!Pairs(source, target)) return false;
+			Ask(source, target, true);
+			return true;
+		}
+
+		public static bool Mine(GameItem source, GameItem target)
 		{
 			return source != null && askedSource == source && askedTarget == target;
 		}

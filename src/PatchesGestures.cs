@@ -51,7 +51,7 @@ namespace ItemDrawer
 		{
 			try
 			{
-				if (Gestures.Asked(__instance, __0)) Gestures.Use(__instance, __0);
+				if (Gestures.Mine(__instance, __0)) Gestures.Use(__instance, __0);
 				else if (Gestures.Bottles(__instance, __0)) Gestures.Make(__instance, __0);
 				else return true;
 				return false;

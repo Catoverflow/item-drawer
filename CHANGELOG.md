@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix**: two full compacted blocks (compacted scrap metal, a full screw box, a wire spool and the like) dropped on each other make a drawer again. Since game 1.0.2 a block dropped on a block of its kind adds its units to that one, and the game kept the drop for that use even between two full blocks, where it does nothing. Blocks that are not full are merged by the game as before.
+
 ## 0.11.2
 
 - For maintenance: what part of a drawer does where it is dropped (dragged out with a split key) is decided by the same code as for a whole drawer. It was a list of its own, which new features had to be added to twice and sometimes were not. No change in behaviour is meant.
