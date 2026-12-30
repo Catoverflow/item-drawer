@@ -42,7 +42,7 @@ namespace ItemDrawer
 
 		// tag(mod, tag, rule): the calling mod (its id) says what a tag it writes on items means
 		// for stacking; see Rules. rule is one of "allow", "ignore", "merge_average",
-		// "merge_lowest", "merge_highest", "reject". False if it was not taken: the log says why.
+		// "reject". False if it was not taken: the log says why.
 		static readonly Func<string, string, string, bool> tag = (mod, name, rule) =>
 		{
 			try { return Rules.Declare(mod, name, rule); }

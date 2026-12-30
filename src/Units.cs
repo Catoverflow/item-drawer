@@ -127,15 +127,12 @@ namespace ItemDrawer
 				src.state.dict.TryGetValue(name, out mine);
 				dst.state.dict.TryGetValue(name, out theirs);
 				if (mine == null && theirs == null) continue;
-				Rule rule = scope.Of(name);
 				Numbers a = Read(mine), b = Read(theirs);
 				Merge merge = new Merge { name = name };
 				int there = Math.Max(1, dst.unitCount);
 				if (mine == null) continue;
 				if (theirs == null) merge.dst = a;
-				else if (rule == Rule.Average) merge.dst = Combine(a, b, (x, y) => Math.Round((x * moving + y * there) / (moving + there)), (x, y) => (x * moving + y * there) / (moving + there));
-				else if (rule == Rule.Lowest) merge.dst = Combine(a, b, Math.Min, Math.Min);
-				else merge.dst = Combine(a, b, Math.Max, Math.Max);
+				else merge.dst = Combine(a, b, (x, y) => Math.Round((x * moving + y * there) / (moving + there)), (x, y) => (x * moving + y * there) / (moving + there));
 				if (theirs != null && Near(merge.dst, b)) continue;
 				if (merges == null) merges = new List<Merge>();
 				merges.Add(merge);

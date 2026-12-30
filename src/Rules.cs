@@ -11,8 +11,6 @@ namespace ItemDrawer
 		Differ,     // the default: items that differ in it do not share a drawer
 		Ignore,     // no difference, and not kept: a unit that leaves has the stored item's
 		Average,    // no difference: stacked, all units have the mean
-		Lowest,     // the lowest
-		Highest,    // the highest
 		Allow,      // no difference: each unit keeps its own and has it back when it leaves (Units)
 		Reject,     // an item with this tag does not go into a drawer
 	}
@@ -22,11 +20,11 @@ namespace ItemDrawer
 	// first, then what any mod declared, then the drawer's own.
 	internal static class Rules
 	{
-		// The names a mod declares by. A key and its meaning never change.
+		// The names a mod declares by.
 		static readonly Dictionary<string, Rule> names = new Dictionary<string, Rule>
 		{
 			{ "allow", Rule.Allow }, { "ignore", Rule.Ignore }, { "reject", Rule.Reject },
-			{ "merge_average", Rule.Average }, { "merge_lowest", Rule.Lowest }, { "merge_highest", Rule.Highest },
+			{ "merge_average", Rule.Average },
 		};
 
 		static readonly Dictionary<string, Rule> builtin = new Dictionary<string, Rule>
@@ -65,7 +63,7 @@ namespace ItemDrawer
 		{
 			public readonly Dictionary<string, Rule> rules;
 			public readonly string[] kept = none;      // Allow: what Units keeps per unit
-			public readonly string[] merged = none;    // Average, Lowest, Highest
+			public readonly string[] merged = none;    // Average
 			public readonly string[] rejected = none;
 			readonly string[] rejecters = none;        // the mod that said so, for each of rejected
 			public string[] named;   // of kept, those Units writes with their name (Units.Named)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- For mod authors: the tag rules `merge_lowest` and `merge_highest` are removed, a day after they came: their use would be rare. A mod that declares one gets `false` and a line in the log; the other rules are unchanged.
+
 ## 0.11.0
 
 - With a stack limit set, a drawer that has reached it carries the tag `ITEM_DRAWER_FULL_DRAWER`, as Artisan Workshop's full packs carry theirs. A hopper whose filter reads tags (Hopper Tag Filter) can list it to send on full drawers only.

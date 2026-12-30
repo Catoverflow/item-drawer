@@ -63,6 +63,10 @@ public static class QueryCheck
     public static bool MayUse(GameItem __0, ref bool __result) { asOne = __0.unitCount == 1; __result = usable2; return false; }
     public static bool UseOn(GameItem __0) { uses++; usedOn = __0; if (usedUp) __0.unitCount = 0; return false; }
     public static bool TakeOut(ref GameItem __result) { __result = single; return false; }
+    static GameItem rest; static int rejoined;
+    public static bool Lying(ref GameItem __result) { __result = single; return false; }
+    public static bool SplitOff(GameItem __instance, int __0, ref GameItem __result) { rest = Item(__instance.identifier); rest.unitCount = __0; __instance.unitCount -= __0; __result = rest; return false; }
+    public static bool Rejoined(GameItem __1, GameItem __2) { rejoined++; if (__1.unitCount > 0) __1.unitCount += __2.unitCount; return false; }
     public static bool PutDown(GameItem __0, ref bool __result) { if (room) __0.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = room; return false; }
     static int lastAmount;
     static bool dragging = true;
@@ -243,7 +247,8 @@ public static class QueryCheck
         Method("GroupDropPatch", "Postfix").Invoke(null, new object[] { null });
         Check(fed.Count == 2, "a drop without such drawers does nothing");
 
-        // A gun part used on a drawer of gun frames: one frame comes out and the part is used on it.
+        // A gun part used on a drawer of gun frames: it is used on the stored frame where it lies,
+        // the other frames set aside for that long.
         Stub(h, typeof(UnityEngine.ColorUtility).GetMethod("TryParseHtmlString"), "Yes"); // for HopperHelper's static fields
         Stub(h, typeof(HopperHelper).GetMethod("IsHopper", new[] { typeof(GameItem) }), "No");
         Stub(h, Method("Drawer", "Fits"), "FitsKind");
@@ -268,13 +273,18 @@ public static class QueryCheck
         hasStored = false; Check(!receives(part, drawer), "an empty drawer has none to give"); hasStored = true;
         object boxes = mod.GetType("ItemDrawer.Drawer").GetField("byItem", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
         boxes.GetType().GetMethod("Add").Invoke(boxes, new object[] { drawer, FormatterServices.GetUninitializedObject(mod.GetType("ItemDrawer.Box", true)) });
-        single = Item("frame"); single.unitCount = 1; room = true; usedUp = true;
-        receive(part, drawer); Check(uses == 1 && usedOn == single && putBack == 0, "the frame that came out is used, and is gone");
-        single.unitCount = 1; usedUp = false; fits = true;
-        receive(part, drawer); Check(uses == 2 && putBack == 1, "one that is as it was goes back in");
-        fits = false; receive(part, drawer); Check(uses == 3 && putBack == 1, "one that has changed stays out");
-        single.parentInventory = null; room = false; fits = true;
-        receive(part, drawer); Check(uses == 3 && putBack == 2, "no room: not used, back in the drawer");
+        Stub(h, Method("Drawer", "Stored"), "Lying");
+        Stub(h, typeof(GameItem).GetMethod("GetSplitItem", new[] { typeof(int) }), "SplitOff");
+        Stub(h, Method("Drawer", "Rejoin"), "Rejoined");
+        single = Item("frame"); single.unitCount = 30; room = true; usedUp = false;
+        receive(part, drawer); Check(uses == 1 && usedOn == single && asOne && rest.unitCount == 29 && rejoined == 1 && single.unitCount == 30 && putBack == 0, "used on the stored frame as one, the other 29 set aside and handed back");
+        single.unitCount = 30; usedUp = true;
+        receive(part, drawer); Check(uses == 2 && rejoined == 2 && rest.unitCount == 29, "a frame that is used up: the rest is handed back all the same");
+        single.unitCount = 1; usedUp = false; rest = null;
+        receive(part, drawer); Check(uses == 3 && rejoined == 2 && rest == null, "a drawer of one: nothing to set aside");
+        single.unitCount = 30; usable2 = false;
+        receive(part, drawer); Check(uses == 3 && rejoined == 3, "what cannot be used on it is not, and the rest is handed back");
+        usable2 = true;
         // A drawer of empty containers: what is dragged onto it goes into the one that comes out.
         holds = true; usable2 = false; room = true; fits = false; single = Item("bottle"); single.unitCount = 1; uses = 0; putBack = 0;
         Check(receives(part, drawer), "an item dragged onto a drawer of empty containers that take it gets one");
