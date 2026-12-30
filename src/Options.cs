@@ -39,6 +39,8 @@ namespace ItemDrawer
 			make.OnChanged += _ => Patches.Sync();
 			join.OnChanged += _ => Patches.Sync();
 			filled.OnChanged += _ => Patches.Sync();
+			// Which drawers are full depends on it (Drawer.Brim).
+			cap.OnChanged += _ => Drawer.LookOver();
 			frame.OnChanged += _ => Drawer.Redraw();
 			ground.OnChanged += _ => Drawer.Redraw();
 			ghost.OnChanged += _ => Drawer.Redraw();

@@ -695,6 +695,20 @@ namespace ItemDrawer
 			}
 		}
 
+		// A drawer that holds as many as it takes (Options.Cap) says so in a tag of its own, as
+		// Artisan Workshop's full packs do: for hopper filters that read tags (Hopper Tag
+		// Filter), so that an intake which lists the tag sends full drawers on and leaves the
+		// others to fill. With no limit set, no drawer is full.
+		public const string FULL = "ITEM_DRAWER_FULL_TAG";
+
+		static void Brim(Box box)
+		{
+			bool full = box.count > 0 && box.count >= Options.Cap;
+			TagState tag;
+			bool was = box.drawer.state.dict.TryGetValue(FULL, out tag) && tag != null && tag.valueEnabled;
+			if (full != was) Identity.SetTag(box.drawer, FULL, mark => mark.SetEnabled(full));
+		}
+
 		static void Settle(Box box)
 		{
 			if (Gone(box.drawer)) return;
@@ -737,6 +751,7 @@ namespace ItemDrawer
 				}
 				box.count = keep.unitCount;
 			}
+			Brim(box);
 			Showcase.Follow(box, box.drawer.parentInventory);
 			Hoppers.Refresh(box);
 			if (keep != null)
