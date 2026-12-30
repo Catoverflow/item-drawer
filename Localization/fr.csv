@@ -15,7 +15,7 @@ why_types,Type différent
 why_features,Propriétés différentes ({0} / {1})
 why_tag,{0} diffère ({1} / {2})
 why_owned,Ne vous appartient pas
-why_mod,Un mod empêche cet objet d'aller dans un tiroir
+why_mod,{0} empêche cet objet d'aller dans un tiroir
 why_alive,Les êtres vivants ne vont pas dans un tiroir
 why_full,Seuls les récipients vides vont dans un tiroir
 cfg_direct,Diviser les tiroirs en les glissant

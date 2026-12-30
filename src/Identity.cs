@@ -45,7 +45,8 @@ namespace ItemDrawer
 			if (item == null || string.IsNullOrEmpty(item.identifier) || item.identifier == Drawer.ITEM) return "";
 			if (item is GameCharacterItem || HopperHelper.IsHopper(item)) return "why_kind";
 			if (!GeneralHelper.IsItemOwned(item)) return "why_owned";
-			if (Rules.For(item).Rejects(item)) return "why_mod";
+			string mod = Rules.For(item).Rejecter(item);
+			if (mod != null) return MOD + mod;
 			// Animals, fish and eggs live: they eat, age, breed and die one by one.
 			if (item.IsTag(HusbandryHelper.ANIMAL_ITEM_TAG) || item.IsTag(AquacultureHelper.FISH_ROE_TAG) || AquacultureHelper.IsFish(item)) return "why_alive";
 			// What holds liquid or other things: only what the game lets into a container itself
@@ -73,10 +74,13 @@ namespace ItemDrawer
 
 		// After a reason: the experimental setting would let the item in (see Explain).
 		public const string TRY = "+";
+		// Before the id of the mod whose tag keeps the item out (Rules).
+		const string MOD = "why_mod:";
 
 		// A reason in the player's language.
 		public static string Explain(string reason)
 		{
+			if (reason.StartsWith(MOD, StringComparison.Ordinal)) return Mod.Text("why_mod", Rules.Name(reason.Substring(MOD.Length)));
 			if (!reason.EndsWith(TRY, StringComparison.Ordinal)) return Mod.Text(reason);
 			return Mod.Text(reason.Substring(0, reason.Length - TRY.Length)) + "\n" + Mod.Text("why_try");
 		}

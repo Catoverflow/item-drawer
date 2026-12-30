@@ -95,8 +95,7 @@ namespace ItemDrawer
 		public sealed class Merge
 		{
 			public string name;
-			public Numbers dst, src;
-			public bool both;   // a total, of which src keeps what it did not give
+			public Numbers dst;
 		}
 
 		public static Plan Stacking(GameItem src, GameItem dst, int amount)
@@ -108,7 +107,7 @@ namespace ItemDrawer
 			// Every stack in the game passes here: nothing is built unless units differ.
 			Rules.Scope scope = Rules.For(src);
 			List<Merge> merges = Merging(scope, src, dst, moving);
-			if (from == null && into == null && Alike(scope, src, dst)) return merges != null ? new Plan { src = src, dst = dst, merges = merges } : null;
+			if (from == null && into == null && Alike(scope, src, dst)) return merges != null ? new Plan { dst = dst, merges = merges } : null;
 			if (from == null) from = Alike(src);
 			if (into == null) into = Alike(dst);
 			int keep = from.Count - moving;
@@ -116,8 +115,9 @@ namespace ItemDrawer
 			return new Plan { src = src, dst = dst, srcEntries = from.GetRange(0, keep), dstEntries = into, merges = merges };
 		}
 
-		// The tags a rule makes one for the whole stack. Null when nothing changes. A side
-		// without the tag brings nothing: the other's value stands; of a total it brings zero.
+		// The tags a rule makes one for the whole stack: the value each unit has, and takes with
+		// it when it leaves. Null when nothing changes. A side without the tag brings nothing:
+		// the other's value stands.
 		static List<Merge> Merging(Rules.Scope scope, GameItem src, GameItem dst, int moving)
 		{
 			List<Merge> merges = null;
@@ -131,21 +131,12 @@ namespace ItemDrawer
 				Numbers a = Read(mine), b = Read(theirs);
 				Merge merge = new Merge { name = name };
 				int there = Math.Max(1, dst.unitCount);
-				if (rule == Rule.Sum)
-				{
-					// The stack's tag is the total of its units: src gives its share of it.
-					double part = (double)moving / Math.Max(moving, src.unitCount);
-					Numbers share = Combine(a, a, (x, y) => Math.Round(x * part), (x, y) => x * part);
-					merge.dst = Combine(b, share, (x, y) => x + y, (x, y) => x + y);
-					merge.src = Combine(a, share, (x, y) => x - y, (x, y) => x - y);
-					merge.both = moving < src.unitCount;
-				}
-				else if (mine == null) continue;
-				else if (theirs == null) merge.dst = a;
+				if (mine == null) continue;
+				if (theirs == null) merge.dst = a;
 				else if (rule == Rule.Average) merge.dst = Combine(a, b, (x, y) => Math.Round((x * moving + y * there) / (moving + there)), (x, y) => (x * moving + y * there) / (moving + there));
 				else if (rule == Rule.Lowest) merge.dst = Combine(a, b, Math.Min, Math.Min);
 				else merge.dst = Combine(a, b, Math.Max, Math.Max);
-				if (!merge.both && theirs != null && Near(merge.dst, b)) continue;
+				if (theirs != null && Near(merge.dst, b)) continue;
 				if (merges == null) merges = new List<Merge>();
 				merges.Add(merge);
 			}
@@ -179,11 +170,7 @@ namespace ItemDrawer
 			if (plan == null) return;
 			if (plan.merges != null)
 			{
-				foreach (Merge merge in plan.merges)
-				{
-					Put(plan.dst, merge.name, merge.dst);
-					if (merge.both && plan.src.unitCount > 0) Put(plan.src, merge.name, merge.src);
-				}
+				foreach (Merge merge in plan.merges) Put(plan.dst, merge.name, merge.dst);
 			}
 			if (plan.dstEntries == null) return;
 			if (plan.dst.unitCount == plan.dstEntries.Count) Set(plan.dst, plan.dstEntries);
@@ -194,30 +181,11 @@ namespace ItemDrawer
 		// entries: the stack's before.
 		public static void Split(GameItem stack, GameItem part, int count, List<string> entries)
 		{
-			if (part == stack) return;
-			Rules.Scope scope = Rules.For(stack);
-			if (scope.sums) Share(scope, stack, part, count);
-			if (entries == null) return;
+			if (entries == null || part == stack) return;
 			int moving = Math.Min(count, entries.Count);
 			int keep = entries.Count - moving;
 			if (part != null) Set(part, entries.GetRange(keep, moving));
 			Set(stack, entries.GetRange(0, keep));
-		}
-
-		// Of a total, the units that left take their share (the copy the game made of the stack
-		// carries all of it) and the stack keeps the rest.
-		static void Share(Rules.Scope scope, GameItem stack, GameItem part, int count)
-		{
-			double left = (double)count / Math.Max(1, stack.unitCount + count);
-			foreach (string name in scope.merged)
-			{
-				TagState tag;
-				if (scope.Of(name) != Rule.Sum || !stack.state.dict.TryGetValue(name, out tag) || tag == null) continue;
-				Numbers all = Read(tag);
-				Numbers share = Combine(all, all, (x, y) => Math.Round(x * left), (x, y) => x * left);
-				if (part != null) Put(part, name, share);
-				Put(stack, name, Combine(all, share, (x, y) => x - y, (x, y) => x - y));
-			}
 		}
 
 		static bool Alike(Rules.Scope scope, GameItem a, GameItem b)

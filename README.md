@@ -98,13 +98,13 @@ ModHelper.OnMessage("my_mod_id", "item_drawer:ready", (_, __) => Declare());   /
 |---|---|
 | `allow` | Items may differ in this tag. Each keeps its own value and has it back when it leaves the drawer. For what matters only once the item is out again. |
 | `ignore` | The value does not matter and is not kept: an item that leaves has the value of the one the drawer keeps. For values that can be worked out again. |
-| `only_average` | The items share one value: the mean of what each brought. For what your code reads while the item lies in the drawer (a temperature). |
-| `only_lowest`, `only_highest` | The same, with the lowest or the highest. |
-| `only_sum` | The stack carries the total, and an item that leaves takes its share of it. |
-| `reject` | An item with this tag switched on does not go into a drawer. For items your mod knows one by one (by their unique id, in a list of its own). |
+| `merge_average` | The items share one value: the mean of what each brought. For what your code reads while the item lies in the drawer (a temperature). |
+| `merge_lowest`, `merge_highest` | The same, with the lowest or the highest. |
+| `reject` | An item with this tag switched on does not go into a drawer, and the player is told your mod's name. For items your mod knows one by one (by their unique id, in a list of its own). |
 
-- A rule covers every value a tag holds (number, text, flag). The shared-value rules work on its numbers.
-- An item your own mod adds goes by your rules first. For other items, where two mods declare different rules for one tag, the stricter holds (`reject`, then `allow`, the shared values, `ignore`).
+- A rule covers every value a tag holds (number, text, flag). The `merge_` rules work on its numbers.
+- A rule says what one item has: the drawer keeps one real item, whose tags are those of a single item, and a count. For a total, multiply by `unitCount` of what `stored` gives. A mean of whole numbers is rounded; where every unit counts exactly, use `allow`.
+- An item your own mod adds goes by your rules first. For other items, where two mods declare different rules for one tag, the stricter holds (`reject`, then `allow`, the `merge_` rules, `ignore`).
 - A tag without a rule is a difference, as before. The call returns `false` for a rule name it does not know, and the log says so.
 - Items in a drawer have no unique id of their own: the drawer keeps one real item and a count. If your mod remembers items by id, `reject` is the rule.
 

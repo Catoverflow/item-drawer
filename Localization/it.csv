@@ -15,7 +15,7 @@ why_types,Tipo diverso
 why_features,Proprietà diverse ({0} / {1})
 why_tag,{0} è diverso ({1} / {2})
 why_owned,Non è tuo
-why_mod,Una mod non lascia andare questo oggetto nei cassetti
+why_mod,{0} non lascia andare questo oggetto nei cassetti
 why_alive,Gli esseri viventi non vanno nei cassetti
 why_full,Solo i contenitori vuoti vanno nei cassetti
 cfg_direct,Dividi i cassetti trascinando

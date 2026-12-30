@@ -13,7 +13,6 @@ namespace ItemDrawer
 		Average,    // no difference: stacked, all units have the mean
 		Lowest,     // the lowest
 		Highest,    // the highest
-		Sum,        // the stack has the total, and a unit that leaves takes its share
 		Allow,      // no difference: each unit keeps its own and has it back when it leaves (Units)
 		Reject,     // an item with this tag does not go into a drawer
 	}
@@ -27,7 +26,7 @@ namespace ItemDrawer
 		static readonly Dictionary<string, Rule> names = new Dictionary<string, Rule>
 		{
 			{ "allow", Rule.Allow }, { "ignore", Rule.Ignore }, { "reject", Rule.Reject },
-			{ "only_sum", Rule.Sum }, { "only_average", Rule.Average }, { "only_lowest", Rule.Lowest }, { "only_highest", Rule.Highest },
+			{ "merge_average", Rule.Average }, { "merge_lowest", Rule.Lowest }, { "merge_highest", Rule.Highest },
 		};
 
 		static readonly Dictionary<string, Rule> builtin = new Dictionary<string, Rule>
@@ -66,14 +65,15 @@ namespace ItemDrawer
 		{
 			public readonly Dictionary<string, Rule> rules;
 			public readonly string[] kept = none;      // Allow: what Units keeps per unit
-			public readonly string[] merged = none;    // Average, Lowest, Highest, Sum
+			public readonly string[] merged = none;    // Average, Lowest, Highest
 			public readonly string[] rejected = none;
-			public readonly bool sums;
+			readonly string[] rejecters = none;        // the mod that said so, for each of rejected
 			public string[] named;   // of kept, those Units writes with their name (Units.Named)
 
 			static readonly string[] none = new string[0];
 
-			public Scope(Dictionary<string, Rule> rules)
+			// by: the mod that declared a tag's rule, where one did.
+			public Scope(Dictionary<string, Rule> rules, Dictionary<string, string> by = null)
 			{
 				this.rules = rules;
 				List<string> keep = new List<string>(), merge = new List<string>(), reject = new List<string>();
@@ -82,14 +82,20 @@ namespace ItemDrawer
 					if (pair.Value == Rule.Allow) keep.Add(pair.Key);
 					else if (pair.Value == Rule.Reject) reject.Add(pair.Key);
 					else if (pair.Value != Rule.Ignore && pair.Value != Rule.Differ) merge.Add(pair.Key);
-					if (pair.Value == Rule.Sum) sums = true;
 				}
 				// In one order always: Units writes them down in it.
 				keep.Sort(StringComparer.Ordinal);
 				merge.Sort(StringComparer.Ordinal);
 				if (keep.Count > 0) kept = keep.ToArray();
 				if (merge.Count > 0) merged = merge.ToArray();
-				if (reject.Count > 0) rejected = reject.ToArray();
+				if (reject.Count == 0) return;
+				rejected = reject.ToArray();
+				rejecters = new string[rejected.Length];
+				for (int i = 0; i < rejected.Length; i++)
+				{
+					string mod;
+					rejecters[i] = by != null && by.TryGetValue(rejected[i], out mod) ? mod : "";
+				}
 			}
 
 			public Rule Of(string name)
@@ -98,15 +104,15 @@ namespace ItemDrawer
 				return rules.TryGetValue(name, out rule) ? rule : Rule.Differ;
 			}
 
-			// Whether the item carries a tag that keeps it out of drawers.
-			public bool Rejects(GameItem item)
+			// The mod that keeps the item out of drawers by a tag it carries, or null.
+			public string Rejecter(GameItem item)
 			{
-				foreach (string name in rejected)
+				for (int i = 0; i < rejected.Length; i++)
 				{
 					TagState tag;
-					if (item.state.dict.TryGetValue(name, out tag) && tag != null && tag.valueEnabled) return true;
+					if (item.state.dict.TryGetValue(rejected[i], out tag) && tag != null && tag.valueEnabled) return rejecters[i];
 				}
-				return false;
+				return null;
 			}
 		}
 
@@ -114,6 +120,21 @@ namespace ItemDrawer
 		static readonly Dictionary<string, Scope> scopes = new Dictionary<string, Scope>();   // by mod, for those that declared
 		static readonly Dictionary<string, string> owners = new Dictionary<string, string>();   // the mod an item id is of, "" for none
 		static Scope general = new Scope(builtin);
+
+		// A mod as the player knows it: its name in the mod list, else its id.
+		public static string Name(string mod)
+		{
+			string name = null;
+			try { name = Named(mod); }
+			catch (Exception) { }
+			return string.IsNullOrEmpty(name) ? mod : System.Text.RegularExpressions.Regex.Replace(name, "<[^>]*>", "").Trim();
+		}
+
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		static string Named(string mod)
+		{
+			return ModSourceHelper.GetModDisplayName(mod);
+		}
 
 		public static Scope For(GameItem item)
 		{
@@ -176,22 +197,30 @@ namespace ItemDrawer
 		{
 			Dictionary<string, Rule> all = new Dictionary<string, Rule>(builtin);
 			Dictionary<string, Rule> strictest = new Dictionary<string, Rule>();
-			foreach (Dictionary<string, Rule> table in declared.Values)
+			Dictionary<string, string> by = new Dictionary<string, string>();
+			foreach (KeyValuePair<string, Dictionary<string, Rule>> mod in declared)
 			{
-				foreach (KeyValuePair<string, Rule> pair in table)
+				foreach (KeyValuePair<string, Rule> pair in mod.Value)
 				{
 					Rule have;
-					if (!strictest.TryGetValue(pair.Key, out have) || pair.Value > have) strictest[pair.Key] = pair.Value;
+					if (strictest.TryGetValue(pair.Key, out have) && pair.Value <= have) continue;
+					strictest[pair.Key] = pair.Value;
+					by[pair.Key] = mod.Key;
 				}
 			}
 			foreach (KeyValuePair<string, Rule> pair in strictest) all[pair.Key] = pair.Value;
-			general = new Scope(all);
+			general = new Scope(all, by);
 			scopes.Clear();
 			foreach (KeyValuePair<string, Dictionary<string, Rule>> mod in declared)
 			{
 				Dictionary<string, Rule> own = new Dictionary<string, Rule>(all);
-				foreach (KeyValuePair<string, Rule> pair in mod.Value) own[pair.Key] = pair.Value;
-				scopes[mod.Key] = new Scope(own);
+				Dictionary<string, string> said = new Dictionary<string, string>(by);
+				foreach (KeyValuePair<string, Rule> pair in mod.Value)
+				{
+					own[pair.Key] = pair.Value;
+					said[pair.Key] = mod.Key;
+				}
+				scopes[mod.Key] = new Scope(own, said);
 			}
 		}
 	}
