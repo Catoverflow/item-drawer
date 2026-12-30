@@ -525,24 +525,28 @@ namespace ItemDrawer
 			return stored.parentInventory == null ? stored : null;
 		}
 
-		// One that came out to have something used on it (Gestures.Fill) and is still of the
-		// drawer's kind goes back as the stored item itself, the others stacked onto it: what was
-		// used may go on looking at it (a scanner's window follows the liquid, a test strip knows
-		// the bottle it tested by its number), and what that left on it is every unit's. Not
-		// over a stored container that has changed where it lay: that one is still to come out.
-		public static void Return(Box box, GameItem one)
+		// After something was used on the stored item where it lay (Gestures.Inside), the others
+		// split off meanwhile. Still the same: they are stacked back onto it, so it is the item
+		// that was used which stays: what was used may go on looking at it (a scanner's window
+		// follows the liquid, a test strip knows the bottle it tested by its number), and what
+		// that left on it (Identity.ignored) is every unit's. Another item now: it comes out as
+		// anything that leaves a drawer, and the others are the drawer's again. Used up or made
+		// into something else: the others are the drawer's again.
+		public static void Rejoin(Box box, GameItem one, GameItem rest)
 		{
-			GameItem rest = Stored(box);
-			GameInventory lay = one.parentInventory;
-			if (rest == null || rest == one || lay == null || Strayed(box, rest))
+			bool here = !Gone(one) && one.unitCount > 0 && one.parentInventory == box.grid;
+			if (here && Identity.Same(one, rest))
 			{
-				GraphUtils.TryAcceptAll(box.grid, one);
+				SlotMarker.StackItemUnchecked(rest, one, rest.unitCount);
 				return;
 			}
-			SlotMarker.StackItemUnchecked(rest, one, rest.unitCount);
-			// Past the grid's own question (Accepts), which would build the emptied drawer's
-			// remembered item to compare with. No way in: it stays where it lay, all of them.
-			if (lay.Expel(one) && !box.grid.UncheckedAccept(one)) Gestures.SetDown(one, box.drawer.parentInventory);
+			GameInventory home = box.drawer.parentInventory;
+			if (here)
+			{
+				if (!Gestures.SetDown(one, home) && box.grid.Expel(one)) GraphUtils.EmporiumTryAdd(one);
+				Auto.Landed(one);
+			}
+			if ((Gone(box.drawer) || !box.grid.UncheckedAccept(rest)) && !Gestures.SetDown(rest, home)) GraphUtils.EmporiumTryAdd(rest);
 		}
 
 		// All of the item into a drawer, or nothing: false (another kind, not enough room, locked)

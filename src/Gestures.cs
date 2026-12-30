@@ -149,10 +149,15 @@ namespace ItemDrawer
 		static bool Applies(GameItem source, GameItem target)
 		{
 			if (!Drawer.enabled || source == target || target == null || Drawer.IsDrawer(target) || Drawer.Holding(target) != null) return false;
+			return Fires(source, target);
+		}
+
+		// Asked as the one item that would come out (Apply): what takes single items only, such
+		// as an Artisan Workshop pack counted by cells, refuses the whole stack.
+		static bool Fires(GameItem source, GameItem target)
+		{
 			GameItem stored = Drawer.StoredIn(source);
 			if (stored == null) return false;
-			// Asked as the one item that would come out (Apply): what takes single items only, such
-			// as an Artisan Workshop pack counted by cells, refuses the whole stack.
 			loose++;
 			int count = Units.One(stored);
 			try { return stored.MayTarget(target) && stored.CanTarget(target); }
@@ -193,6 +198,12 @@ namespace ItemDrawer
 		static void Fill(GameItem source, GameItem drawer, int only)
 		{
 			Box box = Drawer.Of(drawer);
+			GameItem used = Drawer.IsDrawer(source) ? Drawer.StoredIn(source) : source;
+			if (only == 0 && used != null && !Drawer.WouldTake(box, used))
+			{
+				Inside(source, box);
+				return;
+			}
 			GameItem one = Drawer.Take(drawer, 1);
 			if (one == null) return;
 			// Not to be taken in again before it is used.
@@ -220,9 +231,39 @@ namespace ItemDrawer
 				if (Drawer.Gone(one) || one.unitCount < 1) return;
 			}
 			// No room, or nothing came of it: back in. Changed: it stays out, as any arrival.
-			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) Drawer.Return(box, one);
+			if (!Drawer.Gone(drawer) && Drawer.Fits(box, one)) GraphUtils.TryAcceptAll(box.grid, one);
 			if (Left(one)) GraphUtils.EmporiumTryAdd(one);
 			else Auto.Landed(one);
+		}
+
+		// Something used on a drawer whose item takes nothing in (a scanner on bottles, a gun
+		// part on frames): on the stored item where it lies, the others split off and kept aside
+		// meanwhile, so that nothing is seen to leave the drawer and come back. What becomes of
+		// the two afterwards: Drawer.Rejoin.
+		static void Inside(GameItem source, Box box)
+		{
+			GameItem one = Drawer.Stored(box);
+			if (one == null || !one.MayRemove()) return;
+			GameItem rest = one.unitCount > 1 ? one.GetSplitItem(one.unitCount - 1) : null;
+			// Asked and used as if it lay loose, as the one outside the drawer was.
+			loose++;
+			try
+			{
+				if (Drawer.IsDrawer(source))
+				{
+					if (Fires(source, one)) Apply(source, one);
+				}
+				else if (source.MayTarget(one) && source.CanTarget(one))
+				{
+					ItemBehaviourManager.current?.Target(source, one);
+					if (!Drawer.Gone(source) && !Drawer.Gone(one) && source.MayTarget(one) && source.CanTarget(one)) source.Target(one);
+				}
+			}
+			finally
+			{
+				loose--;
+				if (rest != null) Drawer.Rejoin(box, one, rest);
+			}
 		}
 
 		// As much of the dragged item as is on the mouse and fits; of a drawer, of what it holds,
@@ -522,15 +563,16 @@ namespace ItemDrawer
 				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
 				return;
 			}
+			if (onInventory == null || !GeneralHelper.MayPlayerInsertInto(onInventory)) return;
 			GameGridInventory grid = onInventory as GameGridInventory;
-			if (grid == null || !GeneralHelper.MayPlayerInsertInto(grid)) return;
-			if (count >= 2 && count < stored.unitCount && Drawer.Of(grid) == null)
+			if (grid != null && count >= 2 && count < stored.unitCount && Drawer.Of(grid) == null)
 			{
 				Drop(stored as GameItemElement, count, grid, dragged);
 				return;
 			}
-			// One unit, or into a drawer's window as many as were dragged.
-			SlotMarker slot = grid.TryInventorySlot(stored, count, dragged.GetFakeRotatorCenteredPosition(), dragged.tempShape, stored.modifiedState);
+			// One unit, or into a drawer's window as many as were dragged; into a place that is
+			// no grid (a machine's single slot, a shelf that scrolls), as many as it takes.
+			SlotMarker slot = onInventory.TryInventorySlot(stored, count, dragged.GetFakeRotatorCenteredPosition(), dragged.tempShape, stored.modifiedState);
 			if (slot != null && slot.IsValid()) slot.TryAcceptOnce(count);
 		}
 

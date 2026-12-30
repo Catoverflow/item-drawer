@@ -313,7 +313,7 @@ namespace ItemDrawer
 			// Set on a container by what heats or cools it, for the second that follows.
 			ChemicalHelper.HEATING_TAG,
 			// What the water scanner last read off a container, shown on it: of equal liquids it
-			// reads the same, so one that was scanned says it for all (Drawer.Return).
+			// reads the same, so one that was scanned says it for all (Drawer.Rejoin).
 			WaterHelper.LAST_SCAN_RESULT_TAG,
 			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
 			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",

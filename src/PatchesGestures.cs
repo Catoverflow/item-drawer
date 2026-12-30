@@ -60,6 +60,24 @@ namespace ItemDrawer
 		}
 	}
 
+	// GraphUtils.EmporiumTryAdd(node, item). What the game makes of an item it puts where that
+	// item lay (a gun where its frame was). Of a stored item that is the drawer's grid, which
+	// takes only its kind: the new item goes next to the drawer, not to the store's back room.
+	internal static class BenchPatch
+	{
+		static void Prefix(ref GraphNodeStorage __0, GameItem __1)
+		{
+			try
+			{
+				GameInventory grid = __0 as GameInventory;
+				Box box = grid != null && __1 != null && Drawer.enabled ? Drawer.Of(grid) : null;
+				if (box == null || Drawer.Gone(box.drawer) || box.drawer.parentInventory == null || HopperHelper.IsHopper(__1) || Drawer.Fits(box, __1)) return;
+				__0 = box.drawer.parentInventory;
+			}
+			catch (Exception e) { Mod.Fail("bench", e); }
+		}
+	}
+
 	// MachineDnaManipulator.GetIncompatibleDragTarget(dragged, hoveredItem, hoveredInventory, out reason).
 	// The game asks this for the red text by the mouse over a target that refuses the drag.
 	internal static class WhyPatch

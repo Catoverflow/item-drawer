@@ -124,6 +124,7 @@ namespace ItemDrawer
 			Soft("barter", "a drawer's barter value", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), typeof(BarterValuePatch), "Postfix");
 			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
 			Soft("unlink", "noticing removed hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), typeof(LinkPatch), "Prefix", "Postfix");
+			Soft("bench", "putting what is made of a stored item next to its drawer", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.EmporiumTryAdd), new[] { typeof(GraphNodeStorage), typeof(GameItem) }), typeof(BenchPatch), "Prefix");
 			Soft(DROP, "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
 			Soft("group drop", "unpacking several drawers in one drag", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "EndGroupDrag"), typeof(GroupDropPatch), "Prefix", "Postfix");
 			Soft("group hover", "the colour of a grid under several drawers", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "UpdateDropTarget"), typeof(GroupHoverPatch), "Prefix", "Postfix");

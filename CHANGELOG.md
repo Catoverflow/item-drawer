@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- The game's scanners work on a drawer of containers: the chemical scanner, the water scanner and the test strip. The container they are used on goes back as the one the drawer keeps, so the scanner's window follows the liquid as it reacts, the water scanner's last reading shows on the drawer's containers, and the strip's label button labels them. Until now the scanned container stayed outside the drawer (water scanner) or the window looked at one that was gone.
+- Something used on a drawer whose item takes nothing in (a scanner on bottles, a gun part on gun frames) is used on the stored item where it lies. Until now one came out next to the drawer first, and went back in if nothing had changed. So the game's scanners work on a drawer of containers: the chemical scanner's window follows the liquid as it reacts, the water scanner's last reading shows on the drawer's containers, and the test strip's label button labels them. An item the use changes still comes out; what the game makes of it (a gun of its frame) is put next to the drawer.
+- **Fix**: an item dragged out of a drawer with a split key and dropped on a machine's single slot in its window (the heating plate's) did not go in. It did on the machine itself.
 - Containers in a drawer share one temperature, the mean of what each brought. Until now the ones already in the drawer decided, so a cold bottle became hot by being added to a hot one.
 
 ## 0.10.1
