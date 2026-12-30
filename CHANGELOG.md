@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+
+- For maintenance: what part of a drawer does where it is dropped (dragged out with a split key) is decided by the same code as for a whole drawer. It was a list of its own, which new features had to be added to twice and sometimes were not. No change in behaviour is meant.
+
 ## 0.11.1
 
 - For mod authors: the tag rules `merge_lowest` and `merge_highest` are removed, a day after they came: their use would be rare. A mod that declares one gets `false` and a line in the log; the other rules are unchanged.

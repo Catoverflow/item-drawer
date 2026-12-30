@@ -11,6 +11,7 @@ namespace ItemDrawer
 		// The game asks whether the dragged item may be used on the one under it (MayTarget,
 		// then CanTarget) and, at the drop, uses it (Target). Where the game says no, the mod
 		// may say yes for one of seven things: Pairs, Merges, Absorbs, Fed, Hoppers.Links, Receives, Applies.
+		// Part of a drawer dragged out with a split key goes through the same list (Choose).
 
 		// Two loose identical items: they become a drawer.
 		public static bool Pairs(GameItem source, GameItem target)
@@ -186,11 +187,6 @@ namespace ItemDrawer
 				Units.All(inside, count);
 				loose--;
 			}
-		}
-
-		static void Receive(GameItem source, GameItem drawer)
-		{
-			Fill(source, drawer, 0);
 		}
 
 		// only: of a drawer dragged with a split key, so many of its items go into the one that
@@ -375,35 +371,66 @@ namespace ItemDrawer
 			return !Drawer.Gone(item) && item.parentInventory == null && item.unitCount > 0;
 		}
 
-		enum Deed { None, Absorb, Feed, Link, Merge, Pair, Receive, Apply }
+		enum Deed { None, Absorb, Feed, Link, Merge, Pair, Receive, Apply, Join }
 
-		static Deed Which(GameItem source, GameItem target)
+		// count: of a drawer dragged with a split key, how many of its items are on the mouse
+		// (Picked); 0 for a whole item. One list for both, so that neither misses what the
+		// other does.
+		static Deed Which(GameItem source, GameItem target, int count)
 		{
 			if (!TargetQueries.Enter(source, target)) return Deed.None;
-			try { return Choose(source, target); }
+			try { return Choose(source, target, count); }
 			finally { TargetQueries.Leave(source, target); }
 		}
 
-		static Deed Choose(GameItem source, GameItem target)
+		static Deed Choose(GameItem source, GameItem target, int count)
 		{
 			// A click with the drawer equipped (or picked to Use) only uses its item: the game's
 			// click calls Target alone, where a drop first puts the item into what it lands on.
-			if (Drawer.IsDrawer(source) && !Dragging()) return Applies(source, target) ? Deed.Apply : Receives(source, target) ? Deed.Receive : Deed.None;
+			if (count == 0 && Drawer.IsDrawer(source) && !Dragging()) return Applies(source, target) ? Deed.Apply : Receives(source, target) ? Deed.Receive : Deed.None;
 			// Feed first: a drawer dropped on an item of its kind that lies in a machine fills
 			// the machine and does not take the item out of it.
-			if (Fed(source, target) != null) return Deed.Feed;
-			if (Absorbs(source, target)) return Deed.Absorb;
-			if (Hoppers.Links(source, target)) return Deed.Link;
-			if (Merges(source, target)) return Deed.Merge;
-			if (Pairs(source, target)) return Deed.Pair;
+			if (Into(source, target, count) != null) return Deed.Feed;
+			if (count > 0)
+			{
+				// The drawer stays where it is: it takes nothing in and is not linked, and a
+				// drawer of its kind was a place for the items above.
+				if (Joins(source, target)) return Deed.Join;
+			}
+			else
+			{
+				if (Absorbs(source, target)) return Deed.Absorb;
+				if (Hoppers.Links(source, target)) return Deed.Link;
+				if (Merges(source, target)) return Deed.Merge;
+				if (Pairs(source, target)) return Deed.Pair;
+			}
 			if (Receives(source, target)) return Deed.Receive;
 			// Last, as the game's drop uses an item only after trying to put it in; a target that
 			// takes the drawer itself gets the drawer. Contents first: Takes asks the target, and
 			// another mod's answer there can ask MayTarget again (Artisan Workshop's packaging
 			// machine did so for every pack). TargetQueries ends what is left of such a circle.
-			if (Drawer.StoredIn(source) != null && !Takes(target, source) && Applies(source, target)) return Deed.Apply;
+			if (Drawer.StoredIn(source) != null && (count > 0 || !Takes(target, source)) && Applies(source, target)) return Deed.Apply;
 			Idle(source, target, target);
 			return Deed.None;
+		}
+
+		// Where a drawer's items go when it is dropped on the target (Fed). With a count the
+		// drawer itself stays behind, so whatever takes the item will do: a container that
+		// would take the drawer, a drawer of the kind.
+		static GraphNodeStorage Into(GameItem source, GameItem target, int count)
+		{
+			if (count == 0) return Fed(source, target);
+			GameItem stored = Drawer.enabled ? Drawer.StoredIn(source) : null;
+			if (stored == null || target == null || source == target) return null;
+			return Takes(target, stored) ? target : (GraphNodeStorage)GridOf(source, stored, target);
+		}
+
+		// Part of a drawer dropped on a loose item of its kind: a drawer of both in that item's
+		// place, as two loose items make.
+		static bool Joins(GameItem source, GameItem target)
+		{
+			GameItem stored = Drawer.StoredIn(source);
+			return stored != null && target != null && GeneralHelper.MayPlayerInsertInto(target.parentInventory) && Twins(stored, target, false);
 		}
 
 		// One item, or several selected with the box.
@@ -420,7 +447,7 @@ namespace ItemDrawer
 
 		public static bool Wants(GameItem source, GameItem target)
 		{
-			return Which(source, target) != Deed.None;
+			return Which(source, target, 0) != Deed.None;
 		}
 
 		// The pair the mod last said yes to. The game's question and its use of the answer are
@@ -441,16 +468,32 @@ namespace ItemDrawer
 		public static void Use(GameItem source, GameItem target)
 		{
 			Ask(null, null, false);
-			switch (Which(source, target))
+			Act(source, target, 0);
+		}
+
+		// count: as for Which.
+		static void Act(GameItem source, GameItem target, int count)
+		{
+			switch (Which(source, target, count))
 			{
 				case Deed.Absorb:
 					Move(target, source);
 					break;
 				case Deed.Feed:
 					GameItem fed = Drawer.StoredIn(source);
+					GraphNodeStorage into = Into(source, target, count);
+					if (count > 0)
+					{
+						// Several into a closed container that takes drawers go in as a drawer of their own.
+						if (into != target || !Pack(fed, count, target, source)) GraphUtils.TryAcceptAll(into, fed, count);
+						break;
+					}
 					int had = fed.unitCount;
-					Move(fed, Fed(source, target));
-					if (!Drawer.Gone(fed) && Drawer.Holding(fed) != null && fed.unitCount == had) Idle(source, target, Fed(source, target), true);
+					Move(fed, into);
+					if (!Drawer.Gone(fed) && Drawer.Holding(fed) != null && fed.unitCount == had) Idle(source, target, into, true);
+					break;
+				case Deed.Join:
+					Wrap(target, Drawer.StoredIn(source), count, false);
 					break;
 				case Deed.Link:
 					Hoppers.Link(source, target);
@@ -463,7 +506,9 @@ namespace ItemDrawer
 					Make(source, target);
 					break;
 				case Deed.Receive:
-					Receive(source, target);
+					// With a count, into a container that comes out of the drawer go that many;
+					// where the item is used on what the drawer holds, it is one as ever.
+					Fill(source, target, count > 0 && Drawer.WouldTake(Drawer.Of(target), Drawer.StoredIn(source)) ? count : 0);
 					break;
 				case Deed.Apply:
 					Apply(source, target);
@@ -551,20 +596,7 @@ namespace ItemDrawer
 			if (count < 1) return;
 			if (onItem != null && onItem != dragged)
 			{
-				// Whatever takes the item (a machine, a container, a drawer of the kind), or the machine's open grid it lies in.
-				GraphNodeStorage into = GeneralHelper.MayPlayerInsertInto(onItem) && onItem.MayHaveValidInventorySlot(stored) ? onItem : (GraphNodeStorage)GridOf(dragged, stored, onItem);
-				if (into != null)
-				{
-					if (into != onItem || !Pack(stored, count, onItem, dragged)) GraphUtils.TryAcceptAll(into, stored, count);
-				}
-				// On a drawer of empty containers that take it: one comes out with that many in it.
-				else if (Drawer.WouldTake(Drawer.Of(onItem), stored)) Fill(dragged, onItem, count);
-				// On a loose item of the kind: a drawer of both at its place, as two loose items make.
-				else if (GeneralHelper.MayPlayerInsertInto(onItem.parentInventory) && Twins(stored, onItem, false)) Wrap(onItem, stored, count, false);
-				// What the whole drawer does there with one of its items (Choose): used on a
-				// drawer's item, or on the thing itself (a gun part on a gun).
-				else if (Receives(dragged, onItem)) Receive(dragged, onItem);
-				else if (Applies(dragged, onItem)) Apply(dragged, onItem);
+				Act(dragged, onItem, count);
 				return;
 			}
 			if (onInventory == null || !GeneralHelper.MayPlayerInsertInto(onInventory)) return;

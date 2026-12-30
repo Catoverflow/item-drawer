@@ -64,6 +64,8 @@ public static class QueryCheck
     public static bool UseOn(GameItem __0) { uses++; usedOn = __0; if (usedUp) __0.unitCount = 0; return false; }
     public static bool TakeOut(ref GameItem __result) { __result = single; return false; }
     static GameItem rest; static int rejoined;
+    static bool joins;
+    public static bool JoinsKind(ref bool __result) { __result = joins; return false; }
     public static bool Lying(ref GameItem __result) { __result = single; return false; }
     public static bool SplitOff(GameItem __instance, int __0, ref GameItem __result) { rest = Item(__instance.identifier); rest.unitCount = __0; __instance.unitCount -= __0; __result = rest; return false; }
     public static bool Rejoined(GameItem __1, GameItem __2) { rejoined++; if (__1.unitCount > 0) __1.unitCount += __2.unitCount; return false; }
@@ -260,7 +262,8 @@ public static class QueryCheck
         Stub(h, Method("Gestures", "SetDown"), "PutDown");
         Stub(h, typeof(GraphUtils).GetMethod("TryAcceptAll", new[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), "PutBack");
         var receives = Bind<Func<GameItem, GameItem, bool>>("Gestures", "Receives");
-        var receive = Bind<Action<GameItem, GameItem>>("Gestures", "Receive");
+        var fillAll = Bind<Action<GameItem, GameItem, int>>("Gestures", "Fill");
+        Action<GameItem, GameItem> receive = (from, onto) => fillAll(from, onto, 0);
         var part = Item("gun_part"); part.unitCount = 1; frame = Item("frame"); frame.unitCount = 30;
         // A gun frame takes nothing into itself.
         Stub(h, Method("Drawer", "WouldTake"), "Would");
@@ -299,6 +302,24 @@ public static class QueryCheck
         fill(part, drawer, 3); Check(putBack == 1 && uses == 0 && lastAmount == 3, "with a split key that many go in, and nothing is used");
         usable2 = false;
         holds = false; Check(!receives(part, drawer), "containers that do not take it give none");
+        // One chooser for a whole drawer and for part of one dragged with a split key.
+        Stub(h, Method("Gestures", "Joins"), "JoinsKind");
+        MethodInfo choose = Method("Gestures", "Choose");
+        Func<GameItem, GameItem, int, string> deed = (from, onto, n) => choose.Invoke(null, new object[] { from, onto, n }).ToString();
+        var other = Item("item_drawer");
+        usable2 = true; hasStored = true; stored = frame; fits = false; dragging = true; pair = false;
+        slotMode = 0;
+        Check(deed(drawer, plain, 3) == "Feed", "part of a drawer on what takes the item: that many go in");
+        slotMode = 2; holds = false; joins = true;
+        Check(deed(drawer, plain, 3) == "Join", "part of a drawer on a loose item of the kind: a drawer of both");
+        Check(deed(drawer, plain, 0) == "Apply", "the whole drawer there is used as its item (taking the item in is stubbed out)");
+        joins = false;
+        Check(deed(drawer, plain, 3) == "Apply", "part of a drawer on what its item can be used on: one is used, as with the whole drawer");
+        Check(deed(other, drawer, 3) == "Receive" && deed(other, drawer, 0) == "Receive", "part of a drawer on a drawer whose item it can be used on: as with the whole drawer");
+        pair = true;
+        Check(deed(drawer, plain, 3) == "Apply" && deed(plain, plain, 0) == "Pair", "what only a whole item does (a pair, a link, taking in) is not asked of part of a drawer");
+        pair = false;
+        h.Unpatch(Method("Gestures", "Joins"), HarmonyPatchType.All, h.Id);
         usable2 = true; slotMode = slotModeBefore;
         h.Unpatch(Method("Drawer", "Fits"), HarmonyPatchType.All, h.Id);
 
