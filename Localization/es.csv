@@ -15,6 +15,7 @@ why_types,Tipo distinto
 why_features,Propiedades distintas ({0} / {1})
 why_tag,{0} difiere ({1} / {2})
 why_owned,No es tuyo
+why_mod,Un mod no deja que este objeto vaya en cajones
 why_alive,Los seres vivos no van en cajones
 why_full,Solo los recipientes vacíos van en cajones
 cfg_direct,Dividir cajones al arrastrar

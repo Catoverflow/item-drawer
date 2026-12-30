@@ -8,7 +8,8 @@ using UnityEngine;
 //
 // Mod: start and stop. Patches: the list of every change to the game's methods; the changes
 // themselves are in Patches*.cs, by what they are for. Drawer: the item, its grid, the tidying.
-// Identity: what can be stored, sameness, copying. Units: what may differ within a stack.
+// Identity: what can be stored, sameness, copying. Rules: what each tag means for stacking,
+// the drawer's own list and what other mods declare. Units: what may differ within a stack.
 // Kind: what an empty drawer remembers. Bought: purchase sums. Hoppers: built-in hoppers and
 // links; Routes: what a linked hopper would send on. Gestures: drops, partial drags, Unload;
 // Unpack: emptying a drawer into a container; Still: redraws held back meanwhile;

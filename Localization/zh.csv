@@ -15,6 +15,7 @@ why_types,类型不同
 why_features,属性不同（{0} / {1}）
 why_tag,{0} 不同（{1} / {2}）
 why_owned,不是你的物品
+why_mod,有模组声明此物品不能放进抽屉
 why_alive,活物不能放进抽屉
 why_full,只有空容器才能放进抽屉
 cfg_direct,拖动抽屉时拆分

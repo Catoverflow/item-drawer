@@ -106,10 +106,11 @@ namespace ItemDrawer
 			Put(to, types.ToString(Identity.plain));
 			for (int i = 0; i < types; i++) Put(to, item.itemTypes[i]);
 			List<KeyValuePair<string, TagState>> tags = new List<KeyValuePair<string, TagState>>();
+			Rules.Scope scope = Rules.For(item);
 			foreach (KeyValuePair<string, TagState> pair in item.state.dict)
 			{
 				bool value;
-				if (Identity.Counts(pair.Key, pair.Value, out value)) tags.Add(pair);
+				if (Identity.Counts(scope, pair.Key, pair.Value, out value)) tags.Add(pair);
 			}
 			Put(to, tags.Count.ToString(Identity.plain));
 			foreach (KeyValuePair<string, TagState> pair in tags)

@@ -45,6 +45,7 @@ namespace ItemDrawer
 			if (item == null || string.IsNullOrEmpty(item.identifier) || item.identifier == Drawer.ITEM) return "";
 			if (item is GameCharacterItem || HopperHelper.IsHopper(item)) return "why_kind";
 			if (!GeneralHelper.IsItemOwned(item)) return "why_owned";
+			if (Rules.For(item).Rejects(item)) return "why_mod";
 			// Animals, fish and eggs live: they eat, age, breed and die one by one.
 			if (item.IsTag(HusbandryHelper.ANIMAL_ITEM_TAG) || item.IsTag(AquacultureHelper.FISH_ROE_TAG) || AquacultureHelper.IsFish(item)) return "why_alive";
 			// What holds liquid or other things: only what the game lets into a container itself
@@ -220,7 +221,8 @@ namespace ItemDrawer
 			{
 				if (!b.itemTypes.Contains(a.itemTypes[i])) return new Diff("why_types", "types");
 			}
-			return Uncovered(a.state, b.state, false) ?? Uncovered(b.state, a.state, true) ?? Contents.Difference(a, b);
+			Rules.Scope scope = Rules.For(a);
+			return Uncovered(scope, a.state, b.state, false) ?? Uncovered(scope, b.state, a.state, true) ?? Contents.Difference(a, b);
 		}
 
 		static int Count<T>(List<T> list)
@@ -258,12 +260,13 @@ namespace ItemDrawer
 				for (int i = 0; i < types; i++) hash += item.itemTypes[i].GetHashCode();
 				number = number * 31 + hash;
 				int tags = 0;
+				Rules.Scope scope = Rules.For(item);
 				foreach (KeyValuePair<string, TagState> pair in item.state.dict)
 				{
 					TagState tag = pair.Value;
 					bool value;
 					// A tag that holds only fractions may be absent from an equal item (near 0).
-					if (!Counts(pair.Key, tag, out value) || !Whole(tag, value) || (!cold && coldMarks.Contains(pair.Key))) continue;
+					if (!Counts(scope, pair.Key, tag, out value) || !Whole(tag, value) || (!cold && coldMarks.Contains(pair.Key))) continue;
 					int one = pair.Key.GetHashCode();
 					one = one * 31 + (value ? 0 : (tag.valueEnabled ? 1 : 2));
 					one = one * 31 + tag.valueInt;
@@ -280,13 +283,13 @@ namespace ItemDrawer
 
 		// ---- Tags ----
 		// The first tag of one that says something the other does not, or null.
-		static Diff Uncovered(TagSystem one, TagSystem other, bool swapped)
+		static Diff Uncovered(Rules.Scope scope, TagSystem one, TagSystem other, bool swapped)
 		{
 			foreach (KeyValuePair<string, TagState> pair in one.dict)
 			{
 				TagState tag = pair.Value;
 				bool value;
-				if (!Counts(pair.Key, tag, out value)) continue;
+				if (!Counts(scope, pair.Key, tag, out value)) continue;
 				TagState match;
 				other.dict.TryGetValue(pair.Key, out match);
 				if (match == null || (!value && tag.valueEnabled != match.valueEnabled) || tag.valueInt != match.valueInt || tag.valueLong != match.valueLong
@@ -301,30 +304,16 @@ namespace ItemDrawer
 			return null;
 		}
 
-		// Tags that are no difference, the one list of them. A pin: pinned items merged by hand lose
-		// it (Drawer.Around); the automatic settings leave pinned items alone (Auto). Other mods' tags
-		// that only repeat what is compared anyway, written on some items and not others.
-		static readonly HashSet<string> ignored = new HashSet<string>
-		{
-			ItemPinHelper.PINNED_TAG,
-			// A container's temperature: an emptied one keeps that of what was poured out, and a
-			// full one drifts towards the room's. In a drawer all are as warm as their mean (Units.Warmth).
-			ChemicalHelper.CONTAINER_TEMP_TAG,
-			// Set on a container by what heats or cools it, for the second that follows.
-			ChemicalHelper.HEATING_TAG,
-			// What the water scanner last read off a container, shown on it: of equal liquids it
-			// reads the same, so one that was scanned says it for all (Drawer.Rejoin).
-			WaterHelper.LAST_SCAN_RESULT_TAG,
-			// Wine Berry Quality Badges: the grade of BERRY_CONDITION_INT, written when a berry is inspected.
-			"WINE_BERRY_QUALITY_BADGES_GRADE_V1", "WINE_BERRY_QUALITY_BADGES_GRADE_V2",
-		};
-
 		// Whether a tag takes part in telling items apart, and whether it is one read for its
-		// value. What an item was bought for is no difference (see Bought), nor what Units keeps per unit.
-		public static bool Counts(string name, TagState tag, out bool value)
+		// value. What an item was bought for is no difference (see Bought), nor what the rules
+		// for the item's tags say is none (Rules): a tag that keeps an item out of drawers
+		// still tells it from one without.
+		public static bool Counts(Rules.Scope scope, string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG || ignored.Contains(name) || ItemDrawer.Units.Ignored(name, tag)) return false;
+			if (tag == null || name == Bought.TAG || ItemDrawer.Units.Ignored(name, tag)) return false;
+			Rule rule = scope.Of(name);
+			if (rule != Rule.Differ && rule != Rule.Reject) return false;
 			value = IsValueTag(name);
 			return HasContent(tag, value);
 		}

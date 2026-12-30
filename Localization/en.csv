@@ -15,6 +15,7 @@ why_types,Different type
 why_features,Different properties ({0} / {1})
 why_tag,{0} differs ({1} / {2})
 why_owned,Not yours
+why_mod,A mod keeps this item out of drawers
 why_alive,Living things do not go in drawers
 why_full,Only empty containers go in drawers
 cfg_direct,Split drawers by dragging

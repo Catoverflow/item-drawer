@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- For mod authors: a mod can say what a tag it writes on items means for stacking, with the new key `tag` (see the README): items may differ in it and each keeps its own (`allow`), it does not matter (`ignore`), the items share one value (`only_average`, `only_lowest`, `only_highest`, `only_sum`), or an item with it stays out of drawers (`reject`). An item goes by its own mod's rules first. The message `item_drawer:ready` tells mods loaded earlier when to declare.
+- Items that differ only in the seller and price that Probably Personal notes on everything a customer sells share a drawer, and each has its own back when it leaves.
 - Something used on a drawer whose item takes nothing in (a scanner on bottles, a gun part on gun frames) is used on the stored item where it lies. Until now one came out next to the drawer first, and went back in if nothing had changed. So the game's scanners work on a drawer of containers: the chemical scanner's window follows the liquid as it reacts, the water scanner's last reading shows on the drawer's containers, and the test strip's label button labels them. An item the use changes still comes out; what the game makes of it (a gun of its frame) is put next to the drawer.
 - **Fix**: an item dragged out of a drawer with a split key and dropped on a machine's single slot in its window (the heating plate's) did not go in. It did on the machine itself.
 - Containers in a drawer share one temperature, the mean of what each brought. Until now the ones already in the drawer decided, so a cold bottle became hot by being added to a hot one.

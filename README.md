@@ -76,6 +76,38 @@ if (inside != null && Wanted(inside))
 - `stays` tells whether the drawer is still there in the next frame, if nothing else changes it. An empty drawer disappears, unless it is connected to a hopper; so does the drawer of the last item left by Unload, which takes its place. When `stays` is `false`, do not keep the drawer.
 - `deposit(drawer, item)` (since 0.9.26) puts all of `item` into the drawer and gives `true`, or changes nothing and gives `false`: not a drawer, another kind of item, not enough room for all of it, or locked. `item` may lie somewhere or nowhere yet. After `true` do not use `item` any more: it may have become part of the drawer's stack.
 
+### Tags your mod writes on items
+
+Two items share a drawer only when they are the same in every tag. A tag your mod writes on items (who sold it, a cached value, a charge) makes otherwise equal items different, unless you say what the tag means:
+
+```csharp
+static void Declare()
+{
+    var tag = ModHelper.Lookup<Func<string, string, string, bool>>("item_drawer", "tag");
+    if (tag == null) return;                       // Item Drawer is not there, or not loaded yet
+    tag("my_mod_id", "MY_SELLER_TAG", "allow");
+    tag("my_mod_id", "MY_CACHE_TAG", "ignore");
+}
+
+// When your mod loads:
+Declare();                                                               // Item Drawer loaded before you
+ModHelper.OnMessage("my_mod_id", "item_drawer:ready", (_, __) => Declare());   // or after you
+```
+
+| Rule | In a drawer |
+|---|---|
+| `allow` | Items may differ in this tag. Each keeps its own value and has it back when it leaves the drawer. For what matters only once the item is out again. |
+| `ignore` | The value does not matter and is not kept: an item that leaves has the value of the one the drawer keeps. For values that can be worked out again. |
+| `only_average` | The items share one value: the mean of what each brought. For what your code reads while the item lies in the drawer (a temperature). |
+| `only_lowest`, `only_highest` | The same, with the lowest or the highest. |
+| `only_sum` | The stack carries the total, and an item that leaves takes its share of it. |
+| `reject` | An item with this tag switched on does not go into a drawer. For items your mod knows one by one (by their unique id, in a list of its own). |
+
+- A rule covers every value a tag holds (number, text, flag). The shared-value rules work on its numbers.
+- An item your own mod adds goes by your rules first. For other items, where two mods declare different rules for one tag, the stricter holds (`reject`, then `allow`, the shared values, `ignore`).
+- A tag without a rule is a difference, as before. The call returns `false` for a rule name it does not know, and the log says so.
+- Items in a drawer have no unique id of their own: the drawer keeps one real item and a count. If your mod remembers items by id, `reject` is the rule.
+
 A key and its signature do not change. A key that is replaced keeps working for some versions, with a warning in the log, before it is removed. Any other storage mod can offer the same delegates under its own id.
 
 ## Removing the mod

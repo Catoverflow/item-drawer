@@ -15,6 +15,7 @@ why_types,Inny typ
 why_features,Inne właściwości ({0} / {1})
 why_tag,{0} różni się ({1} / {2})
 why_owned,Nie należy do ciebie
+why_mod,Mod nie pozwala wkładać tego przedmiotu do szuflad
 why_alive,Żywych istot nie wkłada się do szuflad
 why_full,Do szuflad wkłada się tylko puste pojemniki
 cfg_direct,Dzielenie szuflad przeciąganiem
