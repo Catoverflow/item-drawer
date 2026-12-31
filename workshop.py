@@ -11,7 +11,7 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --public "what changed"  same, and make the item public
     ./workshop.py --tags-only              only set the tags of the existing item
     ./workshop.py --content-only "note"    only the mod's files; preview, tags and text stay as on Steam
-    ./workshop.py --content-only --zh "说明" "note"   same, with the change note in Simplified Chinese too
+    ./workshop.py --content-only --zh "说明" "note"   same; the change note is the Chinese line and the English line below it
     ./workshop.py --text-only              only the title and description below, in both languages
     ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
@@ -535,7 +535,7 @@ def main():
     parser = argparse.ArgumentParser(description="Publish the mod to the Steam Workshop.")
     parser.add_argument("note", nargs="?", default="", help="change note shown on the item's page")
     parser.add_argument("--zh", metavar="NOTE", default="",
-                        help="the change note in Simplified Chinese; the other note is then shown for every other language")
+                        help="the change note in Simplified Chinese: put above the English one, in the same note")
     parser.add_argument("--check", action="store_true", help="connect to Steam and stop; nothing is uploaded")
     parser.add_argument("--tags-only", action="store_true", help="only set the tags of the existing item")
     parser.add_argument("--text", action="store_true", help="also send the title and description")
@@ -557,6 +557,10 @@ def main():
     args = parser.parse_args()
     if args.zh and not args.note:
         fail("--zh is the Chinese change note; give the English one as well")
+    # One note for every language. Tried 2026-12-30: a note sent in a second update for
+    # schinese (SetItemUpdateLanguage) is accepted by Steam and shown nowhere.
+    if args.zh:
+        args.note = args.zh + "\n" + args.note
     args.gallery = args.gallery or args.new_pictures or bool(args.picture)
     if args.picture and not any(args.picture in (os.path.basename(p), os.path.splitext(os.path.basename(p))[0]) for p in GALLERY):
         fail("no picture %s in %s" % (args.picture, os.path.join(HERE, "gallery")))
@@ -673,14 +677,11 @@ def main():
                     fail("Steam rejected the gallery picture " + os.path.basename(picture))
             return "%d gallery picture(s), %d of them new" % (sent, added)
 
-        content_sent = []
-
         def set_content(handle):
             lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
             # Steam applies the range only together with new content.
             if not lib.SteamAPI_ISteamUGC_SetRequiredGameVersions(ugc, handle, BRANCHES[0].encode("utf-8"), BRANCHES[1].encode("utf-8")):
                 fail("Steam rejected the game branch range '%s' to '%s'" % BRANCHES)
-            content_sent.append(True)
 
         def submit():
             handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
@@ -768,15 +769,6 @@ def main():
             chinese = finish(handle)
             if chinese.result != 1:
                 fail("Steam refused the Chinese text: " + result_name(chinese.result))
-        if args.zh and content_sent:
-            # Steam keeps a change note per language; the one above was the English one.
-            handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
-            lib.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, handle, b"schinese")
-            print("Uploading: Simplified Chinese change note")
-            call = lib.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, handle, args.zh.encode("utf-8"))
-            noted = wait(lib, utils, call, SubmitItemUpdateResult(), SUBMIT_ITEM_UPDATE_RESULT)
-            if noted.result != 1:
-                fail("Steam refused the Chinese change note: " + result_name(noted.result))
         print("Done: https://steamcommunity.com/sharedfiles/filedetails/?id=%d" % item)
         if outcome.needs_agreement:
             print("The item stays hidden from others until you accept the Workshop agreement: "
