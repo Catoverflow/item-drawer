@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.4
+
+- "Make drawers automatically" also works in the trashcan: what a night's trade leaves there makes drawers, as do identical items arranged or thrown in there.
+
 ## 0.11.3
 
 - **Fix**: two full compacted blocks (compacted scrap metal, a full screw box, a wire spool and the like) dropped on each other make a drawer again. Since game 1.0.2 a block dropped on a block of its kind adds its units to that one, and the game kept the drop for that use even between two full blocks, where it does nothing. Blocks that are not full are merged by the game as before.

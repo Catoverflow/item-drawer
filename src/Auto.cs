@@ -210,14 +210,16 @@ namespace ItemDrawer
 			}
 		}
 
-		// Where drawers may be made without being asked for: storage, and the areas where the game
-		// sets down what is new in the store (the main area, both sides of the counter, the
-		// display case). Left loose there, what a full drawer no longer takes fills the store.
+		// Where drawers may be made without being asked for: storage, the trashcan (a night's trade
+		// is delivered there), and the areas where the game sets down what is new in the store (the
+		// main area, both sides of the counter, the display case). Left loose there, what a full
+		// drawer no longer takes fills the store.
 		static bool MakesIn(GameGridInventory grid)
 		{
+			EmporiumEntry store = EmporiumEntry.Instance;
 			GameItem owner = grid.GetParentItem();
-			if (owner != null) return owner.IsGameItemType("STORAGE");
-			return EmporiumEntry.Instance != null && Array.IndexOf(GraphUtils.GetStoreSpillChain(), grid) >= 0;
+			if (owner != null) return owner.IsGameItemType("STORAGE") || (store != null && owner == store.trashcan);
+			return store != null && Array.IndexOf(GraphUtils.GetStoreSpillChain(), grid) >= 0;
 		}
 
 		// Items that share a number and still differ (fractions further apart than Identity allows) are
