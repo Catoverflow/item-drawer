@@ -11,6 +11,7 @@ most Linux games on Steam ship (one is picked from the Steam library; STEAM_API_
     ./workshop.py --public "what changed"  same, and make the item public
     ./workshop.py --tags-only              only set the tags of the existing item
     ./workshop.py --content-only "note"    only the mod's files; preview, tags and text stay as on Steam
+    ./workshop.py --content-only --zh "说明" "note"   same, with the change note in Simplified Chinese too
     ./workshop.py --text-only              only the title and description below, in both languages
     ./workshop.py --content-only --text-only "note"   the mod's files and the text, in one go
     ./workshop.py --text --gallery "what changed"     everything: files, thumbnail, tags, text, gallery pictures
@@ -31,6 +32,10 @@ replaces a picture Steam has under the same file name where it stands and adds a
 The description shows the gallery pictures in the text as well: a line "[gallery:NAME]" stands
 for gallery/NAME.gif (or .png) and is replaced by the address Steam gave that picture (asked from Steam
 after the upload). A picture Steam does not have yet leaves its line out.
+
+Every upload of the mod's files is marked as valid for all the game's branches (BRANCHES below).
+The game's Workshop keeps a version of an item per game branch: once an upload names a range,
+players on a branch in it stay on that upload until a later one names their branch as well.
 """
 
 import argparse
@@ -43,6 +48,9 @@ import sys
 import time
 
 APP_ID = 4348910
+# The game branches an upload is for, oldest and newest in the game's branch order
+# (public, archive_101, open_beta on 2026-12-30); "" = no limit at that end.
+BRANCHES = ("", "open_beta")
 TITLE = "Item Stack Drawer"
 # English and Simplified Chinese descriptions for the item's Steam Workshop page.
 DESCRIPTION = (
@@ -213,7 +221,7 @@ RESULT_NAMES = {
 }
 UPDATE_STATUS = {1: "preparing config", 2: "preparing content", 3: "uploading content",
                  4: "uploading preview", 5: "committing changes"}
-NEEDED = ["SteamAPI_RunCallbacks", "SteamAPI_Shutdown", "SteamAPI_ISteamUGC_CreateItem",
+NEEDED = ["SteamAPI_ISteamUGC_SetRequiredGameVersions", "SteamAPI_RunCallbacks", "SteamAPI_Shutdown", "SteamAPI_ISteamUGC_CreateItem",
           "SteamAPI_ISteamUGC_StartItemUpdate", "SteamAPI_ISteamUGC_SetItemTags",
           "SteamAPI_ISteamUGC_SubmitItemUpdate", "SteamAPI_ISteamUtils_IsAPICallCompleted",
           "SteamAPI_ISteamUtils_GetAPICallResult", "SteamAPI_ISteamUGC_AddItemPreviewFile",
@@ -315,6 +323,8 @@ def declare(lib):
     lib.SteamAPI_ISteamUGC_CreateItem.argtypes = [p, u32, ctypes.c_int]
     lib.SteamAPI_ISteamUGC_StartItemUpdate.restype = u64
     lib.SteamAPI_ISteamUGC_StartItemUpdate.argtypes = [p, u32, u64]
+    lib.SteamAPI_ISteamUGC_SetRequiredGameVersions.restype = ctypes.c_bool
+    lib.SteamAPI_ISteamUGC_SetRequiredGameVersions.argtypes = [p, u64, text, text]
     for name in ("Title", "Description", "Content", "Preview"):
         setter = getattr(lib, "SteamAPI_ISteamUGC_SetItem" + name)
         setter.restype = ctypes.c_bool
@@ -524,6 +534,8 @@ def read_id():
 def main():
     parser = argparse.ArgumentParser(description="Publish the mod to the Steam Workshop.")
     parser.add_argument("note", nargs="?", default="", help="change note shown on the item's page")
+    parser.add_argument("--zh", metavar="NOTE", default="",
+                        help="the change note in Simplified Chinese; the other note is then shown for every other language")
     parser.add_argument("--check", action="store_true", help="connect to Steam and stop; nothing is uploaded")
     parser.add_argument("--tags-only", action="store_true", help="only set the tags of the existing item")
     parser.add_argument("--text", action="store_true", help="also send the title and description")
@@ -543,6 +555,8 @@ def main():
     for name in VISIBILITY:
         group.add_argument("--" + name, dest="visibility", action="store_const", const=name)
     args = parser.parse_args()
+    if args.zh and not args.note:
+        fail("--zh is the Chinese change note; give the English one as well")
     args.gallery = args.gallery or args.new_pictures or bool(args.picture)
     if args.picture and not any(args.picture in (os.path.basename(p), os.path.splitext(os.path.basename(p))[0]) for p in GALLERY):
         fail("no picture %s in %s" % (args.picture, os.path.join(HERE, "gallery")))
@@ -659,6 +673,15 @@ def main():
                     fail("Steam rejected the gallery picture " + os.path.basename(picture))
             return "%d gallery picture(s), %d of them new" % (sent, added)
 
+        content_sent = []
+
+        def set_content(handle):
+            lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
+            # Steam applies the range only together with new content.
+            if not lib.SteamAPI_ISteamUGC_SetRequiredGameVersions(ugc, handle, BRANCHES[0].encode("utf-8"), BRANCHES[1].encode("utf-8")):
+                fail("Steam rejected the game branch range '%s' to '%s'" % BRANCHES)
+            content_sent.append(True)
+
         def submit():
             handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
             sent = []
@@ -668,7 +691,7 @@ def main():
                 print("Uploading: preview image only")
                 return finish(handle)
             if args.content_only:
-                lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
+                set_content(handle)
                 if args.text_only:
                     set_text(handle, TITLE, DESCRIPTION, on_steam)
                 print("Uploading: content" + (", title and description" if args.text_only else " only"))
@@ -684,7 +707,7 @@ def main():
                 if created or args.text:
                     set_text(handle, TITLE, DESCRIPTION, on_steam)
                     sent.append("title and description")
-                lib.SteamAPI_ISteamUGC_SetItemContent(ugc, handle, CONTENT.encode("utf-8"))
+                set_content(handle)
                 sent.append("content")
                 if os.path.isfile(PREVIEW):
                     lib.SteamAPI_ISteamUGC_SetItemPreview(ugc, handle, PREVIEW.encode("utf-8"))
@@ -741,6 +764,15 @@ def main():
             chinese = finish(handle)
             if chinese.result != 1:
                 fail("Steam refused the Chinese text: " + result_name(chinese.result))
+        if args.zh and content_sent:
+            # Steam keeps a change note per language; the one above was the English one.
+            handle = lib.SteamAPI_ISteamUGC_StartItemUpdate(ugc, APP_ID, item)
+            lib.SteamAPI_ISteamUGC_SetItemUpdateLanguage(ugc, handle, b"schinese")
+            print("Uploading: Simplified Chinese change note")
+            call = lib.SteamAPI_ISteamUGC_SubmitItemUpdate(ugc, handle, args.zh.encode("utf-8"))
+            noted = wait(lib, utils, call, SubmitItemUpdateResult(), SUBMIT_ITEM_UPDATE_RESULT)
+            if noted.result != 1:
+                fail("Steam refused the Chinese change note: " + result_name(noted.result))
         print("Done: https://steamcommunity.com/sharedfiles/filedetails/?id=%d" % item)
         if outcome.needs_agreement:
             print("The item stays hidden from others until you accept the Workshop agreement: "
