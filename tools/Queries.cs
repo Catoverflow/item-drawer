@@ -71,6 +71,8 @@ public static class QueryCheck
     public static bool Rejoined(GameItem __1, GameItem __2) { rejoined++; if (__1.unitCount > 0) __1.unitCount += __2.unitCount; return false; }
     public static bool PutDown(GameItem __0, ref bool __result) { if (room) __0.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = room; return false; }
     static int lastAmount;
+    public static bool Many(GameItem __instance, ref int __result) { __result = __instance.unitCount; return false; }
+    public static bool Quiet() { return false; }
     static bool dragging = true;
     public static bool IsDragging(ref bool __result) { __result = dragging; return false; }
     public static bool PutBack(GameItem __1, int __2, ref int __result) { putBack++; lastAmount = __2; __1.parentInventory = (GameInventory)FormatterServices.GetUninitializedObject(typeof(GameSlotInventory)); __result = 0; return false; }
@@ -313,6 +315,18 @@ public static class QueryCheck
         fill(part, drawer, 3); Check(putBack == 1 && uses == 0 && lastAmount == 3, "with a split key that many go in, and nothing is used");
         usable2 = false;
         holds = false; Check(!receives(part, drawer), "containers that do not take it give none");
+        // Part of a drawer dragged with a split key and dropped on a machine's open grid that
+        // takes its items and no drawer: that many go in loose, as a whole drawer's do.
+        MethodInfo dropped = Method("Gestures", "Dropped"), removable = typeof(GameItem).GetMethod("MaxNumRemove", Type.EmptyTypes);
+        MethodInfo insertable = typeof(GeneralHelper).GetMethod("MayPlayerInsertInto", new[] { typeof(GameInventory) }), sound = Method("Gestures", "Sound");
+        Stub(h, removable, "Many"); Stub(h, insertable, "Yes"); Stub(h, sound, "Quiet");
+        FieldInfo carried = mod.GetType("ItemDrawer.Gestures").GetField("partialCount");
+        GameItem held = stored; stored = berriesInDrawer; stored.unitCount = 9; takesDrawer = false; takesStored = true; putBack = 0; lastAmount = 0;
+        carried.SetValue(null, 5);
+        dropped.Invoke(null, new object[] { drawer, null, machine, false });
+        Check(putBack == 1 && lastAmount == 5, "part of a drawer on a machine's grid that takes its items and no drawer: that many go in loose");
+        stored = held;
+        foreach (MethodInfo one in new[] { removable, insertable, sound }) h.Unpatch(one, HarmonyPatchType.All, h.Id);
         // One chooser for a whole drawer and for part of one dragged with a split key.
         Stub(h, Method("Gestures", "Joins"), "JoinsKind");
         MethodInfo choose = Method("Gestures", "Choose");

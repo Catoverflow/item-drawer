@@ -612,6 +612,14 @@ namespace ItemDrawer
 				return;
 			}
 			if (onInventory == null || !GeneralHelper.MayPlayerInsertInto(onInventory)) return;
+			// A machine's open grid that takes the items and no drawer: they go in loose, as a
+			// whole drawer's do (Feed).
+			if (count >= 2 && Feeds(dragged, onInventory))
+			{
+				GraphUtils.TryAcceptAll(onInventory, stored, count);
+				Sound(stored);
+				return;
+			}
 			GameGridInventory grid = onInventory as GameGridInventory;
 			if (grid != null && count >= 2 && count < stored.unitCount && Drawer.Of(grid) == null)
 			{
