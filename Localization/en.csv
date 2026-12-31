@@ -4,7 +4,7 @@ drawer_desc,Holds any number of one item. Drop the same item on it to add more.
 cfg_auto_join,Add to drawers automatically
 cfg_auto_join_tip,An item that arrives in a container goes into a drawer of its kind there.
 cfg_auto_make,Make drawers automatically
-cfg_auto_make_tip,An item that arrives in a storage bay, the store's main area or your side of the counter next to an identical one makes a drawer with it. Also turns on adding to drawers. Can be disabled for a specific item by right-clicking its drawer.
+cfg_auto_make_tip,An item that arrives in a storage bay or anywhere in the store next to an identical one makes a drawer with it. Also turns on adding to drawers. Can be disabled for a specific item by right-clicking its drawer.
 why_none,none
 why_value,Different value ({0} / {1})
 why_name,Different name ({0} / {1})

@@ -4,7 +4,7 @@ drawer_desc,Fasst beliebig viele Exemplare eines Gegenstands. Denselben Gegensta
 cfg_auto_join,Automatisch in Schubladen einsortieren
 cfg_auto_join_tip,Ein Gegenstand, der in einen Behälter kommt, wandert dort in eine Schublade seiner Art.
 cfg_auto_make,Schubladen automatisch anlegen
-cfg_auto_make_tip,Ein Gegenstand, der im Lager, im Hauptbereich oder auf deiner Seite des Tresens neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das Einsortieren ein. Kann per Rechtsklick auf eine Schublade für deren Gegenstand deaktiviert werden.
+cfg_auto_make_tip,Ein Gegenstand, der im Lager oder irgendwo im Laden neben einem identischen ankommt, bildet mit ihm eine Schublade. Schaltet auch das Einsortieren ein. Kann per Rechtsklick auf eine Schublade für deren Gegenstand deaktiviert werden.
 why_none,nichts
 why_value,Anderer Wert ({0} / {1})
 why_name,Anderer Name ({0} / {1})

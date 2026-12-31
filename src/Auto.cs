@@ -6,8 +6,7 @@ using UnityEngine;
 namespace ItemDrawer
 {
 	// The two automatic settings. Join works wherever items arrive, drawers included. Make only
-	// in storage, the store's main area and the player's side of the counter: not in a machine,
-	// on the customer's side of the counter or in the display case.
+	// in storage and in the store's own areas, not in a machine or another container.
 	internal static class Auto
 	{
 		static readonly List<GameItem> arrived = new List<GameItem>();
@@ -79,6 +78,24 @@ namespace ItemDrawer
 				loose.Clear();
 				drawers.Clear();
 			}
+		}
+
+		// The game has just set down something new in the store (SpillPatch). One of a kind waits
+		// for the frame's end like any arrival. With a second of the kind waiting they are placed
+		// now: the drawer they make takes the next ones as they are delivered (Takes). A harvest
+		// of hundreds that its farm's full drawer no longer took lay loose until the frame was
+		// over, and what found no cell in the store by then was destroyed.
+		public static void Early(GameItem item)
+		{
+			int last = arrived.Count - 1;
+			if (running || placing || releasing || last < 1 || arrived[last] != item) return;
+			bool twin = false;
+			for (int i = 0; i < last && !twin; i++) twin = arrived[i].identifier == item.identifier;
+			if (!twin) return;
+			// Run starts a new frame's list of what came out of drawers; this is still the old frame.
+			GameItem[] kept = released.Count > 0 ? new List<GameItem>(released).ToArray() : null;
+			Run();
+			if (kept != null) foreach (GameItem one in kept) released.Add(one);
 		}
 
 		// Each grid that gets arrivals in a frame is gone through once, its drawers and loose
@@ -193,15 +210,14 @@ namespace ItemDrawer
 			}
 		}
 
-		// Where drawers may be made without being asked for. The player's side of the counter is
-		// where the game sets down first what is new in the store (GraphUtils.GetStoreSpillChain):
-		// left loose there, what a full drawer no longer takes fills the counter and then the store.
+		// Where drawers may be made without being asked for: storage, and the areas where the game
+		// sets down what is new in the store (the main area, both sides of the counter, the
+		// display case). Left loose there, what a full drawer no longer takes fills the store.
 		static bool MakesIn(GameGridInventory grid)
 		{
 			GameItem owner = grid.GetParentItem();
 			if (owner != null) return owner.IsGameItemType("STORAGE");
-			EmporiumEntry store = EmporiumEntry.Instance;
-			return store != null && (grid == store.invElement || grid == store.backInvinvElement);
+			return EmporiumEntry.Instance != null && Array.IndexOf(GraphUtils.GetStoreSpillChain(), grid) >= 0;
 		}
 
 		// Items that share a number and still differ (fractions further apart than Identity allows) are

@@ -18,6 +18,16 @@ namespace ItemDrawer
 		}
 	}
 
+	// GraphUtils.EmporiumTryAdd(node, item): something new set down in the store. See Auto.Early.
+	internal static class SpillPatch
+	{
+		static void Postfix(GameItem __1)
+		{
+			try { if (__1 != null && !SaveManager.IsDecoding) Auto.Early(__1); }
+			catch (Exception e) { Mod.Fail("spill", e); }
+		}
+	}
+
 	// MaterialCompactorHelper.TakeOneOut(compacted): one item out of a pack. The game lowers the
 	// pack's count only if the new item lies somewhere afterwards; taken into a drawer it lies
 	// nowhere, and the pack gave it for nothing. During the call drawers take in nothing new

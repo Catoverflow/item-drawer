@@ -111,6 +111,8 @@ namespace ItemDrawer
 			Soft("accept all", "sending on from a drawer and unloading more than forty", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.TryAcceptAll), new Type[] { typeof(GraphNodeStorage), typeof(GameItem), typeof(int) }), typeof(AcceptAllPatch), "Prefix");
 			Soft("arrive", "adding to and making drawers automatically", () => AccessTools.Method(typeof(GameGridInventory), nameof(GameGridInventory.UncheckedAccept)), typeof(ArrivedPatch), "Postfix");
 			When(() => Options.Join);
+			Soft("spill", "making a drawer of what overflows into the store before the store is full", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.EmporiumTryAdd), new[] { typeof(GraphNodeStorage), typeof(GameItem) }), typeof(SpillPatch), "Postfix");
+			When(() => Options.Make);
 			Soft(TAKE_OUT, "an item taken out of a pack joining a drawer at once", () => AccessTools.Method(typeof(MaterialCompactorHelper), nameof(MaterialCompactorHelper.TakeOneOut)), typeof(TakeOutPatch), "Prefix", "Finalizer");
 			Soft("buying", "customers buying drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientBuyingThisItem), new Type[] { typeof(GameItem), typeof(bool) }), typeof(BuyingPatch), "Postfix");
 			Soft("refusing", "customers refusing drawers", () => AccessTools.Method(typeof(StoreClient), nameof(StoreClient.IsClientRefusingItem)), typeof(RefusingPatch), "Postfix");

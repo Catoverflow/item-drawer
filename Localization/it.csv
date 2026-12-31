@@ -4,7 +4,7 @@ drawer_desc,Contiene qualsiasi quantità di un solo oggetto. Rilascia lo stesso 
 cfg_auto_join,Riponi nei cassetti automaticamente
 cfg_auto_join_tip,Un oggetto che arriva in un contenitore va in un cassetto del suo tipo che si trova lì.
 cfg_auto_make,Crea cassetti automaticamente
-cfg_auto_make_tip,Un oggetto che arriva nel magazzino, nell'area principale o sul tuo lato del bancone accanto a uno identico forma un cassetto con esso. Attiva anche il riporre nei cassetti. Può essere disattivato per un singolo oggetto facendo clic destro sul suo cassetto.
+cfg_auto_make_tip,Un oggetto che arriva nel magazzino o in qualsiasi area del negozio accanto a uno identico forma un cassetto con esso. Attiva anche il riporre nei cassetti. Può essere disattivato per un singolo oggetto facendo clic destro sul suo cassetto.
 why_none,nessuno
 why_value,Valore diverso ({0} / {1})
 why_name,Nome diverso ({0} / {1})

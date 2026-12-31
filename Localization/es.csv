@@ -4,7 +4,7 @@ drawer_desc,Guarda cualquier cantidad de un mismo objeto. Suelta el mismo objeto
 cfg_auto_join,Guardar en cajones automáticamente
 cfg_auto_join_tip,Un objeto que llega a un contenedor entra en un cajón de su tipo que haya allí.
 cfg_auto_make,Crear cajones automáticamente
-cfg_auto_make_tip,Un objeto que llega al almacén, a la zona principal o a tu lado del mostrador junto a otro idéntico forma un cajón con él. También activa guardar en cajones. Se puede desactivar para un objeto concreto haciendo clic derecho en su cajón.
+cfg_auto_make_tip,Un objeto que llega al almacén o a cualquier zona de la tienda junto a otro idéntico forma un cajón con él. También activa guardar en cajones. Se puede desactivar para un objeto concreto haciendo clic derecho en su cajón.
 why_none,nada
 why_value,Valor distinto ({0} / {1})
 why_name,Nombre distinto ({0} / {1})
