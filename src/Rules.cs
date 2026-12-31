@@ -32,6 +32,10 @@ namespace ItemDrawer
 			// A pin: pinned items merged by hand lose it (Drawer.Around); the automatic settings
 			// leave pinned items alone (Auto).
 			{ ItemPinHelper.PINNED_TAG, Rule.Ignore },
+			// What an item was bought for, which the game reads for the run's figures when it is
+			// sold. A sum shared out again among the units that leave gave them different prices
+			// (whole numbers), and equal items stopped being equal: packs made of them differed.
+			{ PlayerStore.BOUGHT_PRICE_TAG, Rule.Ignore },
 			// A container's temperature: an emptied one keeps that of what was poured out, and a
 			// full one drifts towards the room's. It is read while the container lies in the
 			// drawer (the reactions of the stored one stand for every unit's), so the units share
@@ -56,6 +60,9 @@ namespace ItemDrawer
 			// Probably Personal: who put an item on the counter and what was paid for it, read
 			// when a fake among them is found out; MC_FAKE_FOUND stays a difference.
 			{ "MC_FAKE_SELLER", Rule.Allow }, { "MC_FAKE_PAID", Rule.Allow },
+			// Wild's Network Expanded: what a seller it sends asks for an item, and the markup.
+			// Read while the item is the seller's; switched off when it is bought, the numbers stay.
+			{ "local.wilde_progression..market_asking_price", Rule.Ignore }, { "local.wilde_progression..market_price_multiplier", Rule.Ignore },
 		};
 
 		// The rules in force for the items of one mod, or (general) for all other items.
@@ -170,7 +177,7 @@ namespace ItemDrawer
 				Mod.log.Warning("tag rule not taken: mod '" + mod + "', tag '" + tag + "', rule '" + rule + "' (known rules: " + string.Join(", ", new List<string>(names.Keys).ToArray()) + ")");
 				return false;
 			}
-			if (tag == Bought.TAG || tag == ModHelper.MOD_ID_TAG || tag.StartsWith("ITEM_DRAWER_", StringComparison.Ordinal))
+			if (tag == PlayerStore.BOUGHT_PRICE_TAG || tag == ModHelper.MOD_ID_TAG || tag.StartsWith("ITEM_DRAWER_", StringComparison.Ordinal))
 			{
 				Mod.log.Warning("tag rule not taken: " + mod + " on " + tag + ", which the drawer keeps itself");
 				return false;

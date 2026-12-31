@@ -309,13 +309,12 @@ namespace ItemDrawer
 		}
 
 		// Whether a tag takes part in telling items apart, and whether it is one read for its
-		// value. What an item was bought for is no difference (see Bought), nor what the rules
-		// for the item's tags say is none (Rules): a tag that keeps an item out of drawers
-		// still tells it from one without.
+		// value. Not what the rules for the item's tags say is no difference (Rules): a tag that
+		// keeps an item out of drawers still tells it from one without.
 		public static bool Counts(Rules.Scope scope, string name, TagState tag, out bool value)
 		{
 			value = false;
-			if (tag == null || name == Bought.TAG || ItemDrawer.Units.Ignored(name, tag)) return false;
+			if (tag == null || ItemDrawer.Units.Ignored(name, tag)) return false;
 			Rule rule = scope.Of(name);
 			if (rule != Rule.Differ && rule != Rule.Reject) return false;
 			value = IsValueTag(name);

@@ -95,7 +95,6 @@ namespace ItemDrawer
 				{
 					Identity.Copy(__instance, __result);
 					Drawer.Restore(box, __instance, __result);
-					Bought.Add(box, -(long)Bought.Of(__instance) * __0);
 					Auto.Released(__result);
 				}
 				Units.Split(__instance, __result, __0, __state);
@@ -104,14 +103,13 @@ namespace ItemDrawer
 		}
 	}
 
-	// SlotMarker.StackItemUnchecked(item, targetItem, amount). Keeps the purchase sums right,
-	// and remembers the emptied item: the game drops it without destroying it.
+	// SlotMarker.StackItemUnchecked(item, targetItem, amount). Each unit's own values go along
+	// (Units), and the emptied item is remembered: the game drops it without destroying it.
 	internal static class SpentPatch
 	{
 		internal sealed class Move
 		{
 			public Box from;
-			public long paid;
 			public Units.Plan units;
 		}
 
@@ -121,7 +119,7 @@ namespace ItemDrawer
 			try
 			{
 				if (__0 == null) return;
-				__state = new Move { from = Drawer.Holding(__0), paid = (long)Bought.Of(__0) * (__2 == -1 ? __0.unitCount : __2), units = Units.Stacking(__0, __1, __2) };
+				__state = new Move { from = Drawer.Holding(__0), units = Units.Stacking(__0, __1, __2) };
 			}
 			catch (Exception e) { Mod.Fail("spent", e); }
 		}
@@ -132,11 +130,6 @@ namespace ItemDrawer
 			{
 				if (__state != null) Units.Stacked(__state.units);
 				Box into = Drawer.Holding(__1);
-				if (__state != null && !SaveManager.IsDecoding)
-				{
-					if (into != null) Bought.Add(into, __state.paid);
-					if (__state.from != null) Bought.Add(__state.from, -__state.paid);
-				}
 				// Emptied into a drawer, or out of one onto a stack elsewhere (one waiting in a
 				// blender): either way the game leaves the empty item lying about.
 				if (__0 == null || __0.unitCount > 0 || (into == null && (__state == null || __state.from == null))) return;

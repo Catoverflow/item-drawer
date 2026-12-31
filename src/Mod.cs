@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Item Drawer: a drawer is an item of its own (item_drawer) whose grid holds ONE real item,
-// and that item's unitCount is the amount stored. Saved as ordinary items plus two tags on
-// the drawer (Kind.TAG, Bought.TOTAL).
+// and that item's unitCount is the amount stored. Saved as ordinary items plus a tag on the
+// drawer (Kind.TAG).
 //
 // Mod: start and stop. Patches: the list of every change to the game's methods; the changes
 // themselves are in Patches*.cs, by what they are for. Drawer: the item, its grid, the tidying.
 // Identity: what can be stored, sameness, copying. Rules: what each tag means for stacking,
 // the drawer's own list and what other mods declare. Units: what may differ within a stack.
-// Kind: what an empty drawer remembers. Bought: purchase sums. Hoppers: built-in hoppers and
+// Kind: what an empty drawer remembers. Hoppers: built-in hoppers and
 // links; Routes: what a linked hopper would send on. Gestures: drops, partial drags, Unload;
 // Unpack: emptying a drawer into a container; Still: redraws held back meanwhile;
 // TargetQueries: no question to the game asked twice in one call. Options: the settings; Keys:

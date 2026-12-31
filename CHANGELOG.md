@@ -4,6 +4,8 @@
 
 - **Fix**: two full compacted blocks (compacted scrap metal, a full screw box, a wire spool and the like) dropped on each other make a drawer again. Since game 1.0.2 a block dropped on a block of its kind adds its units to that one, and the game kept the drop for that use even between two full blocks, where it does nothing. Blocks that are not full are merged by the game as before.
 - "Make drawers automatically" also works on your side of the counter. That is where the game puts first what is new in the store (a harvest, a delivery), and what a full drawer there no longer took stayed loose until the counter and then the store were full. The customer's side of the counter and the display case are left alone as before.
+- Items bought from a seller that Wild's Network Expanded sends for a marketplace request share a drawer with the same items from elsewhere. The asking price and markup that mod notes on them stay on the item after the sale, and kept them apart.
+- What an item was bought for no longer keeps items apart and is no longer added up and shared out: every item that leaves a drawer has the price of the drawer's inner item (tag rule `ignore`). Shared out in whole numbers, the items of one drawer left with different prices (0, 1, none), and Artisan Workshop packs made of them were not alike and did not share a drawer.
 
 ## 0.11.2
 

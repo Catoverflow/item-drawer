@@ -53,7 +53,7 @@ ModHelper.OnMessage("my_mod_id", "item_drawer:ready", (_, __) => Declare());   /
 | Rule | Effect | Tags the mod sets this way itself |
 |---|---|---|
 | `allow` | Drawers ignore the difference in this tag and accept items that only differ on it. The tag is recorded in a stack and recovered when items are withdrawn. | `PRINTED_MATERIALS_STRING`, `INJECTOR_SERIAL`, `BERRY_VISUAL_VARIANT_INT` |
-| `ignore` | Tags are overwritten by the drawer's inner item's value | `PINNED_TAG`, `HEATING_TAG`, `LAST_SCAN_RESULT_TAG`, `WINE_BERRY_QUALITY_BADGES_GRADE_V2` (Wine Berry Quality Badges) |
+| `ignore` | Tags are overwritten by the drawer's inner item's value | `PINNED_TAG`, `BOUGHT_PRICE_TAG`, `HEATING_TAG`, `LAST_SCAN_RESULT_TAG`, `WINE_BERRY_QUALITY_BADGES_GRADE_V2` (Wine Berry Quality Badges), `local.wilde_progression..market_asking_price`, `local.wilde_progression..market_price_multiplier` (Wild's Network Expanded) |
 | `merge_average` | Drawers store the average of its value and withdrawn items carry the average value | `CONTAINER_TEMP_TAG` |
 | `reject` | Items with this tag shall not be accepted by drawer, a ToolTip will be displayed when this rule takes effect | none yet |
 

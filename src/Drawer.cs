@@ -13,9 +13,6 @@ namespace ItemDrawer
 		public PixelWindow window;
 		public int count;
 
-		public long bought;     // what the contents were bought for, all together (see Bought)
-		public bool boughtRead; // bought has been read from the drawer's tag
-
 		public GameItem intake; // the built-in hoppers, once the drawer has been linked (see Hoppers)
 		public GameItem outlet;
 		public GameItem onward; // the outlet the built-in intake is linked to, as last looked up
@@ -440,11 +437,7 @@ namespace ItemDrawer
 				Seal(box, Stored(box));
 				// The grid is exactly the stored item's size.
 				Size(box, item.modifiedShape.globalWidth, item.modifiedShape.globalHeight);
-				if (enabled && !SaveManager.IsDecoding)
-				{
-					Bought.Add(box, (long)Bought.Of(item) * item.unitCount);
-					Kind.Remember(box, item);
-				}
+				if (enabled && !SaveManager.IsDecoding) Kind.Remember(box, item);
 			}
 			Changed(box);
 		}
@@ -454,11 +447,7 @@ namespace ItemDrawer
 			Seal(box, Stored(box));
 			if (enabled && !HopperHelper.IsHopper(item) && !SaveManager.IsDecoding)
 			{
-				if (item.unitCount > 0)
-				{
-					Bought.Add(box, -(long)Bought.Of(item) * item.unitCount);
-					Auto.Released(item);
-				}
+				if (item.unitCount > 0) Auto.Released(item);
 				// The last one out: what the empty drawer will recognise is this item as it is
 				// now, which need not be how the first one came in.
 				if (Stored(box) == null)
@@ -494,7 +483,6 @@ namespace ItemDrawer
 			List<string> units = Units.Of(item);
 			item.SetAmount(item.unitCount - 1);
 			Units.Split(item, null, 1, units);
-			Bought.Add(box, -Bought.Of(item));
 			Changed(box);
 			return true;
 		}
@@ -504,7 +492,6 @@ namespace ItemDrawer
 		{
 			if (amount < 1) return;
 			Units.Split(stored, null, amount, units);
-			Bought.Add(box, -(long)Bought.Of(stored) * amount);
 			Changed(box);
 		}
 
@@ -709,6 +696,20 @@ namespace ItemDrawer
 			if (full != was) Identity.SetTag(box.drawer, FULL, mark => mark.SetEnabled(full));
 		}
 
+		// What the game takes as the cost of an item it sells (PlayerStore.BOUGHT_PRICE_TAG, for
+		// the run's figures): of a drawer, what its item was bought for times how many there are.
+		static void Cost(Box box, GameItem stored)
+		{
+			int cost = (int)Math.Min((long)Paid(stored) * box.count, int.MaxValue);
+			if (cost != Paid(box.drawer)) Identity.SetTag(box.drawer, PlayerStore.BOUGHT_PRICE_TAG, mark => mark.Enable().SetInt(cost));
+		}
+
+		static int Paid(GameItem item)
+		{
+			TagState tag;
+			return item != null && item.state.dict.TryGetValue(PlayerStore.BOUGHT_PRICE_TAG, out tag) && tag != null && tag.valueEnabled ? tag.valueInt : 0;
+		}
+
 		static void Settle(Box box)
 		{
 			if (Gone(box.drawer)) return;
@@ -752,6 +753,7 @@ namespace ItemDrawer
 				box.count = keep.unitCount;
 			}
 			Brim(box);
+			Cost(box, keep);
 			Showcase.Follow(box, box.drawer.parentInventory);
 			Hoppers.Refresh(box);
 			if (keep != null)
