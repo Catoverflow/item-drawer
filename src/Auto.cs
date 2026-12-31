@@ -156,7 +156,7 @@ namespace ItemDrawer
 				GameItem other = kin[i];
 				if (Drawer.Gone(other) || other.parentInventory != grid) continue;
 				Box box = Drawer.Of(other);
-				if (box == null || !Drawer.Fits(box, item)) continue;
+				if (box == null || Full(box) || !Drawer.Fits(box, item)) continue;
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
@@ -234,6 +234,11 @@ namespace ItemDrawer
 
 		const string FINISHER = "chem_finisher";
 
+		static bool Full(Box box)
+		{
+			return box.count >= Options.Cap;
+		}
+
 		// Join at delivery: the game's slot search asks the items in a grid whether the delivery
 		// may pass through into them, and a drawer says yes to its own kind.
 		public static bool Takes(Box box, GameItem incoming)
@@ -246,6 +251,9 @@ namespace ItemDrawer
 				// yet) lands loose and joins next frame. Taken in here it lies nowhere, its maker
 				// counts it as not placed, and the player has it for nothing.
 				if (incoming.parentInventory == null && (placing || !Patches.Has(Patches.TAKE_OUT) || Judged(box.drawer.parentInventory))) return false;
+				// A full drawer says no before it compares: asked of every drawer in a grid for each
+				// item that looks for a place there, and a burst leaves many full ones of its kind.
+				if (Full(box)) return false;
 				return Drawer.Fits(box, incoming);
 			}
 			catch (Exception e)
