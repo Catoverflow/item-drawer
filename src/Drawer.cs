@@ -26,7 +26,8 @@ namespace ItemDrawer
 		public GameItem template;   // stands in for the stored item while the drawer is empty (see Kind)
 		public string templateBad;  // the remembered item that could not be read, so it is tried once
 		public Drawer.Twin twin;    // asked in the drawer's place whether a grid takes it (see Enters)
-		public bool closing;        // unloaded by the player: goes once it is empty, linked or not
+		public bool closing;        // unloaded by the player: goes once it is empty
+		public bool emptying;       // a linked one with something in it, being unloaded: it stays (see Gestures.Unload)
 		public GameItem shut;       // the stored item whose own grids are locked while it lies here (see Seal)
 		public readonly List<GameInventory> locked = new List<GameInventory>();
 		public GameItem stuck;      // a stored container that is no longer as it came and found no place outside (see Spill)
@@ -726,6 +727,7 @@ namespace ItemDrawer
 		static void Settle(Box box)
 		{
 			if (Gone(box.drawer)) return;
+			box.emptying = false;
 			GameItem keep = null;
 			List<GameItem> extra = null;
 			foreach (GameItem item in box.grid.childItems)
@@ -800,7 +802,7 @@ namespace ItemDrawer
 		// to its last item stays in hand); only where the player is unloading it does the last
 		// item take its place, unless it is linked or the item cannot. Empty, a linked drawer stays, so that what feeds it
 		// still has somewhere to send and what it feeds is fed again later; it remembers its
-		// item (see Kind). One the player is unloading goes, links and all.
+		// item (see Kind). One the player unloads while it is empty goes, links and all.
 		public static bool Stays(Box box, GameItem stored)
 		{
 			if (stored != null) return !box.closing || stored.unitCount != 1 || Hoppers.Linked(box) || !Dissolves(box, stored);

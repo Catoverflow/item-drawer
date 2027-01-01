@@ -710,12 +710,15 @@ namespace ItemDrawer
 		// ---- Unload ----
 		// The game's Unload, called for each item in the drawer's window. The contents go out
 		// into the place the drawer lies in, and a drawer the player has emptied this way goes
-		// too, links and all (one that a hopper drains stays). An empty one has only its
-		// hoppers for the game to hand over: that is how a drawer kept for its links is removed.
+		// too. Not a linked one: it is emptied and stays for its links, as one a hopper drains
+		// does. An empty one has only its hoppers for the game to hand over: unloaded again, it
+		// goes, links and all.
 		public static void Unload(Box box, GameItem child)
 		{
 			if (!Drawer.enabled) return;
-			box.closing = true;
+			// Decided at the first of the calls: after it the drawer is empty.
+			if (!box.closing && !box.emptying && Drawer.Stored(box) != null && Hoppers.Linked(box)) box.emptying = true;
+			if (!box.emptying) box.closing = true;
 			// Looked at again even if nothing moves: a last item with no room outside takes the
 			// drawer's place, and an empty drawer has only its hoppers to be asked about.
 			Drawer.Recheck(box);
