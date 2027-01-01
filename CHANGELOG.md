@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.5
+
+- Sorting a container with many drawers of one item no longer stalls: a drawer that arrives beside drawers of its kind asked each of them to take its contents, the full ones as well, and a full one poured itself into one with room. Full drawers are left out now, on both sides. Among some sixty full drawers that was about a second per sort.
+- The log line for a frame with twenty or more arrivals says where the time went.
+
 ## 0.11.4
 
 - "Make drawers automatically" also works in the trashcan: what a night's trade leaves there makes drawers, as do identical items arranged or thrown in there.

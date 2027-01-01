@@ -179,7 +179,17 @@ namespace ItemDrawer
 			return index.TryGetValue(number, out same) ? same : nothing;
 		}
 
+		// How long this frame's arrivals took to place, for the log (Runner).
+		public static readonly System.Diagnostics.Stopwatch timer = new System.Diagnostics.Stopwatch();
+
 		static void Place(GameItem item)
+		{
+			timer.Start();
+			try { Put(item); }
+			finally { timer.Stop(); }
+		}
+
+		static void Put(GameItem item)
 		{
 			if (Drawer.Gone(item) || item.unitCount != 1) return;
 			GameGridInventory grid = item.parentInventory as GameGridInventory;
@@ -256,15 +266,20 @@ namespace ItemDrawer
 		{
 			Box box = Drawer.Of(arriving);
 			GameItem moved = box != null ? Drawer.Stored(box) : null;
-			if (moved == null || Hoppers.Linked(box)) return;
+			// Nor a full one: poured into one with room it would leave the same two drawers, and
+			// the next full one to arrive would pour into what is left of it, and so on.
+			if (moved == null || Full(box) || Hoppers.Linked(box)) return;
 			List<GameItem> kin = Find(drawers, asDrawer, grid, Identity.Fingerprint(moved));
 			for (int i = 0; i < kin.Count; i++)
 			{
 				GameItem other = kin[i];
 				if (other == arriving || Drawer.Gone(other) || other.parentInventory != grid) continue;
-				// Not into one that was itself just emptied this way and is about to go.
+				// Not into one that was itself just emptied this way and is about to go. Nor into
+				// a full one: it takes nothing, and to have the game try is a search for a place
+				// each time. A container that is sorted has every drawer arrive again, and each
+				// asked every other of its kind: some thousand searches among sixty full drawers.
 				Box into = Drawer.Of(other);
-				if (into == null || Drawer.Stored(into) == null) continue;
+				if (into == null || Drawer.Stored(into) == null || Full(into)) continue;
 				if (!GeneralHelper.IsItemOwned(arriving, other) || !Gestures.Merges(arriving, other)) continue;
 				GraphUtils.TryAcceptAll(other, moved);
 				if (Drawer.Gone(moved) || moved.parentInventory != box.grid) return;

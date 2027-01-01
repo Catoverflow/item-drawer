@@ -109,11 +109,18 @@ namespace ItemDrawer
 				return;
 			}
 			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+			Auto.timer.Reset();
+			long tidied = 0;
 			Still.Begin();
 			try { Drawer.Tidy(); }
 			catch (Exception e) { Mod.Fail("tidy", e); }
-			finally { Still.End(); }
-			if (arrivals >= 20) Mod.log.Log(arrivals + " arrivals placed in " + watch.ElapsedMilliseconds + " ms");
+			finally
+			{
+				tidied = watch.ElapsedMilliseconds;
+				Still.End();
+			}
+			if (arrivals >= 20) Mod.log.Log(arrivals + " arrivals placed in " + watch.ElapsedMilliseconds + " ms (placing " + Auto.timer.ElapsedMilliseconds
+				+ ", drawers settled and sent on " + (tidied - Auto.timer.ElapsedMilliseconds) + ", redrawn " + (watch.ElapsedMilliseconds - tidied) + ")");
 		}
 	}
 }
