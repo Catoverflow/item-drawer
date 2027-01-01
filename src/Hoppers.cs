@@ -228,6 +228,23 @@ namespace ItemDrawer
 			if (Drawer.Gone(box.drawer)) return;
 			GameItem intake = box.intake;
 			if (intake != null && !Drawer.Gone(intake) && intake.parentInventory == box.grid) HopperHelper.RunAndRecord(intake);
+			if (box.count >= Options.Cap) Beside(box);
+		}
+
+		// The drawer is full now, and says so in its tag (Drawer.FULL). An intake lying beside
+		// it that sends on what arrives runs when something is set down in its container; what
+		// filled the drawer went into the drawer. So such an intake runs now: one that lists
+		// the tag sends the full drawer on at once, not at the next arrival or at night.
+		static void Beside(Box box)
+		{
+			GameInventory home = Drawer.Gone(box.drawer) ? null : box.drawer.parentInventory;
+			if (home == null) return;
+			foreach (GameItem other in home.childItems)
+			{
+				if (!HopperHelper.IsIntake(other) || !HopperHelper.IsOnAdd(other) || LinkOf(other) == 0 || !GeneralHelper.IsItemOwned(other)) continue;
+				HopperHelper.RunAndRecord(other);
+				if (Drawer.Gone(box.drawer) || box.drawer.parentInventory != home) return;
+			}
 		}
 	}
 }
