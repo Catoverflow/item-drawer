@@ -6,8 +6,8 @@ using UnityEngine;
 namespace ItemDrawer
 {
 	// The two automatic settings. Join works wherever items arrive, drawers included. Make only
-	// in storage and in the store's own areas, not in another container; in a machine only next
-	// to a full drawer of the kind (Machines).
+	// in storage and in the store's own areas, not in another container; in a machine where its
+	// products arrive, if the player chose so (Machines).
 	internal static class Auto
 	{
 		static readonly List<GameItem> arrived = new List<GameItem>();
@@ -71,6 +71,7 @@ namespace ItemDrawer
 			}
 			if (before == null) return;
 			running = true;
+			landing = item;
 			try
 			{
 				for (int i = before.Count - 1; i >= 0; i--)
@@ -82,10 +83,15 @@ namespace ItemDrawer
 			finally
 			{
 				running = false;
+				landing = null;
 				loose.Clear();
 				drawers.Clear();
 			}
 		}
+
+		// The item that has just landed while the ones before it are placed (Behind): no drawer
+		// is made with it yet.
+		static GameItem landing;
 
 		// How many arrivals wait for this frame's Run, and from how many on their grids are held
 		// still meanwhile (Runner): one redraw at the end costs about as much as one arrival's.
@@ -209,15 +215,16 @@ namespace ItemDrawer
 			// to it rather than made into a drawer.
 			if (Routes.Taken(grid, item)) return;
 			if (!Options.Make || Loose.Is(item)) return;
-			// In a machine the player's own drawer is the word for its kind: once full, the next
-			// item gets a drawer of its own where it landed. Nothing else is made there.
-			if (machine)
+			// In a machine, beside a full drawer of its kind: a drawer of its own where it landed,
+			// without waiting for a second loose one. A night's or a harvest's products come in
+			// one frame, and each drawer takes the following ones as they are delivered.
+			if (machine && brim)
 			{
-				Box alone = brim ? Gestures.Alone(item, true) : null;
+				Box alone = Gestures.Alone(item, true);
 				if (alone != null && alone.drawer.parentInventory == grid) File(drawers[grid], number, alone.drawer);
 				return;
 			}
-			if (!MakesIn(grid)) return;
+			if (!machine && !MakesIn(grid)) return;
 
 			// Make: with a loose twin.
 			List<GameItem> twins = Find(loose, asLoose, grid, number);
@@ -225,7 +232,7 @@ namespace ItemDrawer
 			for (int i = twins.Count - 1; i >= 0; i--)
 			{
 				GameItem twin = twins[i];
-				if (twin == item || ItemPinHelper.IsPinned(twin)) continue;
+				if (twin == item || twin == landing || ItemPinHelper.IsPinned(twin)) continue;
 				if (Drawer.Gone(twin) || twin.parentInventory != grid || twin.unitCount != 1)
 				{
 					twins.RemoveAt(i);

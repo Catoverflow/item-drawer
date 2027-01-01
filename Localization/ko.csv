@@ -59,5 +59,5 @@ why_not,서랍에 쌓을 수 없음: {0}
 why_pour,"덜 찬 용기는 붓게 됩니다. 비었거나 가득 찬 것만 쌓입니다"
 cfg_filled,내용물이 든 용기 쌓기
 cfg_filled_tip,용기와 일부 보관 아이템을 쌓을 수 있습니다.
-cfg_machines,기계 출력 칸에 서랍
-cfg_machines_tip,기계의 출력 칸에 서랍을 만들 수 있습니다. 가득 차면 새 서랍이 생깁니다.
+cfg_machines,기계 출력 쌓기
+cfg_machines_tip,기계의 생산품을 출력 칸에서 쌓을 수 있습니다.
