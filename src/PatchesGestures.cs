@@ -53,7 +53,12 @@ namespace ItemDrawer
 			{
 				if (Gestures.Mine(__instance, __0)) Gestures.Use(__instance, __0);
 				else if (Gestures.Bottles(__instance, __0)) Gestures.Make(__instance, __0);
-				else return true;
+				else
+				{
+					// The game's own use of one hopper on another links them.
+					if (HopperHelper.IsHopper(__instance) && HopperHelper.IsHopper(__0)) Hoppers.Relinked();
+					return true;
+				}
 				return false;
 			}
 			catch (Exception e) { Mod.Fail("target", e); return false; }

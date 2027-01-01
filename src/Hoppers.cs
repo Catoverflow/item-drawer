@@ -134,25 +134,31 @@ namespace ItemDrawer
 			AudioManager.Instance.Play3("scanner_activate");
 		}
 
-		// A link to or from this hopper has just gone. If it was a drawer's, the drawer is
-		// looked at again after the move: empty and no longer linked, it has no reason to stay.
-		public static void Recheck(GameItem hopper)
+		// The game links or unlinks hoppers the player placed in two places: one dropped on
+		// another, and the Unlink button of an intake's window. Either may take away what fed a
+		// drawer: the empty ones that were kept for their links are looked at again after the
+		// move, and go if nothing is left. Links made some other way are noticed within STALE.
+		public static void Relinked()
 		{
-			if (hopper != null && HopperHelper.IsHopper(hopper)) Drawer.Recheck(Drawer.Holding(hopper));
+			Changed();
+			Drawer.Unfed();
 		}
 
 		// ---- What a drawer is linked to ----
 		// The game finds the other end of a link by walking every item in the store. The answer
-		// is kept until a link changes, and for two seconds at most.
+		// is kept until a link is known to have changed, and for two seconds at most.
 
 		// The outlet the drawer sends to, or null.
 		public static GameItem Target(Box box)
 		{
 			GameItem intake = box.intake;
-			if (intake == null || Drawer.Gone(intake) || LinkOf(intake) == 0) return null;
-			if (box.onwardStamp != stamp || Time.unscaledTime - box.onwardTime > STALE || (box.onward != null && Drawer.Gone(box.onward)))
+			int link = intake == null || Drawer.Gone(intake) ? 0 : LinkOf(intake);
+			if (link == 0) return null;
+			// Its own link is a number on the intake: read each time, so a change is seen at once.
+			if (box.onwardStamp != stamp || box.onwardLink != link || Time.unscaledTime - box.onwardTime > STALE || (box.onward != null && Drawer.Gone(box.onward)))
 			{
 				box.onwardStamp = stamp;
+				box.onwardLink = link;
 				box.onwardTime = Time.unscaledTime;
 				box.onward = HopperHelper.FindOutlet(intake);
 			}

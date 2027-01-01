@@ -87,27 +87,15 @@ namespace ItemDrawer
 		}
 	}
 
-	// HopperHelper.Link(intake, outlet) and HopperHelper.Unlink(intake). Links are cached per
-	// drawer (Hoppers); a drawer that lost its last link may have no reason to stay.
-	internal static class LinkPatch
+	// HopperHelper.RefreshLink(): the open hopper window shows its link again, as after its Unlink
+	// button. HopperHelper.Link and Unlink themselves are left alone: a patch on either makes
+	// Pa's optimizer give up its index of outlets.
+	internal static class LinkShownPatch
 	{
-		// __state: the outlet this intake was linked to before, which may be a drawer's.
-		static void Prefix(GameItem __0, out GameItem __state)
+		static void Postfix()
 		{
-			__state = null;
-			try { if (__0 != null && HopperHelper.IsIntake(__0)) __state = HopperHelper.FindOutlet(__0); }
-			catch (Exception e) { Mod.Fail("link", e); }
-		}
-
-		static void Postfix(GameItem __0, GameItem __state)
-		{
-			try
-			{
-				Hoppers.Changed();
-				Hoppers.Recheck(__0);      // a drawer's own intake
-				Hoppers.Recheck(__state);  // a drawer's outlet that this intake was feeding
-			}
-			catch (Exception e) { Mod.Fail("link", e); }
+			try { Hoppers.Relinked(); }
+			catch (Exception e) { Mod.Fail("link shown", e); }
 		}
 	}
 }

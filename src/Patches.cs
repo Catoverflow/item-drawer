@@ -124,8 +124,7 @@ namespace ItemDrawer
 			Soft("repackage", "the Repackager working on what is in a drawer", () => AccessTools.Method(typeof(RepackagerHelper), nameof(RepackagerHelper.GetTargets)), typeof(RepackagePatch), "Postfix");
 			Soft("pin", "keeping pins off a stack", () => AccessTools.Method(typeof(ItemPinHelper), nameof(ItemPinHelper.MayPin)), typeof(NoPinPatch), "Postfix");
 			Soft("barter", "a drawer's barter value", () => AccessTools.Method(typeof(GameItem), nameof(GameItem.GetValue)), typeof(BarterValuePatch), "Postfix");
-			Soft("link", "noticing new hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Link)), typeof(LinkPatch), "Prefix", "Postfix");
-			Soft("unlink", "noticing removed hopper links", () => AccessTools.Method(typeof(HopperHelper), nameof(HopperHelper.Unlink)), typeof(LinkPatch), "Prefix", "Postfix");
+			Soft("link shown", "noticing a hopper unlinked in its window", () => AccessTools.Method(typeof(HopperHelper), "RefreshLink"), typeof(LinkShownPatch), "Postfix");
 			Soft("bench", "putting what is made of a stored item next to its drawer", () => AccessTools.Method(typeof(GraphUtils), nameof(GraphUtils.EmporiumTryAdd), new[] { typeof(GraphNodeStorage), typeof(GameItem) }), typeof(BenchPatch), "Prefix");
 			Soft(DROP, "splitting and unpacking by drag", () => AccessTools.Method(typeof(ItemMouseDragHandler), "EndDrag"), typeof(DropPatch), "Prefix", "Postfix");
 			Soft("group drop", "unpacking several drawers in one drag", () => AccessTools.Method(typeof(ItemMultiSelectHandler), "EndGroupDrag"), typeof(GroupDropPatch), "Prefix", "Postfix");

@@ -17,6 +17,7 @@ namespace ItemDrawer
 		public GameItem outlet;
 		public GameItem onward; // the outlet the built-in intake is linked to, as last looked up
 		public int onwardStamp = -1;
+		public int onwardLink;
 		public float onwardTime;
 		public List<GameItem> feeders;  // the intakes linked to the built-in outlet, as last looked up
 		public int feedersStamp = -1;
@@ -647,6 +648,17 @@ namespace ItemDrawer
 					box.stuck = null;
 					Recheck(box);
 				}
+			}
+		}
+
+		// A hopper link changed somewhere: the empty drawers that stayed for what feeds them.
+		public static void Unfed()
+		{
+			for (int i = every.Count - 1; i >= 0; i--)
+			{
+				Box box = every[i].Target as Box;
+				if (box == null || Gone(box.drawer)) every.RemoveAt(i);
+				else if (box.outlet != null && Stored(box) == null) Recheck(box);
 			}
 		}
 
