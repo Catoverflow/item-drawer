@@ -6,7 +6,8 @@ using UnityEngine;
 namespace ItemDrawer
 {
 	// The two automatic settings. Join works wherever items arrive, drawers included. Make only
-	// in storage and in the store's own areas, not in a machine or another container.
+	// in storage and in the store's own areas, not in another container; in a machine only next
+	// to a full drawer of the kind (Machines).
 	internal static class Auto
 	{
 		static readonly List<GameItem> arrived = new List<GameItem>();
@@ -47,6 +48,43 @@ namespace ItemDrawer
 			if (!active || running || !Drawer.enabled || item == null || item.unitCount != 1) return;
 			if (Drawer.Of(grid) != null || HopperHelper.IsHopper(item) || released.Contains(item)) return;
 			arrived.Add(item);
+			if (Options.Make && Machines.Seats(grid) && !Machines.Counts(grid)) Behind(grid, item);
+		}
+
+		// A machine sets down a night's or a harvest's products one after another in one frame.
+		// Left until the frame's end, what a full drawer no longer takes would fill the grid and
+		// spill into the store. So as each lands, the ones that landed there before it are
+		// placed: the first gets a drawer (Place), which takes the next ones as they are
+		// delivered (Takes). The one that has just landed waits: what delivered it may still
+		// look where it lies.
+		static void Behind(GameGridInventory grid, GameItem item)
+		{
+			if (running || placing || releasing || arrived.Count < 2) return;
+			List<GameItem> before = null;
+			for (int i = arrived.Count - 2; i >= 0; i--)
+			{
+				GameItem one = arrived[i];
+				if (one.parentInventory != grid && !Drawer.Gone(one)) continue;
+				arrived.RemoveAt(i);
+				if (before == null) before = new List<GameItem>();
+				before.Add(one);
+			}
+			if (before == null) return;
+			running = true;
+			try
+			{
+				for (int i = before.Count - 1; i >= 0; i--)
+				{
+					try { Place(before[i]); }
+					catch (Exception e) { Mod.Fail("auto", e); }
+				}
+			}
+			finally
+			{
+				running = false;
+				loose.Clear();
+				drawers.Clear();
+			}
 		}
 
 		// How many arrivals wait for this frame's Run, and from how many on their grids are held
@@ -151,19 +189,35 @@ namespace ItemDrawer
 
 			// Join: into a drawer of its kind.
 			List<GameItem> kin = Find(drawers, asDrawer, grid, number);
+			bool machine = Options.Make && Machines.Seats(grid) && !Machines.Counts(grid), brim = false;
 			for (int i = 0; i < kin.Count; i++)
 			{
 				GameItem other = kin[i];
 				if (Drawer.Gone(other) || other.parentInventory != grid) continue;
 				Box box = Drawer.Of(other);
-				if (box == null || Full(box) || !Drawer.Fits(box, item)) continue;
+				if (box == null) continue;
+				if (Full(box))
+				{
+					if (machine && !brim) brim = Drawer.Fits(box, item);
+					continue;
+				}
+				if (!Drawer.Fits(box, item)) continue;
 				GraphUtils.TryAcceptAll(other, item);
 				if (item.parentInventory != grid) return;
 			}
 			// A drawer of its kind comes first; with none, an item a hopper there sends on is left
 			// to it rather than made into a drawer.
 			if (Routes.Taken(grid, item)) return;
-			if (!Options.Make || !MakesIn(grid) || Loose.Is(item)) return;
+			if (!Options.Make || Loose.Is(item)) return;
+			// In a machine the player's own drawer is the word for its kind: once full, the next
+			// item gets a drawer of its own where it landed. Nothing else is made there.
+			if (machine)
+			{
+				Box alone = brim ? Gestures.Alone(item, true) : null;
+				if (alone != null && alone.drawer.parentInventory == grid) File(drawers[grid], number, alone.drawer);
+				return;
+			}
+			if (!MakesIn(grid)) return;
 
 			// Make: with a loose twin.
 			List<GameItem> twins = Find(loose, asLoose, grid, number);
@@ -226,16 +280,6 @@ namespace ItemDrawer
 		// few; this bounds the odd case.
 		const int PER_ITEM = 24;
 
-		// A machine whose products are looked for where they lie: the chem finisher (Pen's batch
-		// pressing counts the items in its output and refunds a press that added none).
-		static bool Judged(GameInventory grid)
-		{
-			GameItem owner = grid != null ? grid.GetParentItem() : null;
-			return owner != null && owner.identifier == FINISHER;
-		}
-
-		const string FINISHER = "chem_finisher";
-
 		static bool Full(Box box)
 		{
 			return box.count >= Options.Cap;
@@ -252,7 +296,7 @@ namespace ItemDrawer
 				// these judge a placement by the units placed: an item just made by code (no parent
 				// yet) lands loose and joins next frame. Taken in here it lies nowhere, its maker
 				// counts it as not placed, and the player has it for nothing.
-				if (incoming.parentInventory == null && (placing || !Patches.Has(Patches.TAKE_OUT) || Judged(box.drawer.parentInventory))) return false;
+				if (incoming.parentInventory == null && (placing || !Patches.Has(Patches.TAKE_OUT) || Machines.Counts(box.drawer.parentInventory) || Machines.Looks(box.drawer.parentInventory))) return false;
 				// A full drawer says no before it compares: asked of every drawer in a grid for each
 				// item that looks for a place there, and a burst leaves many full ones of its kind.
 				if (Full(box)) return false;

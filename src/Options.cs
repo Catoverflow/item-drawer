@@ -8,7 +8,7 @@ namespace ItemDrawer
 	// The mod's settings.
 	internal static class Options
 	{
-		static ConfigEntry<bool> make, join, direct, whole, filled, ghost, egg;
+		static ConfigEntry<bool> make, join, direct, whole, filled, machines, ghost, egg;
 		static ConfigEntry<string> frame, ground, cap;
 
 		// The stack limit's choices: 8 to 1024, or none.
@@ -30,6 +30,7 @@ namespace ItemDrawer
 			cap = config.Define("Cap", MAX, "Drawer", () => Mod.Text("cfg_cap"), new[] { "8", "16", "32", "64", "128", "256", "512", "1024", MAX });
 			whole = config.Define("Variety", false, "Drawer", () => Mod.Text("cfg_variety"), () => Mod.Text("cfg_variety_tip"), false);
 			filled = config.Define("Filled", false, "Experimental", () => Mod.Text("cfg_filled"), () => Mod.Text("cfg_filled_tip"), false);
+			machines = config.Define("Machines", false, "Experimental", () => Mod.Text("cfg_machines"), () => Mod.Text("cfg_machines_tip"), false);
 			frame = config.Define("Frame", CORNERS, "Appearance", () => Mod.Text("cfg_frame"), new[] { BOX, FLAT, CORNERS, NONE });
 			ground = config.Define("Background", LIGHT, "Appearance", () => Mod.Text("cfg_ground"), new[] { NONE, LIGHT, DARK, INVERTED });
 			ghost = config.Define("Ghost", true, "Appearance", () => Mod.Text("cfg_ghost"));
@@ -121,5 +122,8 @@ namespace ItemDrawer
 
 		// Experimental: some containers are stored with what is in them (see Identity.Refusal).
 		public static bool Filled { get { return filled != null && filled.Value; } }
+
+		// Experimental: drawers are made inside machines (see Machines.Seats).
+		public static bool InMachines { get { return machines != null && machines.Value; } }
 	}
 }

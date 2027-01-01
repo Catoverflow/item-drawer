@@ -550,25 +550,34 @@ namespace ItemDrawer
 		// if there is no room, the target back in place.
 		static void Wrap(GameItem target, GameItem source, int count, bool quiet)
 		{
-			GameGridInventory home = (GameGridInventory)target.parentInventory;
-			GridShape place = target.modifiedShape.Clone();
-			Box box = Drawer.Around(target, home);
+			Box box = Alone(target, quiet);
+			if (box == null) return;
+			GraphUtils.TryAcceptAll(box.drawer, source, count);
+			if (!quiet) Sound(target);
+		}
+
+		// A new drawer in the item's place, holding it; null, and the item back in place, if a
+		// drawer cannot lie there.
+		public static Box Alone(GameItem item, bool quiet)
+		{
+			GameGridInventory home = (GameGridInventory)item.parentInventory;
+			GridShape place = item.modifiedShape.Clone();
+			Box box = Drawer.Around(item, home);
 			if (box == null)
 			{
-				if (target.parentInventory == null)
+				if (item.parentInventory == null)
 				{
-					target.modifiedShape = place;
-					home.UncheckedAccept(target);
+					item.modifiedShape = place;
+					home.UncheckedAccept(item);
 				}
-				return;
+				return null;
 			}
 			box.drawer.modifiedShape = place;
 			// Made by hand: this drawer is where the player wants these items, not something for
 			// the automatic setting to empty into another drawer of the kind a moment later.
 			if (!quiet) Auto.Released(box.drawer);
 			home.UncheckedAccept(box.drawer);
-			GraphUtils.TryAcceptAll(box.drawer, source, count);
-			if (!quiet) Sound(target);
+			return box;
 		}
 
 		// ---- Part of a stack ----

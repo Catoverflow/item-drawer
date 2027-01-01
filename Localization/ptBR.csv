@@ -59,3 +59,5 @@ why_not,Não empilha em uma gaveta: {0}
 why_pour,"recipientes parcialmente cheios são despejados; vazios ou cheios empilham"
 cfg_filled,Empilhar recipientes cheios
 cfg_filled_tip,Permite empilhar recipientes e alguns itens de armazenamento.
+cfg_machines,Gavetas nas saídas das máquinas
+cfg_machines_tip,Gavetas podem ser criadas na saída de uma máquina. Uma cheia inicia outra.

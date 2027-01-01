@@ -59,3 +59,5 @@ why_not,Non impilato in un cassetto: {0}
 why_pour,"i contenitori pieni a metà vengono versati; vuoti o pieni si impilano"
 cfg_filled,Impila contenitori pieni
 cfg_filled_tip,Consente di impilare i contenitori e alcuni oggetti di stoccaggio.
+cfg_machines,Cassetti nelle uscite delle macchine
+cfg_machines_tip,Si possono creare cassetti nell'uscita di una macchina. Uno pieno ne avvia un altro.

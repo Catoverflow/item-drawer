@@ -281,12 +281,13 @@ namespace ItemDrawer
 
 		// A new drawer with this item in it, not lying anywhere yet: the caller gives it its
 		// place. Null if a drawer has no room there or the item would not go in; the item may
-		// then have left the place it lay in.
+		// then have left the place it lay in. In a machine the drawer takes the place of an item
+		// that lies there already, whatever the grid lets the player put in (Machines.Seats).
 		public static Box Around(GameItem first, GraphNodeStorage home)
 		{
 			GameItem drawer = DirectoryMaster.Item(ITEM);
 			Box box = Of(drawer);
-			if (box != null && home.MayHaveValidInventorySlot(drawer))
+			if (box != null && (home.MayHaveValidInventorySlot(drawer) || Machines.Seats(home as GameInventory)))
 			{
 				Identity.Look(drawer, first);
 				drawer.shape = first.shape.Clone();

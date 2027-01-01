@@ -59,3 +59,5 @@ why_not,Nicht in einer Schublade gestapelt: {0}
 why_pour,"teilweise gefüllte Behälter werden umgegossen; leere oder volle werden gestapelt"
 cfg_filled,Gefüllte Behälter stapeln
 cfg_filled_tip,Lässt Behälter und manche Lagergegenstände stapeln.
+cfg_machines,Schubladen in Maschinenausgaben
+cfg_machines_tip,In der Ausgabe einer Maschine können Schubladen entstehen. Eine volle beginnt eine neue.

@@ -3,6 +3,9 @@
 ## 0.11.4
 
 - "Make drawers automatically" also works in the trashcan: what a night's trade leaves there makes drawers, as do identical items arranged or thrown in there.
+- New experimental setting "Drawers in machine outputs" (off): two identical products in a machine's output can be made into a drawer there, by dropping one on the other. With "Make drawers automatically" on, a product that such a drawer no longer takes because it is full gets a drawer of its own where it landed, so a large harvest stays in its machine. Only in panels the game names as output; not in inputs, module bays, single slots, the chem finisher, or grids a machine works on in place (a wine rack, a fridge).
+- Products of the deconstructor and the auto butcher land loose before they join a drawer in their output: both look at a product once more after setting it down.
+- The mod no longer patches the game's hopper link and unlink functions, which kept Pa's optimizer from using its index of outlets. A link changed by dropping one hopper on another or with a hopper window's Unlink button is noticed at once as before; one changed by another mod within two seconds.
 
 ## 0.11.3
 

@@ -59,3 +59,5 @@ why_not,Not stacked in a drawer: {0}
 why_pour,"partly filled containers are poured; empty or full ones stack"
 cfg_filled,Stack filled containers
 cfg_filled_tip,Lets containers and some storage items stack.
+cfg_machines,Drawers in machine outputs
+cfg_machines_tip,Drawers can be made in a machine's output. A full one starts another.

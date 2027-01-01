@@ -59,3 +59,5 @@ why_not,不能叠进抽屉：{0}
 why_pour,未装满的容器拖到一起是倒液体，全空或全满才叠成抽屉
 cfg_filled,堆叠非空容器
 cfg_filled_tip,允许堆叠容器和部分仓库。
+cfg_machines,机器输出区建抽屉
+cfg_machines_tip,允许在机器的输出区建抽屉，满了自动再建一个。

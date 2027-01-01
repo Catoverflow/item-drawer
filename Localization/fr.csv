@@ -59,3 +59,5 @@ why_not,Non empilé dans un tiroir : {0}
 why_pour,"les récipients à moitié pleins sont versés ; vides ou pleins, ils s'empilent"
 cfg_filled,Empiler les récipients pleins
 cfg_filled_tip,Permet d'empiler les récipients et certains objets de stockage.
+cfg_machines,Tiroirs dans le résultat des machines
+cfg_machines_tip,Des tiroirs peuvent être créés dans le résultat d'une machine. Un tiroir plein en commence un autre.
